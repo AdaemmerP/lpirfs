@@ -1,0 +1,98 @@
+# Inference from influence functions.
+#
+# A fit carries psi, an n x q x k array with the influence function of each
+# target (q) for each outcome (k), such that theta_hat - theta is
+# approximately sum_t psi_t. Every variance estimator is a quadratic form in
+# psi, so estimation and inference stay separate and one kernel serves all
+# designs.
+
+vcov_types <- c("HC0", "HC1", "NW", "cluster", "twoway", "DK")
+
+# Covariance matrices of the targets, a q x q x k array.
+#   time     time index of the rows (NW, twoway, DK); NULL means the rows are
+#            consecutive periods
+#   cluster  cluster of each row (cluster; the unit for twoway)
+#   L        Bartlett bandwidth (NW, DK)
+vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
+                         L = NULL) {
+  type <- match.arg(type)
+  psi  <- fit$psi
+  n    <- fit$n
+  q    <- dim(psi)[2]
+  k    <- dim(psi)[3]
+
+  if (type %in% c("NW", "DK") && (is.null(L) || L < 0)) {
+    cli_abort("{type} needs a non-negative bandwidth {.arg L}.", .internal = TRUE)
+  }
+  if (type %in% c("cluster", "twoway") && is.null(cluster)) {
+    cli_abort("{type} needs {.arg cluster}.", .internal = TRUE)
+  }
+  if (type %in% c("twoway", "DK") && is.null(time)) {
+    cli_abort("{type} needs {.arg time}.", .internal = TRUE)
+  }
+
+  # Degrees-of-freedom factors per target; m can differ between targets in
+  # the nested regressions of recursive identification.
+  scale <- switch(type,
+    HC0 = rep(1, q),
+    HC1 = n / (n - fit$m),
+    NW  = rep(1, q),
+    cluster = ,
+    twoway  = (n - 1) / (n - fit$m),
+    DK  = rep(1, q)
+  )
+  scale <- sqrt(outer(scale, scale))
+
+  out <- array(NA_real_, c(q, q, k),
+               dimnames = list(dimnames(psi)[[2]], dimnames(psi)[[2]],
+                               dimnames(psi)[[3]]))
+  for (j in seq_len(k)) {
+    P <- matrix(psi[, , j], ncol = q)
+    S <- switch(type,
+      HC0 = ,
+      HC1 = crossprod(P),
+      NW  = nw_meat(order_rows(P, time), L),
+      cluster = meat_cluster(P, cluster),
+      twoway  = meat_twoway(P, cluster, time),
+      DK  = nw_meat(aggregate_influence(P, time), L)
+    )
+    out[, , j] <- S * scale
+  }
+  out
+}
+
+# Standard errors of the targets, a q x k matrix.
+se_targets <- function(V) {
+  se <- apply(V, 3, function(v) sqrt(diag(v)))
+  matrix(se, nrow = dim(V)[1],
+         dimnames = list(dimnames(V)[[1]], dimnames(V)[[3]]))
+}
+
+# Sum influence functions within groups (time periods or clusters), sorted by
+# group. This is the level at which the variance estimators use them and at
+# which they are stored.
+aggregate_influence <- function(P, by) {
+  rowsum(P, by, reorder = TRUE)
+}
+
+order_rows <- function(P, time) {
+  if (is.null(time)) P else P[base::order(time), , drop = FALSE]
+}
+
+# Cluster-robust meat with the small-sample factor G / (G - 1).
+meat_cluster <- function(P, cluster) {
+  G <- length(unique(cluster))
+  crossprod(aggregate_influence(P, cluster)) * G / (G - 1)
+}
+
+# Two-way clustering by unit and time (Cameron, Gelbach and Miller 2011):
+# V_unit + V_time - V_unit x time, each with the factor G / (G - 1) of the
+# smaller dimension, as in fixest.
+meat_twoway <- function(P, unit, time) {
+  g_min <- min(length(unique(unit)), length(unique(time)))
+  cell  <- interaction(unit, time, drop = TRUE)
+  S <- crossprod(aggregate_influence(P, unit)) +
+    crossprod(aggregate_influence(P, time)) -
+    crossprod(aggregate_influence(P, cell))
+  S * g_min / (g_min - 1)
+}
