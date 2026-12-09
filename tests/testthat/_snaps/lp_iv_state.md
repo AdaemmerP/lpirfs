@@ -6,7 +6,7 @@
     Output
       Local projections: 1 outcome x 1 shock, horizons 0-8
       Identification: instrumental variables, Gov instrumented by Gov_shock_mean
-      Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
+      Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
       Observations: 234 (h = 0) to 226 (h = 8)
       Use summary(), tidy() or autoplot() to inspect the results.
     Code

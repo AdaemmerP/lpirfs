@@ -243,7 +243,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                               exactly = 1)
   }
 
-  vcov <- resolve_vcov(vcov, type, lags, transform, state, is_panel, options,
+  vcov <- resolve_vcov(vcov, type, lags, state, is_panel, options,
                        cluster, call)
 
   spec <- lp_spec(
@@ -446,23 +446,28 @@ state_weights <- function(state, data, unit, sorted, call) {
 
 # Standard errors ---------------------------------------------------------------
 
-# Default (Montiel Olea and Plagborg-Moller 2021): heteroskedasticity-robust
-# errors where lag augmentation makes them valid, Newey-West elsewhere, and
-# clustering by unit in panels.
-default_vcov <- function(type, lags, transform, state, is_panel) {
+# Default: heteroskedasticity-robust errors where lag augmentation makes them
+# valid, Newey-West elsewhere, and clustering by unit in panels. With lag
+# augmentation, the shock (or the instrument) net of the lags is an
+# innovation, so the products with the regression residuals are serially
+# uncorrelated (Montiel Olea and Plagborg-Moller 2021). This carries over to
+# instruments and to cumulative responses, a sum of level projections on the
+# same regressors. With states, the propagation of a shock can depend on
+# future states, which makes these products correlated up to lag h - 1.
+default_vcov <- function(type, lags, state, is_panel) {
   if (is_panel) return("cluster")
   augmented <- S7::S7_inherits(lags, lp_lag_select) || lags >= 1
-  if (type %in% c("observed", "recursive_controls") && augmented &&
-      transform %in% c("level", "long_diff") && is.null(state)) {
+  if (type %in% c("observed", "recursive_controls", "iv") && augmented &&
+      is.null(state)) {
     return("HC1")
   }
   "NW"
 }
 
-resolve_vcov <- function(vcov, type, lags, transform, state, is_panel,
+resolve_vcov <- function(vcov, type, lags, state, is_panel,
                          options, cluster, call) {
   if (is.null(vcov)) {
-    vcov <- default_vcov(type, lags, transform, state, is_panel)
+    vcov <- default_vcov(type, lags, state, is_panel)
   } else {
     if (!is.character(vcov) || length(vcov) != 1) {
       cli_abort("{.arg vcov} must be a single string or {.code NULL}.",

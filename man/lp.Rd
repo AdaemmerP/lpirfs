@@ -131,10 +131,11 @@ and Pesavento 2024).
 \section{Standard errors}{
 
 With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
-(`"HC1"`) where lag augmentation makes them valid: an observed shock or
-`recursive()` with `method = "controls"`, `lags >= 1`, `transform`
-`"level"` or `"long_diff"` and no `state`. Otherwise it uses Newey-West
-(`"NW"`) with
+(`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
+Plagborg-Moller 2021): an observed shock, [recursive()] with
+`method = "controls"` or [iv()], with `lags >= 1` and without `state`.
+For [iv()] this requires that the instruments cannot be predicted from the
+lags in the regression. Otherwise `lp()` uses Newey-West (`"NW"`) with
 bandwidth `h` at horizon `h`, which [lp_options()] can change. With
 `shock_size = "sd"` the estimated standard deviation is treated as known.
 }

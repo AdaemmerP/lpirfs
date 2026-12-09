@@ -19,7 +19,7 @@ test_that("iv() matches AER::ivreg() and sandwich", {
   fit <- lp(ag, outcome = GDP, shock = Gov, lags = 2, horizons = 3,
             identify = iv(Gov_shock_mean), vcov = "HC1")
   fit_nw <- lp(ag, outcome = GDP, shock = Gov, lags = 2, horizons = 3,
-               identify = iv(Gov_shock_mean))
+               identify = iv(Gov_shock_mean), vcov = "NW")
   for (h in c(0, 3)) {
     d <- iv_frame(h)
     m <- AER::ivreg(y ~ s + y1 + s1 + z1 + y2 + s2 + z2 |
