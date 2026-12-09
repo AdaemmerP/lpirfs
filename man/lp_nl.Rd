@@ -251,7 +251,7 @@ Ravn, M.O., Uhlig, H. (2002). "On Adjusting the Hodrick-Prescott Filter for the 
 \emph{Review of Economics and Statistics}, 84(2), 371-376.
 }
 \seealso{
-\url{https://adaemmerp.github.io/lpirfs/README_docs.html}
+\url{https://adaemmerp.github.io/lpirfs/}
 }
 \author{
 Philipp Adämmer
