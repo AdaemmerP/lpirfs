@@ -9,3 +9,7 @@
 ^cran-comments.md
 ^CRAN-SUBMISSION$
 ^\.github$
+^NOTES\.md$
+^ROADMAP\.md$
+^SPEC\.md$
+^CLAUDE\.md$
