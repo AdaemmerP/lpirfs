@@ -15,3 +15,4 @@
 ^CLAUDE\.md$
 ^_pkgdown\.yml$
 ^pkgdown$
+^data-raw$
