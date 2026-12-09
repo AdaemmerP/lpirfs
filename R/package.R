@@ -8,9 +8,17 @@
 #' @author Philipp Adämmer
 #' @importFrom Rcpp evalCpp
 #' @useDynLib lpirfs, .registration = TRUE
-#' @exportPattern "^[[:alpha:]]+"
 #' @name lpirfs-package
 "_PACKAGE"
+
+# The parallel workers of the lp_*() functions attach the package and call
+# these helpers from there, so they stay exported as long as those
+# functions exist.
+#' @rawNamespace export(create_lags, create_lin_data, create_nl_data,
+#'   create_panel_data, get_mat_chol, get_resids_ols, get_std_err,
+#'   get_std_err_tsls, get_vals_lagcrit, get_vals_switching, get_var_lagcrit,
+#'   newey_west, newey_west_pw, newey_west_tsls, ols_diagnost, var_one)
+NULL
 
 # The estimation core builds on these packages. One import from each keeps
 # them registered in the namespace until the core calls them directly.

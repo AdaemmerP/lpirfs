@@ -29,27 +29,15 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// hp_filter_fast
-List hp_filter_fast(NumericVector y_in, double lambda);
-RcppExport SEXP _lpirfs_hp_filter_fast(SEXP y_inSEXP, SEXP lambdaSEXP) {
+// hp_trend_cpp
+Eigen::VectorXd hp_trend_cpp(const Eigen::Map<Eigen::VectorXd> y, double lambda);
+RcppExport SEXP _lpirfs_hp_trend_cpp(SEXP ySEXP, SEXP lambdaSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type y_in(y_inSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
     Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
-    rcpp_result_gen = Rcpp::wrap(hp_filter_fast(y_in, lambda));
-    return rcpp_result_gen;
-END_RCPP
-}
-// hp_filter
-List hp_filter(NumericVector x, double lambda);
-RcppExport SEXP _lpirfs_hp_filter(SEXP xSEXP, SEXP lambdaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
-    rcpp_result_gen = Rcpp::wrap(hp_filter(x, lambda));
+    rcpp_result_gen = Rcpp::wrap(hp_trend_cpp(y, lambda));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -120,8 +108,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lpirfs_get_vals_lagcrit", (DL_FUNC) &_lpirfs_get_vals_lagcrit, 7},
-    {"_lpirfs_hp_filter_fast", (DL_FUNC) &_lpirfs_hp_filter_fast, 2},
-    {"_lpirfs_hp_filter", (DL_FUNC) &_lpirfs_hp_filter, 2},
+    {"_lpirfs_hp_trend_cpp", (DL_FUNC) &_lpirfs_hp_trend_cpp, 2},
     {"_lpirfs_newey_west", (DL_FUNC) &_lpirfs_newey_west, 3},
     {"_lpirfs_newey_west_pw", (DL_FUNC) &_lpirfs_newey_west_pw, 4},
     {"_lpirfs_newey_west_tsls", (DL_FUNC) &_lpirfs_newey_west_tsls, 4},
