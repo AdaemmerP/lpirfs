@@ -1,0 +1,523 @@
+# Resolve the arguments of lp() against the data: select columns, apply the
+# rules for combinations of settings and check everything that needs the
+# data. Checks without the data live in the helpers and class validators.
+
+vcov_choices_ts    <- c("HC0", "HC1", "NW", "iid")
+vcov_choices_panel <- c("HC0", "HC1", "NW", "iid", "cluster", "twoway", "DK")
+
+resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
+                         horizons, identify, state, panel, transform,
+                         shock_size, vcov, level, options,
+                         call = rlang::caller_env()) {
+
+  # Arguments without the data -------------------------------------------------
+
+  if (!is.data.frame(data)) {
+    cli_abort("{.arg data} must be a data frame, not {.obj_type_friendly {data}}.",
+              call = call)
+  }
+  data <- as.data.frame(data)
+  if (nrow(data) == 0) {
+    cli_abort("{.arg data} has no rows.", call = call)
+  }
+
+  check_object(identify, lp_identification, "identify",
+               "{.fn recursive} or {.fn iv}", call)
+  check_object(state, lp_state, "state", "{.fn state}", call)
+  check_object(panel, lp_panel, "panel", "{.fn panel}", call)
+  if (!S7::S7_inherits(options, lp_options_class)) {
+    cli_abort("{.arg options} must be created with {.fn lp_options}.", call = call)
+  }
+
+  transform  <- rlang::arg_match(transform, c("level", "long_diff", "cumulative"),
+                                 error_call = call)
+  shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
+  horizons   <- check_whole(horizons, call = call)
+  level      <- check_level(level, call)
+
+  if (missing(lags)) {
+    abort_missing("lags", c(hint_lags(),
+                            "i" = "Or let {.fn select_lags} choose the number."),
+                  call = call)
+  }
+  if (!S7::S7_inherits(lags, lp_lag_select)) {
+    lags <- check_whole(lags, call = call)
+  }
+
+  type <- identification_type(identify)
+
+  # Columns ---------------------------------------------------------------------
+
+  if (rlang::quo_is_missing(outcome)) {
+    abort_missing("outcome", c("i" = "Name one or more response variables."),
+                  call = call)
+  }
+  outcome <- select_columns(data, outcome, "outcome", call, min = 1)
+  shock   <- select_columns(data, shock, "shock", call)
+  controls        <- select_columns(data, controls, "controls", call)
+  contemporaneous <- select_columns(data, contemporaneous, "contemporaneous",
+                                    call)
+
+  overlap <- intersect(controls, contemporaneous)
+  if (length(overlap) > 0) {
+    cli::cli_inform(c(
+      "i" = "{.var {overlap}} {?is/are} in both {.arg controls} and
+             {.arg contemporaneous}; {?it enters/they enter} with the value in
+             {.code t} and lags."
+    ))
+    controls <- setdiff(controls, overlap)
+  }
+
+  order <- character(0)
+  instruments <- character(0)
+
+  if (type == "observed" || type == "iv") {
+    if (length(shock) == 0) {
+      abort_missing("shock", c("i" = "Name the shock variable."), call = call)
+    }
+    if (length(shock) > 1) {
+      if (type == "observed") {
+        cli_abort(c(
+          "Estimate one observed shock per call.",
+          "x" = "{.arg shock} selects {length(shock)} variables: {.var {shock}}.",
+          "i" = "Call {.fn lp} once per shock, or identify several shocks with
+                 {.fn recursive}."
+        ), call = call)
+      }
+      cli_abort(c(
+        "{.fn iv} instruments one endogenous variable.",
+        "x" = "{.arg shock} selects {length(shock)} variables: {.var {shock}}."
+      ), call = call)
+    }
+  }
+
+  if (type == "iv") {
+    instruments <- select_columns(data, identify@instruments, "instruments",
+                                  call, min = 1)
+    if (any(instruments %in% c(shock, outcome))) {
+      bad <- intersect(instruments, c(shock, outcome))
+      cli_abort(c(
+        "The instruments must differ from the shock and the outcomes.",
+        "x" = "{.var {bad}} {?is/are} also selected as shock or outcome."
+      ), call = call)
+    }
+    if (shock_size == "sd") {
+      cli_abort(c(
+        "{.code shock_size = \"sd\"} is not available with {.fn iv}.",
+        "i" = "The response is to a unit change in the shock variable."
+      ), call = call)
+    }
+  }
+
+  if (startsWith(type, "recursive")) {
+    order <- if (rlang::quo_is_null(identify@order)) {
+      outcome
+    } else {
+      select_columns(data, identify@order, "order", call, min = 1)
+    }
+    if (length(shock) == 0) {
+      shock <- order
+    }
+    if (!all(shock %in% order)) {
+      cli_abort(c(
+        "Each shock must be part of the ordering of {.fn recursive}.",
+        "x" = "{.var {setdiff(shock, order)}} {?is/are} not in the ordering
+               {.var {order}}."
+      ), call = call)
+    }
+    shock <- order[order %in% shock]
+    if (type == "recursive_jorda" && !all(outcome %in% order)) {
+      outside <- setdiff(outcome, order)
+      cli_abort(c(
+        "With {.code method = \"jorda\"}, every outcome must be part of the
+         ordering.",
+        "x" = "{.var {outside}} {?is/are} not in the ordering.",
+        "i" = "Add {cli::qty(length(outside))}{?it/them} to {.arg order} or use
+               {.code method = \"controls\"}."
+      ), call = call)
+    }
+    if (any(contemporaneous %in% order)) {
+      cli_abort(c(
+        "Variables in {.arg contemporaneous} are ordered before the system
+         variables and cannot be part of the ordering.",
+        "x" = "{.var {intersect(contemporaneous, order)}} {?is/are} in both."
+      ), call = call)
+    }
+  }
+
+  bad <- intersect(shock, c(controls, contemporaneous))
+  if (length(bad) > 0 && !startsWith(type, "recursive")) {
+    cli_abort(c(
+      "The shock cannot also be a control.",
+      "x" = "{.var {bad}} {?is/are} in {.arg controls} or
+             {.arg contemporaneous}.",
+      "i" = "Its lags enter every regression already."
+    ), call = call)
+  }
+  if (length(bad) > 0) {
+    cli_abort(c(
+      "The system variables of {.fn recursive} cannot also be controls.",
+      "x" = "{.var {bad}} {?is/are} in {.arg controls} or
+             {.arg contemporaneous}.",
+      "i" = "Their lags enter every regression already."
+    ), call = call)
+  }
+
+  check_numeric_columns(data, unique(c(outcome, shock, controls,
+                                       contemporaneous, order, instruments)),
+                        call)
+
+  # Combinations ----------------------------------------------------------------
+
+  is_panel <- !is.null(panel)
+  if (type == "recursive_jorda" && identical(lags, 0L)) {
+    cli_abort(c(
+      "{.code method = \"jorda\"} needs at least one lag.",
+      "i" = "The shock matrix comes from a VAR, which needs lags."
+    ), call = call)
+  }
+  if (is_panel && startsWith(type, "recursive")) {
+    cli_abort(c(
+      "{.fn recursive} is not available for panels.",
+      "i" = "Estimate panels with an observed shock or with {.fn iv}."
+    ), call = call)
+  }
+  if (is_panel && S7::S7_inherits(lags, lp_lag_select)) {
+    cli_abort(c(
+      "{.fn select_lags} is only available for time series.",
+      "i" = "Set {.arg lags} to a number."
+    ), call = call)
+  }
+  if (is_panel && options@deterministic != "constant") {
+    cli_abort(c(
+      "{.code deterministic = \"{options@deterministic}\"} is only available
+       for time series.",
+      "i" = "Fixed effects take the place of deterministic terms in a panel."
+    ), call = call)
+  }
+
+  # Panel structure -------------------------------------------------------------
+
+  id <- time <- character(0)
+  time_index <- NULL
+  sorted <- seq_len(nrow(data))
+  if (is_panel) {
+    id   <- select_columns(data, panel@id, "id", call, exactly = 1)
+    time <- select_columns(data, panel@time, "time", call, exactly = 1)
+    time_index <- panel_time_index(data[[time]], call)
+    check_panel_rows(data[[id]], time_index, call)
+
+    sorted <- base::order(data[[id]], time_index)
+    data <- data[sorted, , drop = FALSE]
+    time_index <- time_index[sorted]
+    rownames(data) <- NULL
+
+    if (panel@fe %in% c("time", "twoways") && type %in% c("observed", "iv") &&
+        is_aggregate(data[[shock]], time_index)) {
+      cli_abort(c(
+        "The shock {.var {shock}} is the same for all units in each period.",
+        "x" = "With {.code fe = \"{panel@fe}\"} it is collinear with the time
+               fixed effects.",
+        "i" = "Estimate aggregate shocks with {.code fe = \"individual\"}."
+      ), call = call)
+    }
+  }
+
+  # State weights ---------------------------------------------------------------
+
+  state_weight <- NULL
+  if (!is.null(state)) {
+    unit <- if (is_panel) data[[id]] else NULL
+    state_weight <- state_weights(state, data, unit, sorted, call)
+  }
+
+  # Standard errors -------------------------------------------------------------
+
+  cluster <- if (is_panel) id else character(0)
+  if (!rlang::quo_is_null(options@cluster)) {
+    if (!is_panel) {
+      cli_abort("{.arg cluster} in {.fn lp_options} is only used for panels.",
+                call = call)
+    }
+    cluster <- select_columns(data, options@cluster, "cluster", call,
+                              exactly = 1)
+  }
+
+  vcov <- resolve_vcov(vcov, type, lags, transform, state, is_panel, options,
+                       cluster, call)
+
+  spec <- lp_spec(
+    data            = data,
+    outcome         = outcome,
+    shock           = shock,
+    lags            = lags,
+    controls        = controls,
+    contemporaneous = contemporaneous,
+    horizons        = horizons,
+    identify        = identify,
+    order           = order,
+    instruments     = instruments,
+    state           = state,
+    state_weight    = state_weight,
+    panel           = panel,
+    id              = id,
+    time            = time,
+    time_index      = time_index,
+    transform       = transform,
+    shock_size      = shock_size,
+    vcov            = vcov,
+    estimator       = lp_ols(),
+    level           = level,
+    options         = options
+  )
+
+  if (!is_panel) check_sample_size(spec, call)
+  spec
+}
+
+
+# Columns ---------------------------------------------------------------------
+
+select_columns <- function(data, quo, arg, call, min = 0, exactly = NULL) {
+  if (rlang::quo_is_null(quo)) {
+    out <- character(0)
+  } else {
+    pos <- rlang::try_fetch(
+      tidyselect::eval_select(quo, data, allow_rename = FALSE,
+                              error_call = NULL),
+      error = function(cnd) {
+        cli_abort("Can't select the columns for {.arg {arg}}.", parent = cnd,
+                  call = call)
+      }
+    )
+    out <- names(pos)
+  }
+  if (!is.null(exactly) && length(out) != exactly) {
+    cli_abort("{.arg {arg}} must select exactly one column, not {length(out)}.",
+              call = call)
+  }
+  if (length(out) < min) {
+    cli_abort("{.arg {arg}} must select at least one column.", call = call)
+  }
+  out
+}
+
+check_numeric_columns <- function(data, cols, call) {
+  bad <- cols[!vapply(data[cols], is.numeric, logical(1))]
+  if (length(bad) > 0) {
+    cli_abort(c(
+      "The selected variables must be numeric.",
+      "x" = "{.var {bad}} {?is/are} not numeric."
+    ), call = call)
+  }
+}
+
+check_object <- function(x, class, arg, maker, call) {
+  if (!is.null(x) && !S7::S7_inherits(x, class)) {
+    cli_abort(paste0("{.arg {arg}} must be created with ", maker, "."),
+              call = call)
+  }
+}
+
+check_level <- function(level, call) {
+  if (!is.numeric(level) || length(level) == 0 || anyNA(level) ||
+      any(level <= 0 | level >= 1)) {
+    cli_abort(c(
+      "{.arg level} must contain confidence levels between 0 and 1.",
+      "i" = "For example {.code level = c(0.68, 0.90)}."
+    ), call = call)
+  }
+  sort(unique(as.double(level)))
+}
+
+
+# Panels ------------------------------------------------------------------------
+
+# Whole numbers serve as the time index directly, so that gaps show; other
+# types are ranked among the sorted unique values of the whole panel.
+panel_time_index <- function(time, call) {
+  if (anyNA(time)) {
+    cli_abort("The time variable has missing values.", call = call)
+  }
+  if (is.numeric(time) && all(time == round(time))) {
+    return(as.integer(time - min(time) + 1))
+  }
+  if (!is.numeric(time) && !inherits(time, c("Date", "POSIXt"))) {
+    cli_abort(c(
+      "The time variable must be numeric or a date.",
+      "x" = "It is {.obj_type_friendly {time}}."
+    ), call = call)
+  }
+  match(time, sort(unique(time)))
+}
+
+check_panel_rows <- function(unit, time_index, call) {
+  if (anyNA(unit)) {
+    cli_abort("The unit variable has missing values.", call = call)
+  }
+  dup <- duplicated(data.frame(unit, time_index))
+  if (any(dup)) {
+    cli_abort(c(
+      "Each unit must appear at most once per period.",
+      "x" = "Unit {.val {unit[which(dup)[1]]}} has more than one row in a
+             period."
+    ), call = call)
+  }
+  gaps <- tapply(time_index, unit, function(t) any(diff(sort(t)) != 1))
+  if (any(gaps)) {
+    bad <- names(gaps)[gaps]
+    cli_abort(c(
+      "The periods of each unit must be consecutive.",
+      "x" = "{cli::qty(length(bad))}Unit{?s} {.val {bad}} {?has/have} gaps.",
+      "i" = "Add rows with missing values for the missing periods."
+    ), call = call)
+  }
+}
+
+is_aggregate <- function(x, time_index) {
+  per_period <- tapply(x, time_index, function(v) {
+    v <- v[!is.na(v)]
+    length(v) == 0 || all(v == v[1])
+  })
+  all(per_period)
+}
+
+
+# States ------------------------------------------------------------------------
+
+# F_t from state(): evaluate x in the data (per unit in a panel), apply the
+# transition and lag it within each unit. `sorted` maps the rows of `data`
+# to the rows the user passed, in which an external vector is given.
+state_weights <- function(state, data, unit, sorted, call) {
+  groups <- if (is.null(unit)) list(seq_len(nrow(data))) else
+    split(seq_len(nrow(data)), factor(unit, levels = unique(unit)))
+
+  x <- numeric(nrow(data))
+  for (rows in groups) {
+    value <- rlang::try_fetch(
+      rlang::eval_tidy(state@x, data[rows, , drop = FALSE]),
+      error = function(cnd) {
+        cli_abort("Can't evaluate {.arg x} of {.fn state} in the data.",
+                  parent = cnd, call = call)
+      }
+    )
+    if (!is.numeric(value) && !is.logical(value)) {
+      cli_abort(c(
+        "{.arg x} of {.fn state} must be numeric.",
+        "x" = "It is {.obj_type_friendly {value}}."
+      ), call = call)
+    }
+    # An external vector with one value per row of the whole data set
+    if (length(value) == nrow(data) && length(rows) != nrow(data)) {
+      value <- value[sorted][rows]
+    }
+    if (length(value) != length(rows)) {
+      cli_abort(c(
+        "{.arg x} of {.fn state} must have one value per row.",
+        "x" = "It has {length(value)} value{?s} for {length(rows)} row{?s}."
+      ), call = call)
+    }
+    x[rows] <- as.numeric(value)
+  }
+
+  if (state@transition == "none") {
+    if (any(x < 0 | x > 1, na.rm = TRUE)) {
+      cli_abort(c(
+        "Without a transition, {.arg x} of {.fn state} is the weight of the
+         high regime and must lie between 0 and 1.",
+        "x" = "It ranges from {signif(min(x, na.rm = TRUE), 3)} to
+               {signif(max(x, na.rm = TRUE), 3)}.",
+        "i" = "Use {.code transition = \"logistic\"} for other variables."
+      ), call = call)
+    }
+    w <- x
+  } else {
+    w <- 1 / (1 + exp(-state@gamma * x))
+  }
+
+  if (state@lag > 0) {
+    for (rows in groups) {
+      w[rows] <- shift(w[rows], state@lag)
+    }
+  }
+  w
+}
+
+
+# Standard errors ---------------------------------------------------------------
+
+# Default (Montiel Olea and Plagborg-Moller 2021): heteroskedasticity-robust
+# errors where lag augmentation makes them valid, Newey-West elsewhere, and
+# clustering by unit in panels.
+default_vcov <- function(type, lags, transform, state, is_panel) {
+  if (is_panel) return("cluster")
+  augmented <- S7::S7_inherits(lags, lp_lag_select) || lags >= 1
+  if (type %in% c("observed", "recursive_controls") && augmented &&
+      transform %in% c("level", "long_diff") && is.null(state)) {
+    return("HC1")
+  }
+  "NW"
+}
+
+resolve_vcov <- function(vcov, type, lags, transform, state, is_panel,
+                         options, cluster, call) {
+  if (is.null(vcov)) {
+    vcov <- default_vcov(type, lags, transform, state, is_panel)
+  } else {
+    if (!is.character(vcov) || length(vcov) != 1) {
+      cli_abort("{.arg vcov} must be a single string or {.code NULL}.",
+                call = call)
+    }
+    if (!is_panel && vcov %in% c("cluster", "twoway", "DK")) {
+      cli_abort(c(
+        "{.code vcov = \"{vcov}\"} is only available for panels.",
+        "i" = "For time series, use {.or {.val {vcov_choices_ts}}}."
+      ), call = call)
+    }
+    choices <- if (is_panel) vcov_choices_panel else vcov_choices_ts
+    vcov <- rlang::arg_match(vcov, choices, error_call = call)
+  }
+
+  if (!rlang::quo_is_null(options@cluster) && vcov != "cluster") {
+    cli_abort(c(
+      "{.arg cluster} in {.fn lp_options} is only used with
+       {.code vcov = \"cluster\"}.",
+      "i" = "The standard errors are {.val {vcov}}."
+    ), call = call)
+  }
+
+  switch(vcov,
+    HC0 = ,
+    HC1     = lp_vcov_hc(type = vcov),
+    iid     = lp_vcov_iid(),
+    NW      = lp_vcov_nw(lag = options@nw_lag),
+    DK      = lp_vcov_dk(lag = options@nw_lag),
+    cluster = lp_vcov_cluster(type = "one", cluster = cluster),
+    twoway  = lp_vcov_cluster(type = "twoway", cluster = cluster)
+  )
+}
+
+
+# Sample size -------------------------------------------------------------------
+
+# The regression at the largest horizon needs more observations than
+# regressors. Missing values can reduce the sample further; the designs
+# check that again.
+check_sample_size <- function(spec, call) {
+  p <- if (S7::S7_inherits(spec@lags, lp_lag_select)) spec@lags@max else spec@lags
+  H <- spec@horizons
+  lead <- if (identification_type(spec@identify) == "recursive_jorda") max(H - 1, 0) else H
+  n_obs <- nrow(spec@data) - p - lead
+  m <- max(vapply(spec@outcome, function(k) {
+    nrow(lag_spec(spec, k, p))
+  }, numeric(1)) + deterministic_count(spec@options@deterministic))
+
+  if (n_obs <= m) {
+    cli_abort(c(
+      "Too few observations for {.code horizons = {H}}.",
+      "x" = "The regression at the largest horizon has at most {max(n_obs, 0)}
+             observation{?s} for {m} regressors.",
+      "i" = "Reduce {.arg horizons} or {.arg lags}."
+    ), call = call)
+  }
+}

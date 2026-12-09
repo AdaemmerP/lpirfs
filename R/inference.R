@@ -6,7 +6,7 @@
 # psi, so estimation and inference stay separate and one kernel serves all
 # designs.
 
-vcov_types <- c("HC0", "HC1", "NW", "cluster", "twoway", "DK")
+vcov_types <- c("HC0", "HC1", "iid", "NW", "cluster", "twoway", "DK")
 
 # Covariance matrices of the targets, a q x q x k array.
 #   time     time index of the rows (NW, twoway, DK); NULL means the rows are
@@ -16,6 +16,9 @@ vcov_types <- c("HC0", "HC1", "NW", "cluster", "twoway", "DK")
 vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
                          L = NULL) {
   type <- match.arg(type)
+  if (type == "iid") {
+    return(fit$vcov_iid)
+  }
   psi  <- fit$psi
   n    <- fit$n
   q    <- dim(psi)[2]

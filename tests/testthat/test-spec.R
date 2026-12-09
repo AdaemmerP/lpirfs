@@ -1,0 +1,267 @@
+d <- ts_data()
+
+test_that("resolve_spec() resolves the column selections", {
+  sp <- make_spec(d, c(y1, y2), s, controls = starts_with("z"),
+                  contemporaneous = w)
+  expect_equal(sp@outcome, c("y1", "y2"))
+  expect_equal(sp@shock, "s")
+  expect_equal(sp@controls, "z")
+  expect_equal(sp@contemporaneous, "w")
+  expect_identical(sp@lags, 2L)
+  expect_identical(sp@horizons, 4L)
+  expect_s3_class(sp@data, "data.frame")
+  expect_true(S7::S7_inherits(sp@estimator, lp_ols))
+})
+
+test_that("level is sorted and duplicates are dropped", {
+  sp <- make_spec(d, y1, s, level = c(0.9, 0.68, 0.9))
+  expect_equal(sp@level, c(0.68, 0.9))
+})
+
+test_that("a variable in controls and contemporaneous enters contemporaneously", {
+  expect_snapshot(sp <- make_spec(d, y1, s, controls = c(z, w),
+                                  contemporaneous = w))
+  expect_equal(sp@controls, "z")
+  expect_equal(sp@contemporaneous, "w")
+})
+
+test_that("recursive() orders the shocks and defaults to the outcomes", {
+  sp <- make_spec(d, c(y1, y2, y3), identify = recursive())
+  expect_equal(sp@order, c("y1", "y2", "y3"))
+  expect_equal(sp@shock, c("y1", "y2", "y3"))
+
+  sp <- make_spec(d, c(y1, y2, y3), shock = c(y3, y1),
+                  identify = recursive(order = c(y1, y2, y3)))
+  expect_equal(sp@shock, c("y1", "y3"))
+
+  # Outcomes outside the ordering enter with their own lags.
+  sp <- make_spec(d, c(y1, z), shock = y2,
+                  identify = recursive(order = c(y1, y2)))
+  expect_equal(sp@order, c("y1", "y2"))
+  expect_equal(sp@outcome, c("y1", "z"))
+})
+
+test_that("default standard errors follow lag augmentation", {
+  vc <- function(...) S7::S7_class(make_spec(...)@vcov)@name
+  hc <- function(...) make_spec(...)@vcov@type
+
+  expect_equal(hc(d, y1, s), "HC1")
+  expect_equal(hc(d, y1, s, transform = "long_diff"), "HC1")
+  expect_equal(hc(d, y1, s, lags = select_lags("AIC", max = 3)), "HC1")
+  expect_equal(hc(d, c(y1, y2), identify = recursive()), "HC1")
+
+  expect_equal(vc(d, y1, s, lags = 0L), "lp_vcov_nw")
+  expect_equal(vc(d, y1, s, transform = "cumulative"), "lp_vcov_nw")
+  expect_equal(vc(d, c(y1, y2), identify = recursive(method = "jorda")),
+               "lp_vcov_nw")
+  expect_equal(vc(d, y1, s, identify = iv(z)), "lp_vcov_nw")
+  expect_equal(vc(d, y1, s, state = state(f)), "lp_vcov_nw")
+
+  p <- panel_data()
+  expect_equal(vc(p, y, s, panel = panel(id, time)), "lp_vcov_cluster")
+})
+
+test_that("vcov and options set the standard errors", {
+  sp <- make_spec(d, y1, s, vcov = "NW", options = lp_options(nw_lag = 3))
+  expect_identical(sp@vcov@lag, 3L)
+  expect_null(make_spec(d, y1, s, vcov = "NW")@vcov@lag)
+  expect_equal(make_spec(d, y1, s, vcov = "HC0")@vcov@type, "HC0")
+  expect_true(S7::S7_inherits(make_spec(d, y1, s, vcov = "iid")@vcov,
+                              lp_vcov_iid))
+
+  p <- panel_data()
+  p$region <- ifelse(p$id %in% c("a", "b"), "north", "south")
+  sp <- make_spec(p, y, s, panel = panel(id, time))
+  expect_equal(sp@vcov@type, "one")
+  expect_equal(sp@vcov@cluster, "id")
+  sp <- make_spec(p, y, s, panel = panel(id, time),
+                  options = lp_options(cluster = region))
+  expect_equal(sp@vcov@cluster, "region")
+  sp <- make_spec(p, y, s, panel = panel(id, time), vcov = "twoway")
+  expect_equal(sp@vcov@type, "twoway")
+  sp <- make_spec(p, y, s, panel = panel(id, time), vcov = "DK")
+  expect_true(S7::S7_inherits(sp@vcov, lp_vcov_dk))
+})
+
+test_that("panels are sorted by unit and time", {
+  p <- panel_data()
+  sp <- make_spec(p, y, s, panel = panel(id, time))
+  expect_equal(sp@id, "id")
+  expect_equal(sp@time, "time")
+  expect_false(is.unsorted(paste(sp@data$id, sp@data$time)))
+  expect_equal(sp@time_index, sp@data$time - 2000L)
+  expect_equal(sp@data$y, p$y[base::order(p$id, p$time)])
+})
+
+test_that("dates are ranked across the panel", {
+  p <- panel_data()
+  p$date <- as.Date(paste0(p$time, "-01-01"))
+  p <- p[!(p$id == "b" & p$time == 2001), ]
+  sp <- make_spec(p, y, s, panel = panel(id, date))
+  expect_equal(sp@time_index, sp@data$time - 2000L)
+})
+
+test_that("aggregate shocks are allowed with unit fixed effects only", {
+  p <- panel_data()
+  expect_no_error(make_spec(p, y, agg, panel = panel(id, time)))
+  expect_snapshot(error = TRUE, {
+    make_spec(p, y, agg, panel = panel(id, time, fe = "twoways"))
+  })
+})
+
+test_that("state weights are evaluated, transformed and lagged", {
+  sp <- make_spec(d, y1, s, state = state(f, lag = 0))
+  expect_equal(sp@state_weight, d$f)
+
+  sp <- make_spec(d, y1, s, state = state(f))
+  expect_equal(sp@state_weight, c(NA, d$f[-nrow(d)]))
+
+  sp <- make_spec(d, y1, s, state = state(z, transition = "logistic",
+                                          gamma = 3, lag = 2))
+  expect_equal(sp@state_weight, shift(1 / (1 + exp(-3 * d$z)), 2))
+
+  # Expressions are evaluated in the data.
+  sp <- make_spec(d, y1, s, state = state(z > 0, lag = 0))
+  expect_equal(sp@state_weight, as.numeric(d$z > 0))
+})
+
+test_that("state weights in panels are lagged within each unit", {
+  p <- panel_data()
+  sp <- make_spec(p, y, s, panel = panel(id, time), state = state(f))
+  q <- sp@data
+  ref <- unlist(lapply(split(q$f, factor(q$id, levels = unique(q$id))),
+                       function(x) c(NA, x[-length(x)])), use.names = FALSE)
+  expect_equal(sp@state_weight, ref)
+
+  # Expressions of the unit's own series, such as its mean deviation
+  sp <- make_spec(p, y, s, panel = panel(id, time),
+                  state = state(y - mean(y), transition = "logistic",
+                                gamma = 1, lag = 0))
+  ref <- 1 / (1 + exp(-(q$y - ave(q$y, q$id))))
+  expect_equal(sp@state_weight, ref)
+
+  # External vectors follow the rows of the data as passed.
+  ext <- p$f
+  sp_ext <- make_spec(p, y, s, panel = panel(id, time), state = state(ext))
+  expect_equal(sp_ext@state_weight,
+               make_spec(p, y, s, panel = panel(id, time),
+                         state = state(f))@state_weight)
+})
+
+test_that("resolve_spec() explains invalid arguments", {
+  expect_snapshot(error = TRUE, {
+    make_spec(list(y1 = 1), y1, s)
+    make_spec(d[0, ], y1, s)
+    make_spec(d, y1, s, identify = "recursive")
+    make_spec(d, y1, s, state = 1)
+    make_spec(d, y1, s, panel = "panel")
+    make_spec(d, y1, s, options = list())
+    make_spec(d, y1, s, transform = "growth")
+    make_spec(d, y1, s, shock_size = "std")
+    make_spec(d, y1, s, horizons = 2.5)
+    make_spec(d, y1, s, horizons = c(4, 8))
+    make_spec(d, y1, s, lags = -1)
+    make_spec(d, y1, s, level = 90)
+    make_spec(d, y1, s, level = numeric(0))
+  })
+})
+
+test_that("lags must be given", {
+  expect_snapshot(error = TRUE, {
+    resolve_spec(d, rlang::quo(y1), rlang::quo(s), , rlang::quo(NULL),
+                 rlang::quo(NULL), 4L, NULL, NULL, NULL, "level", "unit",
+                 NULL, 0.9, lp_options(), call = quote(lp()))
+  })
+})
+
+test_that("resolve_spec() explains invalid columns", {
+  expect_snapshot(error = TRUE, {
+    make_spec(d)
+    make_spec(d, y1)
+    make_spec(d, gdp, s)
+    make_spec(d, y1, s, controls = c(z, inflation))
+    make_spec(d, y1, txt)
+    make_spec(d, txt, s)
+    make_spec(d, y1, s, controls = s)
+    make_spec(d, y1, s, contemporaneous = s)
+  })
+})
+
+test_that("resolve_spec() explains invalid combinations", {
+  p <- panel_data()
+  expect_snapshot(error = TRUE, {
+    # Observed shocks
+    make_spec(d, y1, c(s, z))
+
+    # Instruments
+    make_spec(d, y1, c(s, w), identify = iv(z))
+    make_spec(d, y1, s, identify = iv(c(z, y1)))
+    make_spec(d, y1, s, identify = iv(z), shock_size = "sd")
+    make_spec(d, y1, s, identify = iv(NULL))
+
+    # Recursive identification
+    make_spec(d, c(y1, y2), shock = z, identify = recursive(c(y1, y2)))
+    make_spec(d, c(y1, z), identify = recursive(y1, method = "jorda"))
+    make_spec(d, c(y1, y2), contemporaneous = y2, identify = recursive())
+    make_spec(d, c(y1, y2), controls = y1, identify = recursive())
+    make_spec(d, c(y1, y2), lags = 0L, identify = recursive(method = "jorda"))
+
+    # Panels
+    make_spec(p, y, identify = recursive(), panel = panel(id, time))
+    make_spec(p, y, s, lags = select_lags("AIC", max = 2),
+              panel = panel(id, time))
+    make_spec(p, y, s, panel = panel(id, time),
+              options = lp_options(deterministic = "trend"))
+  })
+})
+
+test_that("resolve_spec() checks the panel structure", {
+  p <- panel_data()
+  dup <- rbind(p, p[p$id == "c" & p$time == 2005, ])
+  gap <- p[!(p$id %in% c("b", "d") & p$time == 2007), ]
+  na_time <- p
+  na_time$time[3] <- NA
+  na_id <- p
+  na_id$id[3] <- NA
+  chr_time <- p
+  chr_time$time <- as.character(chr_time$time)
+  expect_snapshot(error = TRUE, {
+    make_spec(p, y, s, panel = panel(c(id, time), time))
+    make_spec(p, y, s, panel = panel(id, NULL))
+    make_spec(dup, y, s, panel = panel(id, time))
+    make_spec(gap, y, s, panel = panel(id, time))
+    make_spec(na_time, y, s, panel = panel(id, time))
+    make_spec(na_id, y, s, panel = panel(id, time))
+    make_spec(chr_time, y, s, panel = panel(id, time))
+  })
+})
+
+test_that("resolve_spec() checks the state variable", {
+  expect_snapshot(error = TRUE, {
+    make_spec(d, y1, s, state = state(z))
+    make_spec(d, y1, s, state = state(1:3))
+    make_spec(d, y1, s, state = state(txt, transition = "logistic", gamma = 1))
+    make_spec(d, y1, s, state = state(unknown))
+  })
+})
+
+test_that("resolve_spec() checks the standard errors", {
+  p <- panel_data()
+  expect_snapshot(error = TRUE, {
+    make_spec(d, y1, s, vcov = "cluster")
+    make_spec(d, y1, s, vcov = "HAC")
+    make_spec(d, y1, s, vcov = c("HC0", "HC1"))
+    make_spec(d, y1, s, options = lp_options(cluster = z))
+    make_spec(p, y, s, panel = panel(id, time), vcov = "HC1",
+              options = lp_options(cluster = id))
+  })
+})
+
+test_that("resolve_spec() checks the sample size", {
+  expect_snapshot(error = TRUE, {
+    make_spec(d[1:12, ], c(y1, y2), s, lags = 2L, horizons = 4L,
+              controls = c(z, w))
+  })
+  expect_no_error(make_spec(d[1:20, ], c(y1, y2), s, lags = 2L,
+                            horizons = 4L, controls = c(z, w)))
+})

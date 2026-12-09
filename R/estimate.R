@@ -75,16 +75,23 @@ ols_result <- function(design, X, kept, coef, resid, W, A) {
   n <- nrow(X)
   m <- ncol(X)
   estimate <- crossprod(kept$C, coef)
-  psi <- compute_influence(W, A, resid, colnames(design$C))
+  G   <- W %*% t(A)
+  psi <- compute_influence(G, resid, colnames(design$C))
+  # Classical variance sigma^2 c' (X'X)^{-1} c, with sum_t g_t g_t' = C'(X'X)^{-1}C.
+  iid <- outer(crossprod(G), colSums(resid^2) / (n - m))
   estimate[kept$na_targets, ] <- NA_real_
   psi[, kept$na_targets, ] <- NA_real_
+  iid[kept$na_targets, , ] <- NA_real_
+  iid[, kept$na_targets, ] <- NA_real_
 
   rownames(coef) <- colnames(X)
   colnames(coef) <- colnames(design$Y)
   dimnames(estimate) <- list(colnames(design$C), colnames(design$Y))
+  dimnames(iid) <- dimnames(psi)[c(2, 2, 3)]
   list(
     estimate = estimate,
     psi      = psi,
+    vcov_iid = iid,
     n        = n,
     m        = rep(m, ncol(design$C)),
     coef     = coef,
@@ -93,10 +100,9 @@ ols_result <- function(design, X, kept, coef, resid, W, A) {
   )
 }
 
-# Influence functions psi[t, j, k] = (W A')[t, j] * u[t, k], where W A' maps
-# x_t to c_j' (X'X)^{-1} x_t (W = Q and A = C' R^{-1} after a QR).
-compute_influence <- function(W, A, resid, target_names = NULL) {
-  G <- W %*% t(A)
+# Influence functions psi[t, j, k] = G[t, j] * u[t, k], where
+# G = W A' holds c_j' (X'X)^{-1} x_t (W = Q and A = C' R^{-1} after a QR).
+compute_influence <- function(G, resid, target_names = NULL) {
   n <- nrow(G)
   q <- ncol(G)
   k <- ncol(resid)
@@ -177,6 +183,9 @@ fit_nested <- function(design) {
 
   estimate <- matrix(NA_real_, ns, k)
   psi   <- array(NA_real_, c(n, ns, k))
+  # The shocks come from different nested regressions, so the classical
+  # variance has no cross-shock terms; only the diagonal is filled.
+  iid   <- array(NA_real_, c(ns, ns, k))
   sigma <- numeric(ns)
   stats <- vector("list", ns)
 
@@ -187,6 +196,7 @@ fit_nested <- function(design) {
     psi[, s, ] <- (Q[, j] / R[j, j]) * U
     sigma[s] <- abs(R[j, j]) / sqrt(n - j + 1)
     stats[[s]] <- fit_stats(Y, U, j)
+    iid[s, s, ] <- colSums(U^2) / (n - j) / R[j, j]^2
 
     # At h = 0 the shock moves itself one for one and cannot move the
     # variables ordered before it. These values hold by construction and are
@@ -197,17 +207,19 @@ fit_nested <- function(design) {
       estimate[s, own]    <- 1
       estimate[s, before] <- 0
       psi[, s, c(own, before)] <- 0
+      iid[s, s, c(own, before)] <- 0
     }
   }
 
   shock_names <- colnames(X)[shock_cols]
   dimnames(estimate) <- list(shock_names, colnames(Y))
   dimnames(psi) <- list(NULL, shock_names, colnames(Y))
+  dimnames(iid) <- list(shock_names, shock_names, colnames(Y))
   names(sigma) <- shock_names
   names(stats) <- shock_names
 
-  list(estimate = estimate, psi = psi, n = n, m = shock_cols, sigma = sigma,
-       stats = stats)
+  list(estimate = estimate, psi = psi, vcov_iid = iid, n = n, m = shock_cols,
+       sigma = sigma, stats = stats)
 }
 
 
