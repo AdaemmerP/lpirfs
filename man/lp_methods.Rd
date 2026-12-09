@@ -4,41 +4,43 @@
 \alias{lp_methods}
 \title{Tidy, glance and inspect the result of lp()}
 \arguments{
-\item{x, object}{The result of [lp()].}
+\item{x, object}{The result of \code{\link[=lp]{lp()}}.}
 
-\item{conf.level}{Confidence levels of the bands. `NULL` uses the largest
-level of `lp()`'s `level` in `tidy()` and `confint()`.}
+\item{conf.level}{Confidence levels of the bands. \code{NULL} uses the largest
+level of \code{lp()}'s \code{level} in \code{tidy()} and \code{confint()}.}
 
-\item{parm}{Names or positions of the responses, as in `coef()`; all if
+\item{parm}{Names or positions of the responses, as in \code{coef()}; all if
 missing.}
 
-\item{level}{Confidence level for `confint()`; `NULL` uses the largest
-level of `lp()`'s `level`.}
+\item{level}{Confidence level for \code{confint()}; \code{NULL} uses the largest
+level of \code{lp()}'s \code{level}.}
 
 \item{row.names, optional}{Not used.}
 
 \item{...}{Not used.}
 }
 \value{
-`tidy()`, `glance()` and `as.data.frame()` return data frames,
-  `coef()` a named vector, `confint()` a matrix with the lower and upper
-  bounds and `nobs()` an integer vector named by horizon.
+\code{tidy()}, \code{glance()} and \code{as.data.frame()} return data frames,
+\code{coef()} a named vector, \code{confint()} a matrix with the lower and upper
+bounds and \code{nobs()} an integer vector named by horizon.
 }
 \description{
-Methods for the result of [lp()].
+Methods for the result of \code{\link[=lp]{lp()}}.
 }
 \details{
-* `tidy()` returns one row per outcome, shock, state and horizon with the
-  estimate, its standard error and the band for each confidence level.
-* `glance()` returns one row per regression with its diagnostics.
-* `coef()` returns the estimated responses as a named vector, `confint()`
-  their bands for any level and `nobs()` the number of observations per
-  horizon.
-* `summary()` prints the responses to each shock with standard errors.
-* `x$irf`, `x$diagnostics`, `x$coefficients`, `x$nobs` and
-  `x$shock_matrix` give the same results as `tidy(x)`, `glance(x)`,
-  `coef(x)` and `nobs(x)`, and the shock matrix of
-  `recursive(method = "jorda")`.
+\itemize{
+\item \code{tidy()} returns one row per outcome, shock, state and horizon with the
+estimate, its standard error and the band for each confidence level.
+\item \code{glance()} returns one row per regression with its diagnostics.
+\item \code{coef()} returns the estimated responses as a named vector, \code{confint()}
+their bands for any level and \code{nobs()} the number of observations per
+horizon.
+\item \code{summary()} prints the responses to each shock with standard errors.
+\item \code{x$irf}, \code{x$diagnostics}, \code{x$coefficients}, \code{x$nobs} and
+\code{x$shock_matrix} give the same results as \code{tidy(x)}, \code{glance(x)},
+\code{coef(x)} and \code{nobs(x)}, and the shock matrix of
+\code{recursive(method = "jorda")}.
+}
 
 The responses are estimated separately at each horizon. Their estimates
 are correlated across horizons, so a band for the whole response needs

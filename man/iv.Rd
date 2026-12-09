@@ -7,16 +7,16 @@
 iv(instruments)
 }
 \arguments{
-\item{instruments}{<[`tidy-select`][tidyselect::language]> One or more
+\item{instruments}{<\code{\link[tidyselect:language]{tidy-select}}> One or more
 instruments for the shock variable.}
 }
 \value{
-An object describing the identification, for `lp()`.
+An object describing the identification, for \code{lp()}.
 }
 \description{
 Estimates the response to the shock variable by two-stage least squares.
-The shock variable given to `lp()` is the endogenous regressor; `iv()`
-names its instruments. Use it in the `identify` argument of `lp()`.
+The shock variable given to \code{lp()} is the endogenous regressor; \code{iv()}
+names its instruments. Use it in the \code{identify} argument of \code{lp()}.
 }
 \examples{
 iv(Gov_shock_mean)
@@ -24,5 +24,5 @@ iv(Gov_shock_mean)
 \references{
 Stock, J. H., and Watson, M. W. (2018). "Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments."
-*Economic Journal*, 128(610), 917-948.
+\emph{Economic Journal}, 128(610), 917-948.
 }

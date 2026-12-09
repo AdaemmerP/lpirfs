@@ -13,24 +13,24 @@ lp_options(
 }
 \arguments{
 \item{deterministic}{Deterministic terms in every regression:
-`"constant"` (default), `"trend"` (constant and linear trend), `"trend2"`
-(constant, linear and quadratic trend) or `"none"`. Time series only.}
+\code{"constant"} (default), \code{"trend"} (constant and linear trend), \code{"trend2"}
+(constant, linear and quadratic trend) or \code{"none"}. Time series only.}
 
-\item{sample}{`"varying"` (default) uses all observations available at
-each horizon; `"fixed"` uses the same observations at all horizons, those
+\item{sample}{\code{"varying"} (default) uses all observations available at
+each horizon; \code{"fixed"} uses the same observations at all horizons, those
 available at the largest horizon.}
 
 \item{nw_lag}{The bandwidth of the Newey-West and Driscoll-Kraay
-estimators. `NULL` (default) uses the horizon `h`. Lag `l` pairs
-observations `l` periods apart; in a panel, Newey-West pairs them within
+estimators. \code{NULL} (default) uses the horizon \code{h}. Lag \code{l} pairs
+observations \code{l} periods apart; in a panel, Newey-West pairs them within
 units.}
 
-\item{cluster}{<[`tidy-select`][tidyselect::language]> A column with the
-clusters for `vcov = "cluster"` in a panel. `NULL` (default) clusters by
+\item{cluster}{<\code{\link[tidyselect:language]{tidy-select}}> A column with the
+clusters for \code{vcov = "cluster"} in a panel. \code{NULL} (default) clusters by
 unit.}
 }
 \value{
-An object with the options, for the `options` argument of `lp()`.
+An object with the options, for the \code{options} argument of \code{lp()}.
 }
 \description{
 Settings that most estimations leave at their defaults.

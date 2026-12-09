@@ -7,26 +7,28 @@
 recursive(order = NULL, method = c("controls", "jorda"))
 }
 \arguments{
-\item{order}{<[`tidy-select`][tidyselect::language]> The system variables in
-the order of identification. `NULL` (default) uses the outcomes in the
-order given to `lp()`.}
+\item{order}{<\code{\link[tidyselect:language]{tidy-select}}> The system variables in
+the order of identification. \code{NULL} (default) uses the outcomes in the
+order given to \code{lp()}.}
 
 \item{method}{How the shocks are identified.
-* `"controls"` (default): the response to shock `s` is the coefficient on
-  the shock variable in `t` in a regression that controls for the
-  variables ordered before it in `t` and for the lags of all system
-  variables (Plagborg-Møller and Wolf 2021). Outcomes need not be part of
-  the ordering.
-* `"jorda"`: the method of Jordà (2005), with the shock matrix from the
-  Cholesky decomposition of the residual covariance of a VAR. All
-  outcomes must be part of the ordering.}
+\itemize{
+\item \code{"controls"} (default): the response to shock \code{s} is the coefficient on
+the shock variable in \code{t} in a regression that controls for the
+variables ordered before it in \code{t} and for the lags of all system
+variables (Plagborg-Møller and Wolf 2021). Outcomes need not be part of
+the ordering.
+\item \code{"jorda"}: the method of Jordà (2005), with the shock matrix from the
+Cholesky decomposition of the residual covariance of a VAR. All
+outcomes must be part of the ordering.
+}}
 }
 \value{
-An object describing the identification, for `lp()`.
+An object describing the identification, for \code{lp()}.
 }
 \description{
 Identifies shocks through a recursive (Cholesky) ordering of the system
-variables. Use it in the `identify` argument of `lp()`.
+variables. Use it in the \code{identify} argument of \code{lp()}.
 }
 \examples{
 recursive()
@@ -34,8 +36,8 @@ recursive(order = c(GDP_gap, Infl, FF), method = "jorda")
 }
 \references{
 Jordà, Ò. (2005). "Estimation and Inference of Impulse Responses by Local
-Projections." *American Economic Review*, 95(1), 161-182.
+Projections." \emph{American Economic Review}, 95(1), 161-182.
 
 Plagborg-Møller, M., and Wolf, C. K. (2021). "Local Projections and VARs
-Estimate the Same Impulse Responses." *Econometrica*, 89(2), 955-980.
+Estimate the Same Impulse Responses." \emph{Econometrica}, 89(2), 955-980.
 }

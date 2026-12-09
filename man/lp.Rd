@@ -25,105 +25,107 @@ lp(
 \arguments{
 \item{data}{A data frame with the variables in columns and the periods in
 rows, in time order and without gaps. Tibbles and data.tables work as
-well. For [panel()], one row per unit and period, in any order.}
+well. For \code{\link[=panel]{panel()}}, one row per unit and period, in any order.}
 
-\item{outcome}{<[`tidy-select`][tidyselect::language]> One or more response
+\item{outcome}{<\code{\link[tidyselect:language]{tidy-select}}> One or more response
 variables.}
 
-\item{shock}{<[`tidy-select`][tidyselect::language]> The shock. Without
-`identify`, exactly one observed shock variable. With [recursive()], a
-subset of the ordering; `NULL` (default) estimates the responses to all
+\item{shock}{<\code{\link[tidyselect:language]{tidy-select}}> The shock. Without
+\code{identify}, exactly one observed shock variable. With \code{\link[=recursive]{recursive()}}, a
+subset of the ordering; \code{NULL} (default) estimates the responses to all
 variables of the ordering.}
 
-\item{lags}{The number of lags `p` of the variables in each equation, a
-whole number `>= 0`, or [select_lags()]. There is no default; typical
+\item{lags}{The number of lags \code{p} of the variables in each equation, a
+whole number \verb{>= 0}, or \code{\link[=select_lags]{select_lags()}}. There is no default; typical
 values are 2 for annual, 4 for quarterly and 12 for monthly data.}
 
-\item{controls}{<[`tidy-select`][tidyselect::language]> Further variables
-that enter every equation with their lags `1, ..., p`.}
+\item{controls}{<\code{\link[tidyselect:language]{tidy-select}}> Further variables
+that enter every equation with their lags \verb{1, ..., p}.}
 
-\item{contemporaneous}{<[`tidy-select`][tidyselect::language]> Control
-variables that also enter with their value in `t`. Only for variables
-that the shock does not move in the same period. With [recursive()]
+\item{contemporaneous}{<\code{\link[tidyselect:language]{tidy-select}}> Control
+variables that also enter with their value in \code{t}. Only for variables
+that the shock does not move in the same period. With \code{\link[=recursive]{recursive()}}
 they are ordered before all variables of the ordering.}
 
-\item{horizons}{The largest horizon `H`; responses are estimated for
-`h = 0, 1, ..., H`.}
+\item{horizons}{The largest horizon \code{H}; responses are estimated for
+\verb{h = 0, 1, ..., H}.}
 
-\item{identify}{`NULL` for an observed shock, [recursive()] or [iv()].}
+\item{identify}{\code{NULL} for an observed shock, \code{\link[=recursive]{recursive()}} or \code{\link[=iv]{iv()}}.}
 
-\item{state}{`NULL`, or [state()] for responses that differ between two
+\item{state}{\code{NULL}, or \code{\link[=state]{state()}} for responses that differ between two
 regimes.}
 
-\item{panel}{`NULL` for a time series, or [panel()] for panel data with
+\item{panel}{\code{NULL} for a time series, or \code{\link[=panel]{panel()}} for panel data with
 fixed effects.}
 
-\item{transform}{The outcome at horizon `h`: `"level"` is `y[t + h]`,
-`"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
-`y[t] + ... + y[t + h]`.}
+\item{transform}{The outcome at horizon \code{h}: \code{"level"} is \code{y[t + h]},
+\code{"long_diff"} is \code{y[t + h] - y[t - 1]} and \code{"cumulative"} is
+\code{y[t] + ... + y[t + h]}.}
 
-\item{shock_size}{`"unit"` for a shock that moves the shock variable by
-one unit, `"sd"` for a shock of one standard deviation: of the shock
+\item{shock_size}{\code{"unit"} for a shock that moves the shock variable by
+one unit, \code{"sd"} for a shock of one standard deviation: of the shock
 variable for an observed shock, of the orthogonalised innovation with
-[recursive()].}
+\code{\link[=recursive]{recursive()}}.}
 
-\item{vcov}{`NULL` for the default described below, or one of `"HC0"`,
-`"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
-`"twoway"` and `"DK"` (Driscoll-Kraay).}
+\item{vcov}{\code{NULL} for the default described below, or one of \code{"HC0"},
+\code{"HC1"}, \code{"NW"} (Newey-West) and \code{"iid"}; for panels also \code{"cluster"},
+\code{"twoway"} and \code{"DK"} (Driscoll-Kraay).}
 
 \item{level}{The confidence levels of the bands, numbers between 0 and 1.}
 
-\item{options}{Further settings from [lp_options()].}
+\item{options}{Further settings from \code{\link[=lp_options]{lp_options()}}.}
 }
 \value{
-An object with the impulse responses. Use [tidy()][generics::tidy]
-  for a data frame with estimates, standard errors and bands,
-  [autoplot()][ggplot2::autoplot] or `plot()` for figures, `summary()`
-  for tables and [glance()][generics::glance] for the diagnostics of each
-  regression. `coef()`, `confint()` and `nobs()` work as for other models.
+An object with the impulse responses. Use \link[generics:tidy]{tidy()}
+for a data frame with estimates, standard errors and bands,
+\link[ggplot2:autoplot]{autoplot()} or \code{plot()} for figures, \code{summary()}
+for tables and \link[generics:glance]{glance()} for the diagnostics of each
+regression. \code{coef()}, \code{confint()} and \code{nobs()} work as for other models.
 }
 \description{
-`lp()` estimates impulse responses by local projections (Jorda 2005): for
-each horizon `h = 0, ..., horizons`, one regression of the outcome in
-`t + h` on the shock in `t` and lags of the variables. Standard errors come
+\code{lp()} estimates impulse responses by local projections (Jorda 2005): for
+each horizon \verb{h = 0, ..., horizons}, one regression of the outcome in
+\code{t + h} on the shock in \code{t} and lags of the variables. Standard errors come
 from the influence functions of the responses.
 }
 \section{Lags}{
 
-In the equation for an outcome, lags `1, ..., lags` enter of the outcome
-itself, of the shock (with [recursive()]: of all variables of the
-ordering), of `controls` and of `contemporaneous`. Together with the shock
-in `t`, this is the lag-augmented local projection of Montiel Olea and
-Plagborg-Moller (2021) when `lags` is at least the lag order of the
+In the equation for an outcome, lags \verb{1, ..., lags} enter of the outcome
+itself, of the shock (with \code{\link[=recursive]{recursive()}}: of all variables of the
+ordering), of \code{controls} and of \code{contemporaneous}. Together with the shock
+in \code{t}, this is the lag-augmented local projection of Montiel Olea and
+Plagborg-Moller (2021) when \code{lags} is at least the lag order of the
 underlying system; choose it generously. The response of an outcome does
 not depend on the other outcomes in the call. To have the lags of further
-variables in every equation, name them in `controls`.
+variables in every equation, name them in \code{controls}.
 }
 
 \section{Identification}{
 
-* `identify = NULL`: the shock is observed and enters in `t`.
-* [recursive()] with `method = "controls"`: the shock is the orthogonalised
-  innovation of a variable in a recursive ordering. Its projection
-  controls for the variables ordered before it in `t` (Plagborg-Moller and
-  Wolf 2021). Outcomes need not be part of the ordering.
-* [recursive()] with `method = "jorda"`: the method of Jorda (2005). The
-  responses are the coefficients on the first lags times the shock matrix
-  from the Cholesky decomposition of the residual covariance of a VAR
-  with the same lags. The response at `h = 0` is the shock matrix; its
-  estimation uncertainty is not part of the standard errors.
-* [iv()]: the shock variable is endogenous and instrumented by two-stage
-  least squares (Stock and Watson 2018). The instruments enter the first
-  stage in `t` and every equation with their lags. [glance()][generics::glance]
-  reports the first-stage F statistic of the excluded instruments.
+\itemize{
+\item \code{identify = NULL}: the shock is observed and enters in \code{t}.
+\item \code{\link[=recursive]{recursive()}} with \code{method = "controls"}: the shock is the orthogonalised
+innovation of a variable in a recursive ordering. Its projection
+controls for the variables ordered before it in \code{t} (Plagborg-Moller and
+Wolf 2021). Outcomes need not be part of the ordering.
+\item \code{\link[=recursive]{recursive()}} with \code{method = "jorda"}: the method of Jorda (2005). The
+responses are the coefficients on the first lags times the shock matrix
+from the Cholesky decomposition of the residual covariance of a VAR
+with the same lags. The response at \code{h = 0} is the shock matrix; its
+estimation uncertainty is not part of the standard errors.
+\item \code{\link[=iv]{iv()}}: the shock variable is endogenous and instrumented by two-stage
+least squares (Stock and Watson 2018). The instruments enter the first
+stage in \code{t} and every equation with their lags. \link[generics:glance]{glance()}
+reports the first-stage F statistic of the excluded instruments.
+}
 }
 
 \section{States}{
 
-With [state()], the response differs between two regimes with weights
-`1 - F_t` and `F_t`. The shock and all lagged and contemporaneous
+With \code{\link[=state]{state()}}, the response differs between two regimes with weights
+\code{1 - F_t} and \code{F_t}. The shock and all lagged and contemporaneous
 regressors are interacted with both weights; the constant is shared. The
-responses come in one row per regime and, with `difference = TRUE`, a
+responses come in one row per regime and, with \code{difference = TRUE}, a
 row for the difference between them. If the state itself responds to the
 shock, the responses are those to small shocks (Gonçalves, Herrera, Kilian
 and Pesavento 2024).
@@ -131,23 +133,23 @@ and Pesavento 2024).
 
 \section{Panels}{
 
-With [panel()], the data are in long format, one row per unit and period.
+With \code{\link[=panel]{panel()}}, the data are in long format, one row per unit and period.
 Lags and leads stay within units. The fixed effects are partialled out of
 the outcome, the regressors and the instruments of each regression with
-[fixest::demean()], so the responses equal those of a regression with
+\code{\link[fixest:demean]{fixest::demean()}}, so the responses equal those of a regression with
 dummies. In a state-dependent model the fixed effects are shared by the
-regimes and `x` of [state()] is evaluated separately for each unit.
+regimes and \code{x} of \code{\link[=state]{state()}} is evaluated separately for each unit.
 
 Each unit needs a row for every period between its first and last; use
-`NA` for missing values. Units may start and end in different periods.
+\code{NA} for missing values. Units may start and end in different periods.
 The time variable is mapped to consecutive periods on a regular calendar:
 whole numbers in steps of their greatest common difference (1 for annual
 data), dates in months or days. A period that is missing for all units is
 a gap as well.
 
 A shock that is the same for all units in a period (an aggregate shock)
-cannot be estimated with time fixed effects; use `fe = "individual"` and
-consider Driscoll-Kraay standard errors (`vcov = "DK"`), which allow for
+cannot be estimated with time fixed effects; use \code{fe = "individual"} and
+consider Driscoll-Kraay standard errors (\code{vcov = "DK"}), which allow for
 correlation across units within a period.
 
 With few periods, unit fixed effects together with lags of the outcome
@@ -156,23 +158,23 @@ bias the estimates (Nickell 1981).
 
 \section{Standard errors}{
 
-With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
-(`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
-Plagborg-Moller 2021): an observed shock, [recursive()] with
-`method = "controls"` or [iv()], with `lags >= 1` and without `state`.
-For [iv()] this requires that the instruments cannot be predicted from the
-lags in the regression. Otherwise `lp()` uses Newey-West (`"NW"`) with
-bandwidth `h` at horizon `h`, which [lp_options()] can change. With
-`shock_size = "sd"` the estimated standard deviation is treated as known.
+With \code{vcov = NULL}, \code{lp()} uses heteroskedasticity-robust standard errors
+(\code{"HC1"}) where lag augmentation makes them valid (Montiel Olea and
+Plagborg-Moller 2021): an observed shock, \code{\link[=recursive]{recursive()}} with
+\code{method = "controls"} or \code{\link[=iv]{iv()}}, with \code{lags >= 1} and without \code{state}.
+For \code{\link[=iv]{iv()}} this requires that the instruments cannot be predicted from the
+lags in the regression. Otherwise \code{lp()} uses Newey-West (\code{"NW"}) with
+bandwidth \code{h} at horizon \code{h}, which \code{\link[=lp_options]{lp_options()}} can change. With
+\code{shock_size = "sd"} the estimated standard deviation is treated as known.
 
-In a panel the default clusters by unit (`"cluster"`, or by another
-variable set in [lp_options()]). `"twoway"` clusters by unit and period
-(Cameron, Gelbach and Miller 2011), `"DK"` is Driscoll and Kraay (1998)
-and `"NW"` sums the autocovariances within units. Small-sample corrections
-follow [fixest::feols()]: `"HC1"` and `"iid"` count the absorbed fixed
-effects as parameters; clustered errors use the factor `G / (G - 1)` with
-the number of clusters `G` (for `"twoway"` the smaller of the two) and
-count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
+In a panel the default clusters by unit (\code{"cluster"}, or by another
+variable set in \code{\link[=lp_options]{lp_options()}}). \code{"twoway"} clusters by unit and period
+(Cameron, Gelbach and Miller 2011), \code{"DK"} is Driscoll and Kraay (1998)
+and \code{"NW"} sums the autocovariances within units. Small-sample corrections
+follow \code{\link[fixest:feols]{fixest::feols()}}: \code{"HC1"} and \code{"iid"} count the absorbed fixed
+effects as parameters; clustered errors use the factor \code{G / (G - 1)} with
+the number of clusters \code{G} (for \code{"twoway"} the smaller of the two) and
+count fixed effects nested in a cluster as one parameter. \code{"NW"} and \code{"DK"} have no correction.
 }
 
 \examples{
@@ -210,34 +212,34 @@ lp(sim_panel, outcome = y, shock = x, lags = 2,
 }
 \references{
 Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
-With Multiway Clustering. *Journal of Business & Economic Statistics*
+With Multiway Clustering. \emph{Journal of Business & Economic Statistics}
 29(2), 238-249.
 
 Driscoll, J. C. and Kraay, A. C. (1998). Consistent Covariance Matrix
-Estimation With Spatially Dependent Panel Data. *Review of Economics and
-Statistics* 80(4), 549-560.
+Estimation With Spatially Dependent Panel Data. \emph{Review of Economics and
+Statistics} 80(4), 549-560.
 
 Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
-Projections. *American Economic Review* 95(1), 161-182.
+Projections. \emph{American Economic Review} 95(1), 161-182.
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
-Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
+Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),
 1789-1823.
 
 Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
-State-Dependent Local Projections. *Journal of Econometrics* 244(2),
+State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),
 105702.
 
 Nickell, S. (1981). Biases in Dynamic Models with Fixed Effects.
-*Econometrica* 49(6), 1417-1426.
+\emph{Econometrica} 49(6), 1417-1426.
 
 Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
-Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+Estimate the Same Impulse Responses. \emph{Econometrica} 89(2), 955-980.
 
 Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
-Good Times and in Bad. *Journal of Political Economy* 126(2), 850-901.
+Good Times and in Bad. \emph{Journal of Political Economy} 126(2), 850-901.
 
 Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.
-*Economic Journal* 128(610), 917-948.
+\emph{Economic Journal} 128(610), 917-948.
 }

@@ -7,15 +7,15 @@
 \format{
 A tibble with 494 monthly observations (rows) and 6 variables (columns):
 \describe{
-  \item{EM}{Log of non-agricultural payroll employment.}
-  \item{P}{Log of personal consumption expenditures deflator (1996 = 100).}
-  \item{POCM}{Annual growth rate of the index of sensitive materials
-              prices issued by the Conference Board.}
-   \item{FF}{Federal funds rate.}
-   \item{NBRX}{Ratio of nonborrowed reserves plus extended credit to total reserves.}
-   \item{M2}{Annual growth rate of M2 stock.}
+\item{EM}{Log of non-agricultural payroll employment.}
+\item{P}{Log of personal consumption expenditures deflator (1996 = 100).}
+\item{POCM}{Annual growth rate of the index of sensitive materials
+prices issued by the Conference Board.}
+\item{FF}{Federal funds rate.}
+\item{NBRX}{Ratio of nonborrowed reserves plus extended credit to total reserves.}
+\item{M2}{Annual growth rate of M2 stock.}
 
-  }
+}
 Sample: 1960:01 - 2001:02.
 }
 \source{

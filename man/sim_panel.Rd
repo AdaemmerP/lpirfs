@@ -7,13 +7,13 @@
 \format{
 A data frame with 1200 rows and 7 variables:
 \describe{
-  \item{id}{Unit identifier, 1 to 20.}
-  \item{year}{Year, 1961 to 2020.}
-  \item{y}{Outcome.}
-  \item{x}{Shock, independent and standard normal.}
-  \item{z}{Instrument for \code{x}, \eqn{z_{it} = 0.8 x_{it} + \eta_{it}}.}
-  \item{w}{Control variable, \eqn{w_{it} = 0.5 w_{i,t-1} + v_{it}}.}
-  \item{a}{Aggregate shock, the same for all units in a year.}
+\item{id}{Unit identifier, 1 to 20.}
+\item{year}{Year, 1961 to 2020.}
+\item{y}{Outcome.}
+\item{x}{Shock, independent and standard normal.}
+\item{z}{Instrument for \code{x}, \eqn{z_{it} = 0.8 x_{it} + \eta_{it}}.}
+\item{w}{Control variable, \eqn{w_{it} = 0.5 w_{i,t-1} + v_{it}}.}
+\item{a}{Aggregate shock, the same for all units in a year.}
 }
 }
 \usage{
@@ -21,19 +21,19 @@ sim_panel
 }
 \description{
 A balanced panel of 20 units over 60 years, simulated from a
-  dynamic model with unit and time fixed effects. Because the true impulse
-  response is known, the data serve for examples and for tests of panel
-  local projections.
+dynamic model with unit and time fixed effects. Because the true impulse
+response is known, the data serve for examples and for tests of panel
+local projections.
 }
 \details{
 The outcome follows
-  \deqn{y_{it} = \alpha_i + \delta_t + 0.5 y_{i,t-1} + x_{it} + 0.5 w_{it}
+\deqn{y_{it} = \alpha_i + \delta_t + 0.5 y_{i,t-1} + x_{it} + 0.5 w_{it}
   + 0.5 a_t + e_{it},}
-  with unit effects \eqn{\alpha_i}, time effects \eqn{\delta_t} and
-  standard normal errors. The response of \eqn{y_{i,t+h}} to a unit change
-  in \eqn{x_{it}} is \eqn{0.5^h}; the response to \eqn{a_t} is
-  \eqn{0.5^{h+1}}, which time fixed effects absorb. The data are generated
-  by \code{data-raw/make_sim_panel.R} in the package sources with a fixed
-  seed.
+with unit effects \eqn{\alpha_i}, time effects \eqn{\delta_t} and
+standard normal errors. The response of \eqn{y_{i,t+h}} to a unit change
+in \eqn{x_{it}} is \eqn{0.5^h}; the response to \eqn{a_t} is
+\eqn{0.5^{h+1}}, which time fixed effects absorb. The data are generated
+by \code{data-raw/make_sim_panel.R} in the package sources with a fixed
+seed.
 }
 \keyword{datasets}

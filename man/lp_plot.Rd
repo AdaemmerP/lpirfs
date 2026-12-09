@@ -4,26 +4,26 @@
 \alias{lp_plot}
 \title{Plot the impulse responses of lp()}
 \arguments{
-\item{object, x}{The result of [lp()].}
+\item{object, x}{The result of \code{\link[=lp]{lp()}}.}
 
-\item{outcome, shock}{<[`tidy-select`][tidyselect::language]> The outcomes
-and shocks to show; all if `NULL`. Useful for large systems.}
+\item{outcome, shock}{<\code{\link[tidyselect:language]{tidy-select}}> The outcomes
+and shocks to show; all if \code{NULL}. Useful for large systems.}
 
-\item{state}{<[`tidy-select`][tidyselect::language]> For a model with
-[state()], the regimes to show, by their `labels`, and `difference` if
-it was estimated; all if `NULL`.}
+\item{state}{<\code{\link[tidyselect:language]{tidy-select}}> For a model with
+\code{\link[=state]{state()}}, the regimes to show, by their \code{labels}, and \code{difference} if
+it was estimated; all if \code{NULL}.}
 
 \item{...}{Not used.}
 }
 \value{
 A ggplot object, which can be changed further with ggplot2.
-  `plot()` draws it and returns it invisibly.
+\code{plot()} draws it and returns it invisibly.
 }
 \description{
-`autoplot()` draws the responses with one panel per outcome (rows) and
+\code{autoplot()} draws the responses with one panel per outcome (rows) and
 shock (columns) and a band for each confidence level, the narrower bands
-darker. With [state()], each regime has its own colour, named by the
-`labels` of [state()]. `plot()` draws the same figure.
+darker. With \code{\link[=state]{state()}}, each regime has its own colour, named by the
+\code{labels} of \code{\link[=state]{state()}}. \code{plot()} draws the same figure.
 }
 \examples{
 fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),

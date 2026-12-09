@@ -8,26 +8,26 @@ hamilton_cycle(x, h, p)
 }
 \arguments{
 \item{x}{A numeric vector. Missing values at the start and the end are
-kept as `NA`; missing values in between are not allowed.}
+kept as \code{NA}; missing values in between are not allowed.}
 
 \item{h}{The horizon of the regression, a positive whole number.}
 
 \item{p}{The number of lags in the regression, a positive whole number.}
 }
 \value{
-A numeric vector of the same length as `x`.
+A numeric vector of the same length as \code{x}.
 }
 \description{
-Returns the cyclical component of `x` after Hamilton (2018), for use as a
-state variable in [state()]: the residual of the regression of
+Returns the cyclical component of \code{x} after Hamilton (2018), for use as a
+state variable in \code{\link[=state]{state()}}: the residual of the regression of
 \eqn{x_{t+h}} on a constant and \eqn{x_t, \dots, x_{t-p+1}}, dated
 \eqn{t+h}. It uses only values up to \eqn{t+h}.
 }
 \details{
-There are no defaults for `h` and `p` because they depend on the
-  frequency of the data. Hamilton (2018) uses `h = 2, p = 1` for annual,
-  `h = 8, p = 4` for quarterly and `h = 24, p = 12` for monthly data. The
-  first `h + p - 1` values of the cycle are `NA`.
+There are no defaults for \code{h} and \code{p} because they depend on the
+frequency of the data. Hamilton (2018) uses \verb{h = 2, p = 1} for annual,
+\verb{h = 8, p = 4} for quarterly and \verb{h = 24, p = 12} for monthly data. The
+first \code{h + p - 1} values of the cycle are \code{NA}.
 }
 \examples{
 cycle <- hamilton_cycle(ag_data$GDP, h = 8, p = 4)
@@ -35,8 +35,8 @@ plot(cycle, type = "l")
 }
 \references{
 Hamilton, J. D. (2018). "Why You Should Never Use the Hodrick-Prescott
-Filter." *Review of Economics and Statistics*, 100(5), 831-843.
+Filter." \emph{Review of Economics and Statistics}, 100(5), 831-843.
 }
 \seealso{
-[hp_cycle()]
+\code{\link[=hp_cycle]{hp_cycle()}}
 }

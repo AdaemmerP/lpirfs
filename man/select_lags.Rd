@@ -7,33 +7,33 @@
 select_lags(criterion = c("AIC", "BIC", "AICc"), max)
 }
 \arguments{
-\item{criterion}{`"AIC"` (default), `"BIC"` or `"AICc"` (Hurvich and Tsai
+\item{criterion}{\code{"AIC"} (default), \code{"BIC"} or \code{"AICc"} (Hurvich and Tsai
 1989).}
 
 \item{max}{The largest number of lags to consider. There is no default
 because it depends on the frequency of the data.}
 }
 \value{
-An object describing the lag selection, for `lp()`.
+An object describing the lag selection, for \code{lp()}.
 }
 \description{
 Chooses the lag length once, from a VAR of all variables that enter with
-lags, and uses it for all horizons. Use it in the `lags` argument of
-`lp()`; for time series only.
+lags, and uses it for all horizons. Use it in the \code{lags} argument of
+\code{lp()}; for time series only.
 }
 \details{
 Inference after choosing the lag length from the data is not
-  robust to that choice (Montiel Olea and Plagborg-Møller 2021). A generous
-  fixed number of lags is the safer choice.
+robust to that choice (Montiel Olea and Plagborg-Møller 2021). A generous
+fixed number of lags is the safer choice.
 }
 \examples{
 select_lags("BIC", max = 8)
 }
 \references{
 Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and Time Series Model
-Selection in Small Samples." *Biometrika*, 76(2), 297-307.
+Selection in Small Samples." \emph{Biometrika}, 76(2), 297-307.
 
 Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
-Inference Is Simpler and More Robust Than You Think." *Econometrica*,
+Inference Is Simpler and More Robust Than You Think." \emph{Econometrica},
 89(4), 1789-1823.
 }

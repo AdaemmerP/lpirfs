@@ -47,6 +47,7 @@ Imports:
     tidyselect (>= 1.2.0),
     utils,
     Rcpp(>= 1.0.4.6)
+Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 LinkingTo: Rcpp, RcppArmadillo, RcppEigen
 Suggests: 

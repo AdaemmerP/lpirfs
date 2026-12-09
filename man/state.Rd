@@ -14,41 +14,43 @@ state(
 )
 }
 \arguments{
-\item{x}{An expression evaluated in the data of `lp()`: a column, a
-transformation such as `GDP_MA - 0.8`, a filter such as
-`hamilton_cycle(GDP, h = 8, p = 4)`, or a vector with one value per row.
+\item{x}{An expression evaluated in the data of \code{lp()}: a column, a
+transformation such as \code{GDP_MA - 0.8}, a filter such as
+\code{hamilton_cycle(GDP, h = 8, p = 4)}, or a vector with one value per row.
 In a panel it is evaluated separately for each unit.}
 
-\item{transition}{How `x` becomes the weight `F_t`.
-* `"none"` (default): `F_t = x_t`, which must lie in \[0, 1\], e.g. a
-  recession dummy.
-* `"logistic"`: `F_t = 1 / (1 + exp(-gamma * x_t))`, increasing in `x`.
-  `x` is not standardised; use `as.numeric(scale(...))` for that.}
+\item{transition}{How \code{x} becomes the weight \code{F_t}.
+\itemize{
+\item \code{"none"} (default): \code{F_t = x_t}, which must lie in [0, 1], e.g. a
+recession dummy.
+\item \code{"logistic"}: \code{F_t = 1 / (1 + exp(-gamma * x_t))}, increasing in \code{x}.
+\code{x} is not standardised; use \code{as.numeric(scale(...))} for that.
+}}
 
 \item{gamma}{The slope of the logistic function, a positive number.
-Required for `transition = "logistic"`.}
+Required for \code{transition = "logistic"}.}
 
 \item{lag}{The number of periods by which the weight is lagged, so that the
 state is determined before the shock. Default 1.}
 
 \item{labels}{The names of the regimes with low and with high values of
-`x`, in this order.}
+\code{x}, in this order.}
 
-\item{difference}{If `TRUE`, also estimate the difference between the
+\item{difference}{If \code{TRUE}, also estimate the difference between the
 regimes (high minus low) with its standard error.}
 }
 \value{
-An object describing the state dependence, for `lp()`.
+An object describing the state dependence, for \code{lp()}.
 }
 \description{
 Lets the response differ between two regimes. The weight of the regime
-with high values of `x` is `F_t`, that of the regime with low values is
-`1 - F_t`. Use it in the `state` argument of `lp()`.
+with high values of \code{x} is \code{F_t}, that of the regime with low values is
+\code{1 - F_t}. Use it in the \code{state} argument of \code{lp()}.
 }
 \details{
 If the state itself responds to the shock, state-dependent local
-  projections identify the response to small shocks only (Gonçalves,
-  Herrera, Kilian and Pesavento 2024).
+projections identify the response to small shocks only (Gonçalves,
+Herrera, Kilian and Pesavento 2024).
 }
 \examples{
 state(GDP_MA - 0.8, transition = "logistic", gamma = 3)
@@ -56,10 +58,10 @@ state(recession, labels = c("expansion", "recession"), difference = TRUE)
 }
 \references{
 Auerbach, A. J., and Gorodnichenko, Y. (2012). "Measuring the Output
-Responses to Fiscal Policy." *American Economic Journal: Economic Policy*,
+Responses to Fiscal Policy." \emph{American Economic Journal: Economic Policy},
 4(2), 1-27.
 
 Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2024).
-"State-Dependent Local Projections." *Journal of Econometrics*, 244(2),
+"State-Dependent Local Projections." \emph{Journal of Econometrics}, 244(2),
 105702.
 }

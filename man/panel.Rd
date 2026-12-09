@@ -7,28 +7,28 @@
 panel(id, time, fe = c("individual", "time", "twoways", "none"))
 }
 \arguments{
-\item{id}{<[`tidy-select`][tidyselect::language]> The column that
+\item{id}{<\code{\link[tidyselect:language]{tidy-select}}> The column that
 identifies the units.}
 
-\item{time}{<[`tidy-select`][tidyselect::language]> The column that
+\item{time}{<\code{\link[tidyselect:language]{tidy-select}}> The column that
 identifies the periods: whole numbers (such as years), other numbers in
 regular steps, or dates. Each unit needs a row for every period between
 its first and last.}
 
-\item{fe}{The fixed effects: `"individual"` (default, one per unit),
-`"time"` (one per period), `"twoways"` (both) or `"none"`.}
+\item{fe}{The fixed effects: \code{"individual"} (default, one per unit),
+\code{"time"} (one per period), \code{"twoways"} (both) or \code{"none"}.}
 }
 \value{
-An object describing the panel, for `lp()`.
+An object describing the panel, for \code{lp()}.
 }
 \description{
 Declares the unit and time variables and the fixed effects for panel local
-projections. Use it in the `panel` argument of `lp()`.
+projections. Use it in the \code{panel} argument of \code{lp()}.
 }
 \details{
-The fixed effects are partialled out with [fixest::demean()],
-  which uses several threads by default; [fixest::setFixest_nthreads()]
-  sets their number.
+The fixed effects are partialled out with \code{\link[fixest:demean]{fixest::demean()}},
+which uses several threads by default; \code{\link[fixest:setFixest_nthreads]{fixest::setFixest_nthreads()}}
+sets their number.
 }
 \examples{
 panel(id, year)
