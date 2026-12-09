@@ -36,7 +36,7 @@ Imports:
     plm(>= 2.2-3),
     sandwich(>= 2.5-1),
     Rcpp(>= 1.0.4.6)
-RoxygenNote: 7.3.1
+RoxygenNote: 7.3.2
 LinkingTo: Rcpp, RcppArmadillo, RcppEigen
 Suggests: 
     testthat (>= 3.0.0),
