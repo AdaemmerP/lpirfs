@@ -161,3 +161,32 @@ test_that("iid matches vcov() of lm() and AER::ivreg()", {
   expect_equal(vcov_targets(fit, "iid")[1, 1, 1], vcov(ref)["x", "x"],
                tolerance = 1e-10)
 })
+
+test_that("Newey-West pairs observations by their distance in time", {
+  # A missing value in the middle of the series removes regressions; the
+  # autocovariances still pair observations l periods apart, with zero for
+  # the missing ones (Parzen 1963). sandwich::NeweyWest() would pair them by
+  # their position in the sample instead.
+  ir <- interest_rules_var_data
+  ir$Infl[100] <- NA
+  fit <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 3,
+            controls = Infl, vcov = "NW")
+  d <- data.frame(t = seq_len(nrow(ir)), one = 1, ir)
+  for (h in 1:3) {
+    f <- fixest::feols(
+      stats::as.formula(sprintf(
+        "f(GDP_gap, %d) ~ FF + l(GDP_gap, 1:2) + l(FF, 1:2) + l(Infl, 1:2)", h)),
+      d, panel.id = ~ one + t, notes = FALSE)
+    X  <- stats::model.matrix(f)
+    tt <- d$t[fixest::obs(f)]
+    expect_true(any(diff(tt) > 1))
+    S  <- matrix(0, max(tt) - min(tt) + 1, ncol(X))
+    S[tt - min(tt) + 1, ] <- X * stats::resid(f)
+    B  <- solve(crossprod(X))
+    V  <- B %*% nw_meat(S, h) %*% B
+    j  <- match("FF", colnames(X))
+    row <- fit@irf[fit@irf$h == h, ]
+    expect_equal(row$estimate, unname(stats::coef(f)["FF"]), tolerance = 1e-8)
+    expect_equal(row$std.error, sqrt(V[j, j]), tolerance = 1e-8)
+  }
+})

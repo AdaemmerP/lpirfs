@@ -262,7 +262,7 @@
       Error in `lp()`:
       ! The periods of each unit must be consecutive.
       x Units "b" and "d" have gaps.
-      i Add rows with missing values for the missing periods.
+      i Add rows with missing values for the missing periods, or count the periods in a column of whole numbers.
     Code
       make_spec(na_time, y, s, panel = panel(id, time))
     Condition

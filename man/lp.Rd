@@ -25,7 +25,7 @@ lp(
 \arguments{
 \item{data}{A data frame with the variables in columns and the periods in
 rows, in time order and without gaps. Tibbles and data.tables work as
-well.}
+well. For [panel()], one row per unit and period, in any order.}
 
 \item{outcome}{<[`tidy-select`][tidyselect::language]> One or more response
 variables.}
@@ -55,8 +55,8 @@ they are ordered before all variables of the ordering.}
 \item{state}{`NULL`, or [state()] for responses that differ between two
 regimes.}
 
-\item{panel}{Reserved for panel local projections; must be `NULL` in this
-version.}
+\item{panel}{`NULL` for a time series, or [panel()] for panel data with
+fixed effects.}
 
 \item{transform}{The outcome at horizon `h`: `"level"` is `y[t + h]`,
 `"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
@@ -68,7 +68,8 @@ variable for an observed shock, of the orthogonalised innovation with
 [recursive()].}
 
 \item{vcov}{`NULL` for the default described below, or one of `"HC0"`,
-`"HC1"`, `"NW"` (Newey-West) and `"iid"`.}
+`"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
+`"twoway"` and `"DK"` (Driscoll-Kraay).}
 
 \item{level}{The confidence levels of the bands, numbers between 0 and 1.}
 
@@ -128,6 +129,31 @@ shock, the responses are those to small shocks (Gonçalves, Herrera, Kilian
 and Pesavento 2024).
 }
 
+\section{Panels}{
+
+With [panel()], the data are in long format, one row per unit and period.
+Lags and leads stay within units. The fixed effects are partialled out of
+the outcome, the regressors and the instruments of each regression with
+[fixest::demean()], so the responses equal those of a regression with
+dummies. In a state-dependent model the fixed effects are shared by the
+regimes and `x` of [state()] is evaluated separately for each unit.
+
+Each unit needs a row for every period between its first and last; use
+`NA` for missing values. Units may start and end in different periods.
+The time variable is mapped to consecutive periods on a regular calendar:
+whole numbers in steps of their greatest common difference (1 for annual
+data), dates in months or days. A period that is missing for all units is
+a gap as well.
+
+A shock that is the same for all units in a period (an aggregate shock)
+cannot be estimated with time fixed effects; use `fe = "individual"` and
+consider Driscoll-Kraay standard errors (`vcov = "DK"`), which allow for
+correlation across units within a period.
+
+With few periods, unit fixed effects together with lags of the outcome
+bias the estimates (Nickell 1981).
+}
+
 \section{Standard errors}{
 
 With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
@@ -138,6 +164,15 @@ For [iv()] this requires that the instruments cannot be predicted from the
 lags in the regression. Otherwise `lp()` uses Newey-West (`"NW"`) with
 bandwidth `h` at horizon `h`, which [lp_options()] can change. With
 `shock_size = "sd"` the estimated standard deviation is treated as known.
+
+In a panel the default clusters by unit (`"cluster"`, or by another
+variable set in [lp_options()]). `"twoway"` clusters by unit and period
+(Cameron, Gelbach and Miller 2011), `"DK"` is Driscoll and Kraay (1998)
+and `"NW"` sums the autocovariances within units. Small-sample corrections
+follow [fixest::feols()]: `"HC1"` and `"iid"` count the absorbed fixed
+effects as parameters; clustered errors use the factor `G / (G - 1)` with
+the number of clusters `G` (for `"twoway"` the smaller of the two) and
+count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
 }
 
 \examples{
@@ -166,8 +201,22 @@ lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
 # Government spending, instrumented by the identified shock
 lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
    identify = iv(Gov_shock_mean))
+
+# Panel with unit and time fixed effects, long differences and
+# Driscoll-Kraay standard errors
+lp(sim_panel, outcome = y, shock = x, lags = 2,
+   panel = panel(id, year, fe = "twoways"),
+   transform = "long_diff", vcov = "DK")
 }
 \references{
+Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
+With Multiway Clustering. *Journal of Business & Economic Statistics*
+29(2), 238-249.
+
+Driscoll, J. C. and Kraay, A. C. (1998). Consistent Covariance Matrix
+Estimation With Spatially Dependent Panel Data. *Review of Economics and
+Statistics* 80(4), 549-560.
+
 Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. *American Economic Review* 95(1), 161-182.
 
@@ -178,6 +227,9 @@ Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 State-Dependent Local Projections. *Journal of Econometrics* 244(2),
 105702.
+
+Nickell, S. (1981). Biases in Dynamic Models with Fixed Effects.
+*Econometrica* 49(6), 1417-1426.
 
 Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.

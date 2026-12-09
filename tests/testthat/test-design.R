@@ -160,8 +160,21 @@ test_that("fixed_rows() keeps the rows usable at every horizon", {
   expect_equal(rows, setdiff(3:(nrow(d) - 5), c(20, 21, 22)))
 })
 
-test_that("designs for panels are built elsewhere", {
-  p <- panel_data()
-  sp <- make_spec(p, y, s, panel = panel(id, time))
-  expect_error(build_designs(sp, 0, 2), class = "rlang_error")
+test_that("panel designs shift within units", {
+  p <- panel_data(n_units = 3, n_time = 6)
+  sp <- make_spec(p, y, s, panel = panel(id, time), horizons = 1L)
+  des <- build_designs(sp, 1, 1)[[1]]
+  # Lag 1 and lead 1 leave periods 2001+1 to 2006-1 of each unit
+  expect_equal(des$period, rep(2:5, 3))
+  expect_equal(des$unit, rep(1:3, each = 4))
+  sorted <- p[base::order(p$id, p$time), ]
+  at <- function(v, k) sorted[[v]][match(paste(sorted$id, sorted$time + k),
+                                         paste(sorted$id, sorted$time))]
+  rows <- des$time
+  expect_equal(unname(des$X[, "y_l1"]), at("y", -1)[rows])
+  expect_equal(unname(des$Y[, "y"]), at("y", 1)[rows])
+  # Fixed effects take the place of the constant
+  expect_false("const" %in% colnames(des$X))
+  sp <- make_spec(p, y, s, panel = panel(id, time, fe = "none"))
+  expect_true("const" %in% colnames(build_designs(sp, 0, 1)[[1]]$X))
 })

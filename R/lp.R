@@ -40,6 +40,29 @@
 #' shock, the responses are those to small shocks (Gonçalves, Herrera, Kilian
 #' and Pesavento 2024).
 #'
+#' @section Panels:
+#' With [panel()], the data are in long format, one row per unit and period.
+#' Lags and leads stay within units. The fixed effects are partialled out of
+#' the outcome, the regressors and the instruments of each regression with
+#' [fixest::demean()], so the responses equal those of a regression with
+#' dummies. In a state-dependent model the fixed effects are shared by the
+#' regimes and `x` of [state()] is evaluated separately for each unit.
+#'
+#' Each unit needs a row for every period between its first and last; use
+#' `NA` for missing values. Units may start and end in different periods.
+#' The time variable is mapped to consecutive periods on a regular calendar:
+#' whole numbers in steps of their greatest common difference (1 for annual
+#' data), dates in months or days. A period that is missing for all units is
+#' a gap as well.
+#'
+#' A shock that is the same for all units in a period (an aggregate shock)
+#' cannot be estimated with time fixed effects; use `fe = "individual"` and
+#' consider Driscoll-Kraay standard errors (`vcov = "DK"`), which allow for
+#' correlation across units within a period.
+#'
+#' With few periods, unit fixed effects together with lags of the outcome
+#' bias the estimates (Nickell 1981).
+#'
 #' @section Standard errors:
 #' With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 #' (`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
@@ -50,9 +73,18 @@
 #' bandwidth `h` at horizon `h`, which [lp_options()] can change. With
 #' `shock_size = "sd"` the estimated standard deviation is treated as known.
 #'
+#' In a panel the default clusters by unit (`"cluster"`, or by another
+#' variable set in [lp_options()]). `"twoway"` clusters by unit and period
+#' (Cameron, Gelbach and Miller 2011), `"DK"` is Driscoll and Kraay (1998)
+#' and `"NW"` sums the autocovariances within units. Small-sample corrections
+#' follow [fixest::feols()]: `"HC1"` and `"iid"` count the absorbed fixed
+#' effects as parameters; clustered errors use the factor `G / (G - 1)` with
+#' the number of clusters `G` (for `"twoway"` the smaller of the two) and
+#' count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
+#'
 #' @param data A data frame with the variables in columns and the periods in
 #'   rows, in time order and without gaps. Tibbles and data.tables work as
-#'   well.
+#'   well. For [panel()], one row per unit and period, in any order.
 #' @param outcome <[`tidy-select`][tidyselect::language]> One or more response
 #'   variables.
 #' @param shock <[`tidy-select`][tidyselect::language]> The shock. Without
@@ -73,8 +105,8 @@
 #' @param identify `NULL` for an observed shock, [recursive()] or [iv()].
 #' @param state `NULL`, or [state()] for responses that differ between two
 #'   regimes.
-#' @param panel Reserved for panel local projections; must be `NULL` in this
-#'   version.
+#' @param panel `NULL` for a time series, or [panel()] for panel data with
+#'   fixed effects.
 #' @param transform The outcome at horizon `h`: `"level"` is `y[t + h]`,
 #'   `"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
 #'   `y[t] + ... + y[t + h]`.
@@ -83,7 +115,8 @@
 #'   variable for an observed shock, of the orthogonalised innovation with
 #'   [recursive()].
 #' @param vcov `NULL` for the default described below, or one of `"HC0"`,
-#'   `"HC1"`, `"NW"` (Newey-West) and `"iid"`.
+#'   `"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
+#'   `"twoway"` and `"DK"` (Driscoll-Kraay).
 #' @param level The confidence levels of the bands, numbers between 0 and 1.
 #' @param options Further settings from [lp_options()].
 #'
@@ -94,6 +127,14 @@
 #'   regression. `coef()`, `confint()` and `nobs()` work as for other models.
 #'
 #' @references
+#' Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
+#' With Multiway Clustering. *Journal of Business & Economic Statistics*
+#' 29(2), 238-249.
+#'
+#' Driscoll, J. C. and Kraay, A. C. (1998). Consistent Covariance Matrix
+#' Estimation With Spatially Dependent Panel Data. *Review of Economics and
+#' Statistics* 80(4), 549-560.
+#'
 #' Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 #' Projections. *American Economic Review* 95(1), 161-182.
 #'
@@ -104,6 +145,9 @@
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
 #' 105702.
+#'
+#' Nickell, S. (1981). Biases in Dynamic Models with Fixed Effects.
+#' *Econometrica* 49(6), 1417-1426.
 #'
 #' Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
 #' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
@@ -142,6 +186,12 @@
 #' # Government spending, instrumented by the identified shock
 #' lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
 #'    identify = iv(Gov_shock_mean))
+#'
+#' # Panel with unit and time fixed effects, long differences and
+#' # Driscoll-Kraay standard errors
+#' lp(sim_panel, outcome = y, shock = x, lags = 2,
+#'    panel = panel(id, year, fe = "twoways"),
+#'    transform = "long_diff", vcov = "DK")
 lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                contemporaneous = NULL, horizons = 20, identify = NULL,
                state = NULL, panel = NULL,
@@ -159,12 +209,7 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
 
 estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   type <- identification_type(spec@identify)
-  if (!is.null(spec@panel)) {
-    cli_abort(c(
-      "Panels are not available in this version of {.fn lp}.",
-      "i" = "Estimate a time series."
-    ), call = error_call)
-  }
+  is_panel <- !is.null(spec@panel)
 
   p <- if (S7::S7_inherits(spec@lags, lp_lag_select)) choose_lags(spec) else
     spec@lags
@@ -176,6 +221,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   irf <- diag <- list()
   influence <- vector("list", spec@horizons + 1)
   names(influence) <- paste0("h", 0:spec@horizons)
+  # With a fixed sample the demeaned regressors are the same at every horizon.
+  cache <- if (is_panel && !is.null(rows)) new.env() else NULL
+  stored_bytes <- 0
 
   for (h in 0:spec@horizons) {
     if (type == "recursive_jorda" && h == 0) {
@@ -184,8 +232,14 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
       next
     }
     infl_h <- list()
-    for (des in build_designs(spec, h, p, d, rows, frames)) {
+    designs <- build_designs(spec, h, p, d, rows, frames)
+    for (g in seq_along(designs)) {
+      des <- designs[[g]]
+      if (is_panel) des <- count_fixed_effects(des, spec)
       check_design_size(des, error_call)
+      if (is_panel) {
+        des <- absorb_fixed_effects(des, spec, cache, key = as.character(g))
+      }
       fit <- lp_estimate(spec@estimator, des)
       V   <- lp_variance(spec@vcov, fit, des, h)
 
@@ -206,13 +260,18 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         nobs      = rep(fit$n, length(est))
       )
       diag[[length(diag) + 1]] <- diagnostic_rows(fit, des, type, h, spec)
-      infl_h[[length(infl_h) + 1]] <- list(
-        time = des$time,
-        psi  = sweep(fit$psi, 2, scale, "*")
-      )
+      psi <- sweep(fit$psi, 2, scale, "*")
+      if (is_panel) {
+        infl <- panel_influence(psi, des, spec@vcov)
+        if (infl$level == "observation") stored_bytes <- stored_bytes + 8 * length(psi)
+      } else {
+        infl <- list(time = des$time, psi = psi)
+      }
+      infl_h[[length(infl_h) + 1]] <- infl
     }
     influence[[h + 1]] <- infl_h
   }
+  if (stored_bytes > influence_max_bytes) influence <- drop_influence(influence)
 
   irf  <- sort_irf(bind_columns(irf), spec)
   diag <- bind_columns(diag)
@@ -284,30 +343,70 @@ diagnostic_rows <- function(fit, des, type, h, spec) {
 }
 
 # F statistic of the excluded instruments in the first stage of each
-# endogenous regressor, with the exogenous regressors partialled out.
+# endogenous regressor, with the exogenous regressors partialled out. In a
+# panel the parameters absorbed by the fixed effects count in the degrees of
+# freedom.
 first_stage_f <- function(des) {
   X <- des$X
   Z <- des$Z
   endo <- setdiff(colnames(X), colnames(Z))
   exo  <- intersect(colnames(X), colnames(Z))
-  ssr <- function(M) colSums(qr.resid(qr(M), X[, endo, drop = FALSE])^2)
+  Xe <- X[, endo, drop = FALSE]
+  ssr <- function(M) {
+    if (ncol(M) == 0) return(colSums(Xe^2))
+    colSums(qr.resid(qr(M), Xe)^2)
+  }
   q  <- ncol(Z) - length(exo)
   qz <- qr(Z)
   ssr_u <- ssr(Z)
   unname(((ssr(Z[, exo, drop = FALSE]) - ssr_u) / q) /
-           (ssr_u / (nrow(Z) - qz$rank)))
+           (ssr_u / (nrow(Z) - qz$rank - (des$k_fe %||% 0))))
 }
 
 check_design_size <- function(des, call) {
-  if (nrow(des$X) <= ncol(des$X)) {
+  k_fe <- des$k_fe %||% 0
+  if (nrow(des$X) <= ncol(des$X) + k_fe) {
+    absorbed <- if (k_fe > 0) " and {k_fe} fixed effect{?s}" else ""
     cli_abort(c(
       "Too few complete observations at horizon {des$h}.",
-      "x" = "The regression for {.var {des$outcomes}} has {nrow(des$X)}
-             observation{?s} for {ncol(des$X)} regressors.",
+      "x" = paste0("The regression for {.var {des$outcomes}} has {nrow(des$X)}
+             observation{?s} for {ncol(des$X)} regressors", absorbed, "."),
       "i" = "Reduce {.arg horizons} or {.arg lags}, or check the data for
              missing values."
     ), call = call)
   }
+}
+
+# Per-observation influence functions of panels are kept up to this size.
+influence_max_bytes <- 50e6
+
+# Above the size limit, the influence functions per observation are not kept;
+# print() says so.
+drop_influence <- function(influence) {
+  out <- lapply(influence, function(infl_h) {
+    lapply(infl_h, function(x) if (x$level == "observation") NULL else x)
+  })
+  attr(out, "dropped") <- TRUE
+  out
+}
+
+# Influence functions of a panel design at the level at which the variance
+# estimator sums them: per period for Driscoll-Kraay, per cluster for
+# clustered errors, otherwise per observation.
+panel_influence <- function(psi, des, vcov) {
+  sum_by <- function(by) {
+    d <- dim(psi)
+    S <- rowsum(matrix(psi, d[1]), by, reorder = TRUE)
+    array(S, c(nrow(S), d[2], d[3]),
+          dimnames = c(list(rownames(S)), dimnames(psi)[2:3]))
+  }
+  if (S7::S7_inherits(vcov, lp_vcov_dk)) {
+    return(list(level = "period", psi = sum_by(des$period)))
+  }
+  if (S7::S7_inherits(vcov, lp_vcov_cluster) && vcov@type == "one") {
+    return(list(level = "cluster", psi = sum_by(des$cluster)))
+  }
+  list(level = "observation", unit = des$unit, period = des$period, psi = psi)
 }
 
 # Stack pieces given as lists of equally long columns; one data frame at the

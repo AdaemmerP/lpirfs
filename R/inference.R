@@ -13,8 +13,13 @@ vcov_types <- c("HC0", "HC1", "iid", "NW", "cluster", "twoway", "DK")
 #            consecutive periods
 #   cluster  cluster of each row (cluster; the unit for twoway)
 #   L        Bartlett bandwidth (NW, DK)
+#   unit     unit of each row for Newey-West in a panel, which sums the
+#            autocovariances within units
+#   k_fe     parameters absorbed by fixed effects that count in the
+#            small-sample factor (HC1, cluster, twoway); the classical
+#            variance includes them already
 vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
-                         L = NULL) {
+                         L = NULL, unit = NULL, k_fe = 0) {
   type <- match.arg(type)
   if (type == "iid") {
     return(fit$vcov_iid)
@@ -38,10 +43,10 @@ vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
   # the nested regressions of recursive identification.
   scale <- switch(type,
     HC0 = rep(1, q),
-    HC1 = n / (n - fit$m),
+    HC1 = n / (n - fit$m - k_fe),
     NW  = rep(1, q),
     cluster = ,
-    twoway  = (n - 1) / (n - fit$m),
+    twoway  = (n - 1) / (n - fit$m - k_fe),
     DK  = rep(1, q)
   )
   scale <- sqrt(outer(scale, scale))
@@ -54,10 +59,10 @@ vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
     S <- switch(type,
       HC0 = ,
       HC1 = crossprod(P),
-      NW  = nw_meat(order_rows(P, time), L),
+      NW  = nw_meat(time_grid(P, time, L, unit), L),
       cluster = meat_cluster(P, cluster),
       twoway  = meat_twoway(P, cluster, time),
-      DK  = nw_meat(aggregate_influence(P, time), L)
+      DK  = meat_dk(P, time, L)
     )
     out[, , j] <- S * scale
   }
@@ -78,8 +83,32 @@ aggregate_influence <- function(P, by) {
   rowsum(P, by, reorder = TRUE)
 }
 
-order_rows <- function(P, time) {
-  if (is.null(time)) P else P[base::order(time), , drop = FALSE]
+# Rows of P on the time grid, with zero rows for periods without an
+# observation, so that lag l pairs observations l periods apart (Parzen
+# 1963). In a panel each unit gets its own stretch of the grid, followed by
+# L zero rows, so that no product crosses units.
+time_grid <- function(P, time, L, unit = NULL) {
+  if (is.null(time)) return(P)
+  if (is.null(unit)) {
+    pos  <- time - min(time) + 1
+    size <- max(pos)
+  } else {
+    first <- tapply(time, unit, min)
+    span  <- tapply(time, unit, max) - first + 1 + L
+    start <- cumsum(span) - span
+    u     <- as.character(unit)
+    pos   <- start[u] + time - first[u] + 1
+    size  <- sum(span)
+  }
+  G <- matrix(0, size, ncol(P))
+  G[pos, ] <- P
+  G
+}
+
+# Driscoll-Kraay: Newey-West on the influence functions summed per period.
+meat_dk <- function(P, time, L) {
+  S <- aggregate_influence(P, time)
+  nw_meat(time_grid(S, as.numeric(rownames(S)), L), L)
 }
 
 # Cluster-robust meat with the small-sample factor G / (G - 1).

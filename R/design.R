@@ -1,4 +1,4 @@
-# Designs per horizon for time series.
+# Designs per horizon.
 #
 # Each equation is described by a lag specification: one row per regressor
 # with the variable, its lag (0 = value in t) and its role. Outcomes whose
@@ -41,6 +41,20 @@ lag_spec <- function(spec, k, p) {
   out
 }
 
+# Deterministic terms of the designs. In a panel with fixed effects these
+# absorb the constant.
+design_deterministic <- function(spec) {
+  if (!is.null(spec@panel) && spec@panel@fe != "none") return("none")
+  spec@options@deterministic
+}
+
+# Unit of each row as an integer code, NULL for a time series.
+unit_codes <- function(spec) {
+  if (is.null(spec@panel)) return(NULL)
+  unit <- spec@data[[spec@id]]
+  match(unit, unique(unit))
+}
+
 deterministic_count <- function(deterministic) {
   switch(deterministic, none = 0L, constant = 1L, trend = 2L, trend2 = 3L)
 }
@@ -61,9 +75,12 @@ regressor_names <- function(ls) {
   ifelse(ls$lag == 0, ls$var, paste0(ls$var, "_l", ls$lag))
 }
 
-# Regressor matrix on the full time grid, one row per period t.
-regressor_matrix <- function(data, ls, deterministic) {
-  cols <- lapply(seq_len(nrow(ls)), function(i) shift(data[[ls$var[i]]], ls$lag[i]))
+# Regressor matrix on the full time grid, one row per period t (per unit and
+# period in a panel).
+regressor_matrix <- function(data, ls, deterministic, unit = NULL) {
+  cols <- lapply(seq_len(nrow(ls)), function(i) {
+    shift(data[[ls$var[i]]], ls$lag[i], unit)
+  })
   X <- do.call(cbind, cols)
   colnames(X) <- regressor_names(ls)
   cbind(deterministic_terms(deterministic, nrow(data)), X)
@@ -86,11 +103,14 @@ design_groups <- function(spec, p) {
 # state(). They do not depend on the horizon, so lp() builds them once.
 design_frames <- function(spec, p) {
   type  <- identification_type(spec@identify)
-  n_det <- deterministic_count(spec@options@deterministic)
+  det   <- design_deterministic(spec)
+  n_det <- deterministic_count(det)
+  unit  <- unit_codes(spec)
   w      <- spec@state_weight
   labels <- if (is.null(spec@state)) NULL else spec@state@labels
   lapply(design_groups(spec, p), function(g) {
-    X <- regressor_matrix(spec@data, g$ls, spec@options@deterministic)
+    g$unit <- unit
+    X <- regressor_matrix(spec@data, g$ls, det, unit)
     if (type == "iv") {
       Z <- X
       Z <- Z[, colnames(Z) != spec@shock, drop = FALSE]
@@ -139,13 +159,12 @@ regime_contrasts <- function(spec) {
 #   p      number of lags (after lag selection)
 #   d      shock matrix for the method of Jorda (2005), one column per shock
 #   frames regressors from design_frames()
-# Each design carries `targets`, the shock and state of each target.
+# Each design carries `targets`, the shock and state of each target, and
+# `time`, the rows of the data it uses. Panel designs also carry the unit
+# and period of each row and, for clustered standard errors, the cluster.
 build_designs <- function(spec, h, p, d = NULL, rows = NULL,
                           frames = design_frames(spec, p)) {
   type <- identification_type(spec@identify)
-  if (!is.null(spec@panel)) {
-    cli_abort("Designs for panels are not built here.", .internal = TRUE)
-  }
   if (type == "recursive_jorda" && h == 0) {
     # The impact responses are the shock matrix itself.
     return(list())
@@ -158,7 +177,7 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
   lapply(frames, function(g) {
     X <- g$X
     Y <- vapply(g$outcomes, function(k) {
-      transform_outcome(data[[k]], h, spec@transform, offset)
+      transform_outcome(data[[k]], h, spec@transform, offset, g$unit)
     }, numeric(nrow(data)))
     Y <- matrix(Y, nrow(data), dimnames = list(NULL, g$outcomes))
 
@@ -168,6 +187,13 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
     des <- list(X = X[keep, , drop = FALSE], Y = Y[keep, , drop = FALSE],
                 h = h, time = which(keep), outcomes = g$outcomes)
     if (!is.null(g$Z)) des$Z <- g$Z[keep, , drop = FALSE]
+    if (!is.null(spec@panel)) {
+      des$unit   <- g$unit[keep]
+      des$period <- spec@time_index[keep]
+      if (S7::S7_inherits(spec@vcov, lp_vcov_cluster)) {
+        des$cluster <- data[[spec@vcov@cluster]][keep]
+      }
+    }
     des$targets <- data.frame(shock = rep(spec@shock, each = ncol(K)),
                               state = rep(colnames(K), length(spec@shock)))
 

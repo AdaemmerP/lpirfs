@@ -1,0 +1,171 @@
+# Fixed effects in panel designs.
+#
+# The fixed effects are partialled out of the outcomes, regressors and
+# instruments with fixest::demean(), the alternating projections of Gaure
+# (2013) with the acceleration of Berge (2018). By the Frisch-Waugh-Lovell
+# theorem, OLS and 2SLS on the demeaned data give the coefficients and
+# residuals of the regression with dummies, so the same estimation and
+# inference core serves time series and panels.
+
+# Convergence tolerance and iteration limit of the alternating projections.
+# fixest's default of 1e-6 leaves errors of about 1e-7 in slowly converging
+# unbalanced panels; 1e-10 brings them to about 1e-11 at little cost.
+demean_tol  <- 1e-10
+demean_iter <- 10000L
+
+# Columns whose norm falls below this share of their norm before demeaning
+# are taken as absorbed by the fixed effects.
+absorbed_tol <- 1e-7
+
+# The fixed-effect variables of the rows of a design: unit and/or period.
+fe_vectors <- function(fe, unit, period) {
+  switch(fe,
+    individual = list(unit = unit),
+    time       = list(period = period),
+    twoways    = list(unit = unit, period = period),
+    none       = list()
+  )
+}
+
+# Number of parameters the fixed effects absorb: the levels of each
+# dimension, less one per connected component of units and periods beyond
+# the first dimension, because a constant can move between unit and period
+# effects within a component (Abowd, Creecy and Kramarz 2002).
+fe_count <- function(fe) {
+  if (length(fe) == 0) return(0L)
+  levels <- sum(vapply(fe, n_levels, integer(1)))
+  if (length(fe) == 1) return(levels)
+  as.integer(levels - fe_components(fe[[1]], fe[[2]]))
+}
+
+# Connected components of the bipartite graph of units and periods, by
+# propagating the smallest unit label through shared periods and back.
+fe_components <- function(unit, period) {
+  u <- match(unit, unique(unit))
+  p <- match(period, unique(period))
+  label <- seq_len(max(u))
+  repeat {
+    by_period <- group_min(label[u], p, max(p))
+    new <- pmin(label, group_min(by_period[p], u, max(u)))
+    if (identical(new, label)) break
+    label <- new
+  }
+  length(unique(label))
+}
+
+# Smallest value of x in each of the groups 1..n_groups.
+group_min <- function(x, group, n_groups) {
+  o <- base::order(group, x)
+  first <- o[!duplicated(group[o])]
+  out <- rep(NA_integer_, n_groups)
+  out[group[first]] <- x[first]
+  out
+}
+
+# Absorbed parameters that count in the small-sample factor (n - 1) / (n - K)
+# of clustered standard errors. Fixed effects nested in a cluster variable
+# do not count (Cameron and Miller 2015); the constant they leave behind
+# counts once unless other fixed effects absorb it, as in fixest.
+fe_count_clustered <- function(fe, clusters, total = fe_count(fe)) {
+  if (length(fe) == 0) return(0L)
+  nested <- vapply(fe, function(v) {
+    any(vapply(clusters, function(g) is_nested(v, g), logical(1)))
+  }, logical(1))
+  if (!any(nested)) return(total)
+  max(1L, fe_count(fe[!nested]))
+}
+
+# Number of distinct values; units and periods are integer codes in designs.
+n_levels <- function(v) {
+  if (is.integer(v) && min(v) >= 1L) sum(tabulate(v) > 0L) else
+    length(unique(v))
+}
+
+# TRUE if every level of v lies within one level of g.
+is_nested <- function(v, g) {
+  vi <- match(v, unique(v))
+  gi <- match(g, unique(g))
+  pairs <- vi + (gi - 1) * max(vi)
+  length(unique(pairs)) == max(vi)
+}
+
+# Parameters absorbed by the fixed effects of a design: in total, and as
+# they count for clustered standard errors.
+count_fixed_effects <- function(des, spec) {
+  fe <- fe_vectors(spec@panel@fe, des$unit, des$period)
+  des$k_fe <- fe_count(fe)
+  des$k_fe_cluster <- if (S7::S7_inherits(spec@vcov, lp_vcov_cluster)) {
+    clusters <- if (spec@vcov@type == "one") list(des$cluster) else
+      list(des$unit, des$period)
+    fe_count_clustered(fe, clusters, des$k_fe)
+  } else {
+    des$k_fe
+  }
+  des
+}
+
+# Partial the fixed effects out of the design: outcomes, regressors and
+# instruments. `cache` holds the demeaned regressors and instruments of each
+# group when the sample is the same at every horizon.
+absorb_fixed_effects <- function(des, spec, cache = NULL, key = NULL) {
+  fe <- fe_vectors(spec@panel@fe, des$unit, des$period)
+  if (length(fe) == 0) return(des)
+
+  f <- as.data.frame(fe)
+  cached <- if (!is.null(cache) && !is.null(key)) cache[[key]]
+  if (is.null(cached)) {
+    cached <- list(X = demean_columns(des$X, f),
+                   Z = if (!is.null(des$Z)) demean_columns(des$Z, f))
+    if (!is.null(cache) && !is.null(key)) cache[[key]] <- cached
+  }
+  des$X <- cached$X
+  des$Z <- cached$Z
+  des$Y <- demean_columns(des$Y, f)
+
+  absorbed <- unique(c(attr(des$X, "absorbed"), attr(des$Z, "absorbed")))
+  if (length(absorbed) > 0) {
+    cli::cli_warn(c(
+      "Dropped {length(absorbed)} regressor{?s} absorbed by the fixed effects:
+       {.var {absorbed}}.",
+      "i" = "{cli::qty(absorbed)}{?It does/They do} not vary within the
+             fixed-effect groups."
+    ), call = NULL)
+    des$absorbed <- absorbed
+  }
+  des
+}
+
+# Demean the columns of M by the fixed effects in f. Columns that the fixed
+# effects absorb are set to zero, so that the rank check of the estimator
+# drops them.
+demean_columns <- function(M, f) {
+  out <- fixest::demean(M, f, tol = demean_tol, iter = demean_iter,
+                        notes = FALSE, as.matrix = TRUE)
+  out <- matrix(out, nrow(M), ncol(M), dimnames = dimnames(M))
+  check_demeaned(out, f)
+
+  before <- sqrt(colSums(M^2))
+  after  <- sqrt(colSums(out^2))
+  gone <- after <= absorbed_tol * before
+  out[, gone] <- 0
+  attr(out, "absorbed") <- colnames(M)[gone]
+  out
+}
+
+# After convergence, the demeaned columns have zero mean in every level of
+# every fixed effect. fixest::demean() stops at its iteration limit without a
+# message, so this is checked here.
+check_demeaned <- function(M, f) {
+  scale <- max(abs(M), 1)
+  worst <- max(vapply(f, function(g) {
+    n <- rowsum(rep(1, length(g)), g, reorder = FALSE)
+    max(abs(rowsum(M, g, reorder = FALSE) / as.vector(n)))
+  }, numeric(1)))
+  if (worst > 1e-6 * scale) {
+    cli::cli_warn(c(
+      "The fixed effects did not converge within {demean_iter} iterations.",
+      "i" = "The estimates may be inaccurate. Check for units or periods with
+             very few observations."
+    ), call = NULL)
+  }
+}

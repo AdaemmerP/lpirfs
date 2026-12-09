@@ -21,7 +21,9 @@ each horizon; `"fixed"` uses the same observations at all horizons, those
 available at the largest horizon.}
 
 \item{nw_lag}{The bandwidth of the Newey-West and Driscoll-Kraay
-estimators. `NULL` (default) uses the horizon `h`.}
+estimators. `NULL` (default) uses the horizon `h`. Lag `l` pairs
+observations `l` periods apart; in a panel, Newey-West pairs them within
+units.}
 
 \item{cluster}{<[`tidy-select`][tidyselect::language]> A column with the
 clusters for `vcov = "cluster"` in a panel. `NULL` (default) clusters by

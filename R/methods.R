@@ -165,6 +165,7 @@ header_lines <- function(x) {
                    n_shk, if (n_shk == 1) "" else "s",
                    if (H == 0) "horizon 0" else paste0("horizons 0-", H))
   lines <- c(lines, paste("Identification:", identification_label(sp)))
+  if (!is.null(sp@panel)) lines <- c(lines, panel_label(sp))
 
   lags <- as.character(x@lags)
   if (S7::S7_inherits(sp@lags, lp_lag_select)) {
@@ -192,7 +193,20 @@ header_lines <- function(x) {
   } else {
     sprintf("%d (h = 0) to %d (h = %d)", n[1], n[length(n)], H)
   }
-  c(lines, paste("Observations:", obs))
+  lines <- c(lines, paste("Observations:", obs))
+  if (isTRUE(attr(x@influence, "dropped"))) {
+    lines <- c(lines, "Influence functions not stored (more than 50 MB)")
+  }
+  lines
+}
+
+panel_label <- function(sp) {
+  n_units <- length(unique(sp@data[[sp@id]]))
+  periods <- format(range(sp@data[[sp@time]]))
+  fe <- switch(sp@panel@fe, individual = "unit", time = "time",
+               twoways = "unit and time", none = "none")
+  sprintf("Panel: %d units, %s to %s | Fixed effects: %s", n_units,
+          periods[1], periods[2], fe)
 }
 
 identification_label <- function(sp) {

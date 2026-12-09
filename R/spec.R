@@ -205,7 +205,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     id   <- select_columns(data, panel@id, "id", call, exactly = 1)
     time <- select_columns(data, panel@time, "time", call, exactly = 1)
     time_index <- panel_time_index(data[[time]], call)
-    check_panel_rows(data[[id]], time_index, call)
+    check_panel_rows(data[[id]], time_index, data[[time]], call)
 
     sorted <- base::order(data[[id]], time_index)
     data <- data[sorted, , drop = FALSE]
@@ -219,6 +219,16 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
         "x" = "With {.code fe = \"{panel@fe}\"} it is collinear with the time
                fixed effects.",
         "i" = "Estimate aggregate shocks with {.code fe = \"individual\"}."
+      ), call = call)
+    }
+    if (panel@fe %in% c("individual", "twoways") &&
+        type %in% c("observed", "iv") &&
+        is_aggregate(data[[shock]], data[[id]])) {
+      cli_abort(c(
+        "The shock {.var {shock}} does not change over time within units.",
+        "x" = "With {.code fe = \"{panel@fe}\"} it is collinear with the unit
+               fixed effects.",
+        "i" = "Use a shock that varies over time, or {.code fe = \"time\"}."
       ), call = call)
     }
   }
@@ -333,25 +343,63 @@ check_level <- function(level, call) {
 
 # Panels ------------------------------------------------------------------------
 
-# Whole numbers serve as the time index directly, so that gaps show; other
-# types are ranked among the sorted unique values of the whole panel.
+# Periods on a regular calendar, so that a period missing in every unit
+# still shows as a gap: whole numbers in steps of their greatest common
+# difference (1 for annual data, 5 for five-year averages), dates in
+# calendar months (monthly to annual data) or days (daily and weekly data),
+# other numbers in steps of their smallest difference.
 panel_time_index <- function(time, call) {
   if (anyNA(time)) {
     cli_abort("The time variable has missing values.", call = call)
   }
-  if (is.numeric(time) && all(time == round(time))) {
-    return(as.integer(time - min(time) + 1))
+  if (inherits(time, "Date")) {
+    days <- sort(unique(as.numeric(time)))
+    if (length(days) > 1 && min(diff(days)) >= 28) {
+      lt <- as.POSIXlt(time)
+      months <- lt$year * 12 + lt$mon
+      if (length(unique(months)) != length(days)) abort_irregular_time(call)
+      return(regular_index(months, call))
+    }
+    return(regular_index(as.numeric(time), call))
   }
-  if (!is.numeric(time) && !inherits(time, c("Date", "POSIXt"))) {
+  if (inherits(time, "POSIXt")) {
+    return(regular_index(as.numeric(time), call))
+  }
+  if (!is.numeric(time)) {
     cli_abort(c(
       "The time variable must be numeric or a date.",
       "x" = "It is {.obj_type_friendly {time}}."
     ), call = call)
   }
-  match(time, sort(unique(time)))
+  regular_index(time, call)
 }
 
-check_panel_rows <- function(unit, time_index, call) {
+regular_index <- function(x, call) {
+  u <- sort(unique(x))
+  if (length(u) == 1) return(rep(1L, length(x)))
+  d <- diff(u)
+  if (all(u == round(u))) {
+    step <- Reduce(gcd, d)
+  } else {
+    step <- min(d)
+    k <- d / step
+    if (any(abs(k - round(k)) > 1e-8)) abort_irregular_time(call)
+  }
+  as.integer(round((x - u[1]) / step)) + 1L
+}
+
+gcd <- function(a, b) if (b == 0) a else gcd(b, a %% b)
+
+abort_irregular_time <- function(call) {
+  cli_abort(c(
+    "The time variable must have a regular frequency.",
+    "x" = "The steps between its values are not whole multiples of one
+           period.",
+    "i" = "Use a column of whole numbers that count the periods."
+  ), call = call)
+}
+
+check_panel_rows <- function(unit, time_index, time, call) {
   if (anyNA(unit)) {
     cli_abort("The unit variable has missing values.", call = call)
   }
@@ -363,13 +411,32 @@ check_panel_rows <- function(unit, time_index, call) {
              period."
     ), call = call)
   }
+  # A period without any row is a gap in every unit that spans it.
+  absent <- setdiff(seq_len(max(time_index)), time_index)
+  if (length(absent) > 0) {
+    before <- format(time[match(absent[1] - 1, time_index)])
+    which_periods <- if (length(absent) == 1) {
+      "No unit has a row for the period after {before}."
+    } else {
+      "No unit has a row for {length(absent)} periods, the first after
+       {before}."
+    }
+    cli_abort(c(
+      "The periods of each unit must be consecutive.",
+      "x" = which_periods,
+      "i" = "Add rows with missing values for the missing periods, or count
+             the periods in a column of whole numbers."
+    ), call = call)
+  }
   gaps <- tapply(time_index, unit, function(t) any(diff(sort(t)) != 1))
   if (any(gaps)) {
     bad <- names(gaps)[gaps]
+    shown <- cli::cli_vec(bad, list("vec-trunc" = 5))
     cli_abort(c(
       "The periods of each unit must be consecutive.",
-      "x" = "{cli::qty(length(bad))}Unit{?s} {.val {bad}} {?has/have} gaps.",
-      "i" = "Add rows with missing values for the missing periods."
+      "x" = "{cli::qty(length(bad))}Unit{?s} {.val {shown}} {?has/have} gaps.",
+      "i" = "Add rows with missing values for the missing periods, or count
+             the periods in a column of whole numbers."
     ), call = call)
   }
 }

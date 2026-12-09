@@ -11,10 +11,12 @@ panel(id, time, fe = c("individual", "time", "twoways", "none"))
 identifies the units.}
 
 \item{time}{<[`tidy-select`][tidyselect::language]> The column that
-identifies the periods: whole numbers, numbers or dates.}
+identifies the periods: whole numbers (such as years), other numbers in
+regular steps, or dates. Each unit needs a row for every period between
+its first and last.}
 
-\item{fe}{The fixed effects: `"individual"` (default), `"time"`,
-`"twoways"` or `"none"`.}
+\item{fe}{The fixed effects: `"individual"` (default, one per unit),
+`"time"` (one per period), `"twoways"` (both) or `"none"`.}
 }
 \value{
 An object describing the panel, for `lp()`.
@@ -22,6 +24,11 @@ An object describing the panel, for `lp()`.
 \description{
 Declares the unit and time variables and the fixed effects for panel local
 projections. Use it in the `panel` argument of `lp()`.
+}
+\details{
+The fixed effects are partialled out with [fixest::demean()],
+  which uses several threads by default; [fixest::setFixest_nthreads()]
+  sets their number.
 }
 \examples{
 panel(id, year)
