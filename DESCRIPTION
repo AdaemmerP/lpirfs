@@ -17,6 +17,7 @@ Authors@R: c(
                     email   = "j.danielsson@lse.ac.uk", 
                     role    = c("ctb"))) 
 Maintainer: Philipp Adämmer <philipp.adaemmer@uni-greifswald.de>
+URL: https://adaemmerp.github.io/lpirfs/, https://github.com/adaemmerp/lpirfs
 BugReports: https://github.com/adaemmerp/lpirfs/issues
 Description: Provides functions to estimate and visualize linear as well as nonlinear impulse 
              responses based on local projections by Jordà (2005) <doi:10.1257/0002828053828518>.

@@ -33,7 +33,7 @@
 #' @param num_cores NULL or Integer. The number of cores to use for the estimation. If NULL, the function will
 #'                  use the maximum number of cores minus one.
 #'
-#' @seealso \url{https://adaemmerp.github.io/lpirfs/README_docs.html}
+#' @seealso \url{https://adaemmerp.github.io/lpirfs/}
 #'
 #' @return A list containing:
 #'

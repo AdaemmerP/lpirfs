@@ -4,7 +4,7 @@
 ^\.httr-oauth$
 ^README\.Rmd$
 ^README-.*\.png$
-^docs
+^docs$
 ^\.travis\.yml$
 ^cran-comments.md
 ^CRAN-SUBMISSION$
@@ -13,3 +13,5 @@
 ^ROADMAP\.md$
 ^SPEC\.md$
 ^CLAUDE\.md$
+^_pkgdown\.yml$
+^pkgdown$

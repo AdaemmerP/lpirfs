@@ -176,7 +176,7 @@ Autocorrelation Consistent Covariance Matrix.” \emph{Econometrica}, 55: 703–
 Schwarz, Gideon E. (1978). "Estimating the dimension of a model", \emph{Annals of Statistics}, 6 (2): 461–464.
 }
 \seealso{
-\url{https://adaemmerp.github.io/lpirfs/README_docs.html}
+\url{https://adaemmerp.github.io/lpirfs/}
 }
 \author{
 Philipp Adämmer

@@ -13,3 +13,6 @@ NOTES.md
 ROADMAP.md
 SPEC.md
 CLAUDE.md
+
+# Local pkgdown builds; the site is deployed to gh-pages
+docs

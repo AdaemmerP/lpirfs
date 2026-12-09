@@ -14,6 +14,8 @@ Please cite the paper when using the package.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://adaemmerp.github.io/lpirfs/}
+  \item \url{https://github.com/adaemmerp/lpirfs}
   \item Report bugs at \url{https://github.com/adaemmerp/lpirfs/issues}
 }
 
