@@ -3,8 +3,9 @@
 # combination of the first-lag coefficients (Jorda 2005).
 
 # Responses as an array outcome x horizon x shock, the layout of 0.2.5.
-irf_array <- function(fit, what = "estimate") {
+irf_array <- function(fit, what = "estimate", state = NA) {
   irf <- tidy(fit)
+  irf <- irf[if (is.na(state)) is.na(irf$state) else irf$state %in% state, ]
   out <- unique(irf$outcome)
   shk <- unique(irf$shock)
   arr <- array(NA_real_, c(length(out), max(irf$h) + 1, length(shk)))
@@ -92,4 +93,118 @@ test_that("select_lags() chooses the lag length of the VAR as 0.2.5 does", {
     # The impact responses are the shock matrix of the selected VAR.
     expect_irf_equal(irf_array(fit)[, 1, ], case$result$irf_lin_mean[, 1, ])
   }
+})
+
+
+# States ------------------------------------------------------------------------
+
+# lp_nl() with equal lag lengths: the method of Jorda (2005) with state().
+# The weight of labels[2] is F_t, increasing in x. The reference weights the
+# regime of irf_s2 with its switching variable for dummies and with
+# exp(-gamma z) / (1 + exp(-gamma z)) = 1 - F_t for the logistic function,
+# so labels[2] corresponds to irf_s2 for dummies and to irf_s1 otherwise.
+lp_nl_case <- function(case) {
+  a  <- case$args
+  sw <- a$switching
+  lag <- if (isFALSE(a$lag_switching)) 0 else 1
+  st <- if (isFALSE(a$use_logistic)) {
+    state(sw, lag = lag)
+  } else {
+    state(as.numeric(scale(hp_cycle(sw, a$lambda))), transition = "logistic",
+          gamma = a$gamma, lag = lag)
+  }
+  lp(as.data.frame(a$endog_data), outcome = everything(),
+     lags = a$lags_endog_nl, horizons = a$hor,
+     identify = recursive(method = "jorda"), state = st,
+     shock_size = if (a$shock_type == 0) "sd" else "unit")
+}
+
+state_array <- function(fit, state, what = "estimate") {
+  irf_array(fit, what, state)
+}
+
+test_that("state() reproduces lp_nl() of lpirfs 0.2.5", {
+  for (id in c("nl_dummy_vignette", "nl_dummy_lagged", "nl_equal_lags")) {
+    case <- golden_case(id)
+    fit  <- lp_nl_case(case)
+    ref  <- golden_bands(id)
+    high <- if (isFALSE(case$args$use_logistic)) "s2" else "s1"
+    low  <- setdiff(c("s1", "s2"), high)
+    for (st in c("low", "high")) {
+      s <- if (st == "high") high else low
+      expect_irf_equal(state_array(fit, st),
+                       case$result[[paste0("irf_", s, "_mean")]])
+      se_ref <- (ref[[paste0("irf_", s, "_up")]] -
+                   ref[[paste0("irf_", s, "_mean")]]) / case$args$confint
+      expect_irf_equal(state_array(fit, st, "std.error"), se_ref)
+    }
+  }
+})
+
+test_that("state() scales a shock of one standard deviation by A[s, s]", {
+  case <- golden_case("nl_gap_gamma_5")
+  fit  <- lp_nl_case(case)
+  A    <- fit@shock_matrix
+  ratio <- sqrt(rowSums(A^2)) / diag(A)
+  for (st in c("low", "high")) {
+    s <- if (st == "high") "s1" else "s2"
+    irf <- state_array(fit, st)
+    for (j in 1:3) irf[, , j] <- irf[, , j] * ratio[j]
+    expect_irf_equal(irf, case$result[[paste0("irf_", s, "_mean")]])
+  }
+})
+
+
+# Observed shocks ---------------------------------------------------------------
+
+# lp_lin_iv() without instruments regresses each outcome on the shock in t
+# and the lags of all endogenous variables. With the shock among them, this
+# is lp() with the other variables as controls. Its horizon index h = 1
+# is h = 0 here; its Newey-West bandwidth at horizon h is h + 1.
+lp_iv_case <- function(case, data = as.data.frame(case$args$endog_data),
+                       horizons = case$args$hor - 1, nw_lag = case$args$nw_lag,
+                       transform = "level") {
+  a <- case$args
+  lp(data, outcome = c(Gov, Tax, GDP), shock = Gov, controls = c(Tax, GDP),
+     lags = a$lags_endog_lin, horizons = horizons, vcov = "NW",
+     transform = transform,
+     options = lp_options(deterministic = c("constant", "trend",
+                                            "trend2")[a$trend + 1],
+                          nw_lag = nw_lag))
+}
+
+test_that("an observed shock reproduces lp_lin_iv() of lpirfs 0.2.5", {
+  for (id in c("liniv_example", "liniv_trend_1", "liniv_trend_2")) {
+    case <- golden_case(id)
+    expect_irf_equal(irf_array(lp_iv_case(case))[, , 1],
+                     case$result$irf_lin_mean)
+  }
+
+  # Levels of Gov, Tax and GDP with four lags are close to collinear; the
+  # standard errors agree to about 1e-7.
+  case <- golden_case("liniv_nw_lag")
+  fit  <- lp_iv_case(case)
+  ref  <- case$result
+  expect_irf_equal(irf_array(fit, "std.error")[, , 1],
+                   (ref$irf_lin_up - ref$irf_lin_mean) / case$args$confint,
+                   tolerance = 1e-6)
+
+  # Bandwidth h + 1 at horizon h, one horizon at a time
+  case <- golden_case("liniv_example")
+  ref  <- case$result
+  se <- vapply(0:(case$args$hor - 1), function(h) {
+    fit <- lp_iv_case(case, horizons = h, nw_lag = h + 1)
+    fit@irf$std.error[fit@irf$h == h]
+  }, numeric(3))
+  expect_irf_equal(se, (ref$irf_lin_up - ref$irf_lin_mean) / case$args$confint,
+                   tolerance = 1e-6)
+})
+
+test_that("long differences reproduce cumul_mult of lp_lin_iv()", {
+  # The reference forms y[t - 1] after dropping the first `lags` rows, so its
+  # sample starts one period later.
+  case <- golden_case("liniv_cumul")
+  data <- as.data.frame(case$args$endog_data)[-1, ]
+  fit  <- lp_iv_case(case, data = data, transform = "long_diff")
+  expect_irf_equal(irf_array(fit)[, , 1], case$result$irf_lin_mean)
 })

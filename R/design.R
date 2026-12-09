@@ -82,25 +82,69 @@ design_groups <- function(spec, p) {
 }
 
 # Regressors on the full time grid for each group of outcomes that share a
-# lag specification. They do not depend on the horizon, so lp() builds them
-# once.
+# lag specification, with the instruments for iv() and the interactions for
+# state(). They do not depend on the horizon, so lp() builds them once.
 design_frames <- function(spec, p) {
+  type  <- identification_type(spec@identify)
+  n_det <- deterministic_count(spec@options@deterministic)
+  w      <- spec@state_weight
+  labels <- if (is.null(spec@state)) NULL else spec@state@labels
   lapply(design_groups(spec, p), function(g) {
-    g$X <- regressor_matrix(spec@data, g$ls, spec@options@deterministic)
+    X <- regressor_matrix(spec@data, g$ls, spec@options@deterministic)
+    if (type == "iv") {
+      Z <- X
+      Z <- Z[, colnames(Z) != spec@shock, drop = FALSE]
+      Z <- cbind(Z, as.matrix(spec@data[spec@instruments]))
+      g$Z <- interact_regimes(Z, w, n_det, labels)
+    }
+    g$X <- interact_regimes(X, w, n_det, labels)
     g
   })
+}
+
+# State-dependent regressors: every column except the deterministic terms
+# enters once with weight 1 - F_t and once with weight F_t, next to each
+# other, so that the regimes share the constant (as in Auerbach and
+# Gorodnichenko 2013 and Ramey and Zubairy 2018).
+interact_regimes <- function(M, w, n_det, labels) {
+  if (is.null(w)) return(M)
+  det  <- M[, seq_len(n_det), drop = FALSE]
+  rest <- M[, n_det + seq_len(ncol(M) - n_det), drop = FALSE]
+  out  <- matrix(NA_real_, nrow(M), 2 * ncol(rest))
+  out[, c(TRUE, FALSE)] <- rest * (1 - w)
+  out[, c(FALSE, TRUE)] <- rest * w
+  colnames(out) <- regime_cols(rep(colnames(rest), each = 2), labels)
+  cbind(det, out)
+}
+
+# Column names of a regressor in each regime.
+regime_cols <- function(name, labels) {
+  if (is.null(labels)) name else paste0(name, "[", labels, "]")
+}
+
+# Targets per shock: the response in each regime and, with
+# state(difference = TRUE), the response in the high regime minus that in
+# the low regime. Rows are regimes, columns targets named by state.
+regime_contrasts <- function(spec) {
+  if (is.null(spec@state)) {
+    return(matrix(1, 1, 1, dimnames = list(NULL, NA_character_)))
+  }
+  K <- diag(2)
+  colnames(K) <- spec@state@labels
+  if (spec@state@difference) K <- cbind(K, difference = c(-1, 1))
+  K
 }
 
 # Designs for horizon h on rows `rows` (NULL: all complete rows).
 #   p      number of lags (after lag selection)
 #   d      shock matrix for the method of Jorda (2005), one column per shock
 #   frames regressors from design_frames()
+# Each design carries `targets`, the shock and state of each target.
 build_designs <- function(spec, h, p, d = NULL, rows = NULL,
                           frames = design_frames(spec, p)) {
   type <- identification_type(spec@identify)
-  if (type == "iv" || !is.null(spec@state) || !is.null(spec@panel)) {
-    cli_abort("Designs for instruments, states and panels are not built here.",
-              .internal = TRUE)
+  if (!is.null(spec@panel)) {
+    cli_abort("Designs for panels are not built here.", .internal = TRUE)
   }
   if (type == "recursive_jorda" && h == 0) {
     # The impact responses are the shock matrix itself.
@@ -108,6 +152,8 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
   }
 
   offset <- if (type == "recursive_jorda") -1 else 0
+  labels <- if (is.null(spec@state)) NULL else spec@state@labels
+  K <- regime_contrasts(spec)
   data <- spec@data
   lapply(frames, function(g) {
     X <- g$X
@@ -117,25 +163,52 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
     Y <- matrix(Y, nrow(data), dimnames = list(NULL, g$outcomes))
 
     keep <- stats::complete.cases(X, Y)
+    if (!is.null(g$Z)) keep <- keep & stats::complete.cases(g$Z)
     if (!is.null(rows)) keep <- keep & seq_len(nrow(data)) %in% rows
     des <- list(X = X[keep, , drop = FALSE], Y = Y[keep, , drop = FALSE],
                 h = h, time = which(keep), outcomes = g$outcomes)
+    if (!is.null(g$Z)) des$Z <- g$Z[keep, , drop = FALSE]
+    des$targets <- data.frame(shock = rep(spec@shock, each = ncol(K)),
+                              state = rep(colnames(K), length(spec@shock)))
 
-    if (type %in% c("observed", "iv")) {
-      des$C <- target_matrix(colnames(X), spec@shock)
-    } else if (type == "recursive_controls") {
+    if (type == "recursive_controls") {
+      # Last column of the block of each shock and outcome in t
+      last <- function(v) match(regime_cols(v, labels)[nrow(K)], colnames(X))
       des$nested <- list(
-        shock_cols   = match(spec@shock, colnames(X)),
-        outcome_cols = match(g$outcomes, colnames(X))
+        shock_cols   = vapply(spec@shock, last, integer(1)),
+        outcome_cols = vapply(g$outcomes, last, integer(1)),
+        contrasts    = K
       )
-    } else {
-      # Response to shock s: d_s on the coefficients of the first lags.
-      lag1 <- paste0(spec@order, "_l1")
-      C <- matrix(0, ncol(X), ncol(d),
-                  dimnames = list(colnames(X), colnames(d)))
-      C[match(lag1, colnames(X)), ] <- d
-      des$C <- C
+      return(des)
     }
+
+    # Loading of shock s in regime a on the coefficients: the shock in t,
+    # or d_s on the first lags for the method of Jorda (2005).
+    cols <- colnames(X)
+    C <- matrix(0, length(cols), nrow(des$targets),
+                dimnames = list(cols, NULL))
+    j <- 0
+    for (s in spec@shock) {
+      for (r in seq_len(ncol(K))) {
+        j <- j + 1
+        for (a in seq_len(nrow(K))) {
+          if (K[a, r] == 0) next
+          lab <- labels[a]
+          if (type == "recursive_jorda") {
+            idx <- match(regime_cols(paste0(spec@order, "_l1"), lab), cols)
+            C[idx, j] <- C[idx, j] + K[a, r] * d[, s]
+          } else {
+            idx <- match(regime_cols(s, lab), cols)
+            C[idx, j] <- C[idx, j] + K[a, r]
+          }
+        }
+      }
+    }
+    tg <- des$targets
+    colnames(C) <- if (anyNA(tg$state)) tg$shock else {
+      paste(tg$shock, tg$state, sep = ":")
+    }
+    des$C <- C
     des
   })
 }

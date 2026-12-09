@@ -49,12 +49,13 @@ test_that("default standard errors follow lag augmentation", {
   expect_equal(hc(d, y1, s, transform = "long_diff"), "HC1")
   expect_equal(hc(d, y1, s, lags = select_lags("AIC", max = 3)), "HC1")
   expect_equal(hc(d, c(y1, y2), identify = recursive()), "HC1")
+  expect_equal(hc(d, y1, s, transform = "cumulative"), "HC1")
+  expect_equal(hc(d, y1, s, identify = iv(z)), "HC1")
 
   expect_equal(vc(d, y1, s, lags = 0L), "lp_vcov_nw")
-  expect_equal(vc(d, y1, s, transform = "cumulative"), "lp_vcov_nw")
   expect_equal(vc(d, c(y1, y2), identify = recursive(method = "jorda")),
                "lp_vcov_nw")
-  expect_equal(vc(d, y1, s, identify = iv(z)), "lp_vcov_nw")
+  expect_equal(vc(d, y1, s, identify = iv(z), lags = 0L), "lp_vcov_nw")
   expect_equal(vc(d, y1, s, state = state(f)), "lp_vcov_nw")
 
   p <- panel_data()

@@ -56,3 +56,39 @@ test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
   # Mean errors are small relative to the sampling variation.
   expect_lt(max(abs(colMeans(err)) / apply(err, 2, stats::sd)), 0.5)
 })
+
+# State-dependent impact, y_t = 0.7 y_{t-1} + (1 + D_{t-1}) s_t + e_t, with an
+# exogenous Markov state D. The response to s in regime d at horizon h is
+# (1 + d) 0.7^h, so the difference between the regimes is 0.7^h.
+test_that("state() recovers the difference between the regimes", {
+  skip_on_cran()
+
+  H <- 8
+  sim_state <- function(n, burn = 100) {
+    m <- n + burn
+    D <- numeric(m)
+    for (t in 2:m) D[t] <- stats::rbinom(1, 1, if (D[t - 1] == 1) 0.9 else 0.1)
+    s <- stats::rnorm(m)
+    e <- stats::rnorm(m)
+    y <- numeric(m)
+    for (t in 2:m) y[t] <- 0.7 * y[t - 1] + (1 + D[t - 1]) * s[t] + e[t]
+    i <- -seq_len(burn)
+    data.frame(y = y[i], s = s[i], D = D[i])
+  }
+
+  set.seed(20261210)
+  reps <- 300
+  cover <- err <- NULL
+  for (r in seq_len(reps)) {
+    fit <- lp(sim_state(300), outcome = y, shock = s, lags = 2, horizons = H,
+              state = state(D == 1, difference = TRUE), level = 0.9)
+    td <- tidy(fit)
+    td <- td[td$state == "difference", ]
+    tr <- 0.7^td$h
+    cover <- rbind(cover, td$conf.low <= tr & tr <= td$conf.high)
+    err   <- rbind(err, td$estimate - tr)
+  }
+
+  expect_true(mean(cover) > 0.8 && mean(cover) < 0.95)
+  expect_lt(max(abs(colMeans(err)) / apply(err, 2, stats::sd)), 0.2)
+})
