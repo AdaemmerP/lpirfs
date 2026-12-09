@@ -82,6 +82,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// nw_meat
+arma::mat nw_meat(const arma::mat& Psi, int L);
+RcppExport SEXP _lpirfs_nw_meat(SEXP PsiSEXP, SEXP LSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type Psi(PsiSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    rcpp_result_gen = Rcpp::wrap(nw_meat(Psi, L));
+    return rcpp_result_gen;
+END_RCPP
+}
 // ols_diagnost
 List ols_diagnost(NumericVector y, NumericMatrix x);
 RcppExport SEXP _lpirfs_ols_diagnost(SEXP ySEXP, SEXP xSEXP) {
@@ -112,6 +124,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_lpirfs_newey_west", (DL_FUNC) &_lpirfs_newey_west, 3},
     {"_lpirfs_newey_west_pw", (DL_FUNC) &_lpirfs_newey_west_pw, 4},
     {"_lpirfs_newey_west_tsls", (DL_FUNC) &_lpirfs_newey_west_tsls, 4},
+    {"_lpirfs_nw_meat", (DL_FUNC) &_lpirfs_nw_meat, 2},
     {"_lpirfs_ols_diagnost", (DL_FUNC) &_lpirfs_ols_diagnost, 2},
     {"_lpirfs_var_one", (DL_FUNC) &_lpirfs_var_one, 1},
     {NULL, NULL, 0}

@@ -1,0 +1,128 @@
+# Covariance of the targets C' V C from a sandwich estimator on lm()
+target_vcov <- function(V, C) unname(t(C) %*% V %*% C)
+
+test_that("HC0 and HC1 match sandwich::vcovHC()", {
+  skip_if_not_installed("sandwich")
+  des <- lag_design(ir_matrix(), p = 4, h = 3)
+  fit <- fit_design(des)
+  for (type in c("HC0", "HC1")) {
+    V <- vcov_targets(fit, type)
+    for (k in 1:3) {
+      ref <- lm(.y ~ ., data = design_frame(des$X, des$Y[, k]))
+      expect_equal(unname(V[, , k]),
+                   target_vcov(sandwich::vcovHC(ref, type = type), des$C),
+                   tolerance = 1e-10)
+    }
+  }
+})
+
+test_that("NW matches sandwich::NeweyWest() without prewhitening or adjustment", {
+  skip_if_not_installed("sandwich")
+  for (h in c(0, 4, 8)) {
+    des <- lag_design(ir_matrix(), p = 4, h = h)
+    fit <- fit_design(des)
+    V <- vcov_targets(fit, "NW", L = h)
+    for (k in 1:3) {
+      ref <- lm(.y ~ ., data = design_frame(des$X, des$Y[, k]))
+      nw  <- sandwich::NeweyWest(ref, lag = h, prewhite = FALSE, adjust = FALSE)
+      expect_equal(unname(V[, , k]), target_vcov(nw, des$C), tolerance = 1e-10)
+    }
+  }
+})
+
+test_that("the variance of a linear combination is d' V d", {
+  skip_if_not_installed("sandwich")
+  des <- lag_design(ir_matrix(), p = 4, h = 5)
+  d <- c(1, -0.08, 0.25)
+  des$C <- des$C %*% cbind(jorda = d)
+  fit <- fit_design(des)
+  V <- vcov_targets(fit, "NW", L = 5)
+  for (k in 1:3) {
+    ref <- lm(.y ~ ., data = design_frame(des$X, des$Y[, k]))
+    nw  <- sandwich::NeweyWest(ref, lag = 5, prewhite = FALSE, adjust = FALSE)
+    b   <- coef(ref)[1 + 1:3]
+    Vb  <- nw[1 + 1:3, 1 + 1:3]
+    expect_equal(fit$estimate[1, k], sum(b * d), tolerance = 1e-10)
+    expect_equal(V[1, 1, k], drop(t(d) %*% Vb %*% d), tolerance = 1e-10)
+  }
+})
+
+test_that("HC1 of the nested QR matches lm() and sandwich per shock", {
+  skip_if_not_installed("sandwich")
+  des <- nested_design(ir_matrix(), p = 4, h = 6)
+  fit <- fit_design(des)
+  se  <- se_targets(vcov_targets(fit, "HC1"))
+  for (s in 1:3) {
+    j  <- des$nested$shock_cols[s]
+    Xs <- des$X[, seq_len(j), drop = FALSE]
+    for (k in 1:3) {
+      ref <- lm(.y ~ ., data = design_frame(Xs, des$Y[, k]))
+      expect_equal(se[s, k], sqrt(sandwich::vcovHC(ref, type = "HC1")[j, j]),
+                   tolerance = 1e-10)
+    }
+  }
+})
+
+test_that("the set responses at h = 0 have zero standard errors", {
+  fit <- fit_design(nested_design(ir_matrix(), p = 4, h = 0))
+  se  <- se_targets(vcov_targets(fit, "HC1"))
+  # Rows are shocks, columns outcomes: outcomes ordered up to the shock are set.
+  expect_identical(se[lower.tri(se, diag = TRUE)], rep(0, 6))
+  expect_true(all(se[upper.tri(se)] > 0))
+})
+
+# Panel data for the cluster estimators
+sim_small_panel <- function() {
+  set.seed(4)
+  N <- 30; T <- 25
+  d <- expand.grid(time = seq_len(T), id = seq_len(N))
+  a <- rnorm(N)[d$id]; b <- rnorm(T)[d$time]
+  d$x <- rnorm(N * T) + 0.5 * b
+  d$w <- rnorm(N * T)
+  d$y <- 1 + 0.7 * d$x - 0.3 * d$w + a + b + rnorm(N * T)
+  d
+}
+
+panel_fit <- function(d) {
+  X <- cbind(const = 1, x = d$x, w = d$w)
+  C <- matrix(c(0, 1, 0), 3, 1, dimnames = list(colnames(X), "x"))
+  fit_design(list(X = X, Y = cbind(y = d$y), C = C, h = 0))
+}
+
+test_that("cluster matches sandwich::vcovCL() with HC1 adjustment", {
+  skip_if_not_installed("sandwich")
+  d   <- sim_small_panel()
+  fit <- panel_fit(d)
+  ref <- lm(y ~ x + w, data = d)
+  V   <- vcov_targets(fit, "cluster", cluster = d$id)
+  expect_equal(V[1, 1, 1],
+               sandwich::vcovCL(ref, cluster = ~id, type = "HC1")["x", "x"],
+               tolerance = 1e-10)
+})
+
+test_that("twoway and DK match fixest::feols() without fixed effects", {
+  skip_if_not_installed("fixest")
+  d   <- sim_small_panel()
+  fit <- panel_fit(d)
+  fe  <- fixest::feols(y ~ x + w, data = d, panel.id = ~ id + time)
+
+  V <- vcov_targets(fit, "twoway", cluster = d$id, time = d$time)
+  expect_equal(V[1, 1, 1], unname(vcov(fe, vcov = ~ id + time)["x", "x"]),
+               tolerance = 1e-10)
+
+  V <- vcov_targets(fit, "DK", time = d$time, L = 2)
+  ref <- vcov(fe, vcov = fixest::DK(2), ssc = fixest::ssc(adj = FALSE,
+                                                          cluster.adj = FALSE))
+  expect_equal(V[1, 1, 1], unname(ref["x", "x"]), tolerance = 1e-10)
+})
+
+test_that("influence functions aggregate to the level of the estimator", {
+  d   <- sim_small_panel()
+  fit <- panel_fit(d)
+  P   <- matrix(fit$psi[, , 1], ncol = 1)
+  agg <- aggregate_influence(P, d$time)
+  expect_equal(nrow(agg), 25)
+  expect_equal(sum(agg), sum(P))
+  expect_equal(vcov_targets(fit, "DK", time = d$time, L = 0)[1, 1, 1],
+               sum(agg^2))
+})

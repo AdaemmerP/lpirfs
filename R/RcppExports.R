@@ -92,6 +92,10 @@ newey_west_tsls <- function(y, x, z, h) {
     .Call(`_lpirfs_newey_west_tsls`, y, x, z, h)
 }
 
+nw_meat <- function(Psi, L) {
+    .Call(`_lpirfs_nw_meat`, Psi, L)
+}
+
 #' @name ols_diagnost
 #' @title Compute diagnostics for OLS models
 #' @description  Compute OLS diagnostics such as R^2, adjusted R^2, AIC, etc.
