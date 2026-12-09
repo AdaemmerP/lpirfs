@@ -160,7 +160,8 @@ test_that("fixed_rows() keeps the rows usable at every horizon", {
   expect_equal(rows, setdiff(3:(nrow(d) - 5), c(20, 21, 22)))
 })
 
-test_that("designs for instruments, states and panels are built elsewhere", {
-  sp <- make_spec(d, y1, s, identify = iv(z))
+test_that("designs for panels are built elsewhere", {
+  p <- panel_data()
+  sp <- make_spec(p, y, s, panel = panel(id, time))
   expect_error(build_designs(sp, 0, 2), class = "rlang_error")
 })

@@ -305,7 +305,7 @@ test_that("lp() explains estimation problems", {
   short$GDP_gap[8:188] <- NA
   expect_snapshot(error = TRUE, {
     lp(short, outcome = GDP_gap, shock = FF, lags = 4, horizons = 4)
-    lp(ir, outcome = GDP_gap, shock = FF, lags = 2, identify = iv(Infl))
+    lp(sim_panel, outcome = y, shock = x, lags = 2, panel = panel(id, year))
   })
 })
 

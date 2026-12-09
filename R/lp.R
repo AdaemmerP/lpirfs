@@ -26,12 +26,26 @@
 #'   from the Cholesky decomposition of the residual covariance of a VAR
 #'   with the same lags. The response at `h = 0` is the shock matrix; its
 #'   estimation uncertainty is not part of the standard errors.
+#' * [iv()]: the shock variable is endogenous and instrumented by two-stage
+#'   least squares (Stock and Watson 2018). The instruments enter the first
+#'   stage in `t` and every equation with their lags. [glance()][generics::glance]
+#'   reports the first-stage F statistic of the excluded instruments.
+#'
+#' @section States:
+#' With [state()], the response differs between two regimes with weights
+#' `1 - F_t` and `F_t`. The shock and all lagged and contemporaneous
+#' regressors are interacted with both weights; the constant is shared. The
+#' responses come in one row per regime and, with `difference = TRUE`, a
+#' row for the difference between them. If the state itself responds to the
+#' shock, the responses are those to small shocks (Gonçalves, Herrera, Kilian
+#' and Pesavento 2024).
 #'
 #' @section Standard errors:
 #' With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 #' (`"HC1"`) where lag augmentation makes them valid: an observed shock or
-#' `recursive()` with `method = "controls"`, `lags >= 1` and `transform`
-#' `"level"` or `"long_diff"`. Otherwise it uses Newey-West (`"NW"`) with
+#' `recursive()` with `method = "controls"`, `lags >= 1`, `transform`
+#' `"level"` or `"long_diff"` and no `state`. Otherwise it uses Newey-West
+#' (`"NW"`) with
 #' bandwidth `h` at horizon `h`, which [lp_options()] can change. With
 #' `shock_size = "sd"` the estimated standard deviation is treated as known.
 #'
@@ -55,9 +69,11 @@
 #'   they are ordered before all variables of the ordering.
 #' @param horizons The largest horizon `H`; responses are estimated for
 #'   `h = 0, 1, ..., H`.
-#' @param identify `NULL` for an observed shock, or [recursive()].
-#' @param state,panel Reserved for state-dependent and panel local
-#'   projections; must be `NULL` in this version.
+#' @param identify `NULL` for an observed shock, [recursive()] or [iv()].
+#' @param state `NULL`, or [state()] for responses that differ between two
+#'   regimes.
+#' @param panel Reserved for panel local projections; must be `NULL` in this
+#'   version.
 #' @param transform The outcome at horizon `h`: `"level"` is `y[t + h]`,
 #'   `"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
 #'   `y[t] + ... + y[t + h]`.
@@ -84,8 +100,19 @@
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 #' 1789-1823.
 #'
+#' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
+#' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
+#' 105702.
+#'
 #' Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
 #' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+#'
+#' Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
+#' Good Times and in Bad. *Journal of Political Economy* 126(2), 850-901.
+#'
+#' Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
+#' Dynamic Causal Effects in Macroeconomics Using External Instruments.
+#' *Economic Journal* 128(610), 917-948.
 #'
 #' @export
 #' @examples
@@ -103,6 +130,17 @@
 #' # The method of Jorda (2005) with the shock matrix of a VAR
 #' lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
 #'    lags = 4, horizons = 12, identify = recursive(method = "jorda"))
+#'
+#' # Observed shock with two states, after Ramey and Zubairy (2018)
+#' rz <- ag_data[-(1:6), ]
+#' lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
+#'    lags = 4, controls = GDP_MA, horizons = 20,
+#'    state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
+#'                  labels = c("recession", "expansion")))
+#'
+#' # Government spending, instrumented by the identified shock
+#' lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
+#'    identify = iv(Gov_shock_mean))
 lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                contemporaneous = NULL, horizons = 20, identify = NULL,
                state = NULL, panel = NULL,
@@ -120,11 +158,10 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
 
 estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   type <- identification_type(spec@identify)
-  if (type == "iv" || !is.null(spec@state) || !is.null(spec@panel)) {
+  if (!is.null(spec@panel)) {
     cli_abort(c(
-      "Instruments, states and panels are not available in this version of
-       {.fn lp}.",
-      "i" = "Estimate an observed shock or use {.fn recursive}."
+      "Panels are not available in this version of {.fn lp}.",
+      "i" = "Estimate a time series."
     ), call = error_call)
   }
 
@@ -141,7 +178,8 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
 
   for (h in 0:spec@horizons) {
     if (type == "recursive_jorda" && h == 0) {
-      irf[[length(irf) + 1]] <- impact_rows(d, spec@outcome)
+      irf[[length(irf) + 1]] <- impact_rows(d, spec@outcome,
+                                            regime_contrasts(spec))
       next
     }
     infl_h <- list()
@@ -150,23 +188,23 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
       fit <- lp_estimate(spec@estimator, des)
       V   <- lp_variance(spec@vcov, fit, des, h)
 
-      s_names <- rownames(fit$estimate)
-      scale <- if (type == "recursive_jorda") rep(1, length(s_names)) else
-        size[s_names]
+      tg <- des$targets
+      scale <- if (type == "recursive_jorda") rep(1, nrow(tg)) else
+        unname(size[tg$shock])
       est <- fit$estimate * scale
       se  <- sqrt(apply(V, 3, diag)) * scale
       se  <- matrix(se, nrow(est), ncol(est))
 
       irf[[length(irf) + 1]] <- list(
         outcome   = rep(colnames(est), each = nrow(est)),
-        shock     = rep(s_names, times = ncol(est)),
-        state     = rep(NA_character_, length(est)),
+        shock     = rep(tg$shock, times = ncol(est)),
+        state     = rep(tg$state, times = ncol(est)),
         h         = rep(h, length(est)),
         estimate  = as.vector(est),
         std.error = as.vector(se),
         nobs      = rep(fit$n, length(est))
       )
-      diag[[length(diag) + 1]] <- diagnostic_rows(fit, des, type, h)
+      diag[[length(diag) + 1]] <- diagnostic_rows(fit, des, type, h, spec)
       infl_h[[length(infl_h) + 1]] <- list(
         time = des$time,
         psi  = sweep(fit$psi, 2, scale, "*")
@@ -184,25 +222,30 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
 }
 
 # Responses at h = 0 for the method of Jorda (2005): the shock matrix, taken
-# as known, from the observations of the VAR.
-impact_rows <- function(d, outcomes) {
+# as known, from the observations of the VAR, the same in every regime.
+impact_rows <- function(d, outcomes, K) {
   n <- attr(d, "nobs")
   d <- d[outcomes, , drop = FALSE]
-  list(
-    outcome   = rep(rownames(d), times = ncol(d)),
-    shock     = rep(colnames(d), each = nrow(d)),
-    state     = rep(NA_character_, length(d)),
-    h         = rep(0, length(d)),
-    estimate  = as.vector(d),
-    std.error = rep(0, length(d)),
-    nobs      = rep(n, length(d))
-  )
+  bind_columns(lapply(seq_len(ncol(K)), function(r) {
+    list(
+      outcome   = rep(rownames(d), times = ncol(d)),
+      shock     = rep(colnames(d), each = nrow(d)),
+      state     = rep(colnames(K)[r], length(d)),
+      h         = rep(0, length(d)),
+      estimate  = as.vector(d) * sum(K[, r]),
+      std.error = rep(0, length(d)),
+      nobs      = rep(n, length(d))
+    )
+  }), frame = FALSE)
 }
 
 # One row per regression. The projections of the method of Jorda (2005)
-# serve all shocks at once, so their shock is NA.
-diagnostic_rows <- function(fit, des, type, h) {
-  one <- function(stats, shock, fixed = FALSE) {
+# serve all shocks at once, so their shock is NA; a regression with states
+# serves both regimes, so its state is NA. With iv() the first-stage F
+# statistic of the excluded instruments is reported, per regime with states.
+diagnostic_rows <- function(fit, des, type, h, spec) {
+  one <- function(stats, shock, fixed = FALSE, state = NA_character_,
+                  f = NA_real_) {
     k <- nrow(stats)
     r2  <- unname(stats[, "r2"])
     adj <- unname(stats[, "adj_r2"])
@@ -210,11 +253,11 @@ diagnostic_rows <- function(fit, des, type, h) {
     list(
       outcome       = rownames(stats),
       shock         = rep(shock, length.out = k),
-      state         = rep(NA_character_, k),
+      state         = rep(state, length.out = k),
       h             = rep(h, k),
       r.squared     = r2,
       adj.r.squared = adj,
-      first_stage_F = rep(NA_real_, k),
+      first_stage_F = rep(f, length.out = k),
       nobs          = rep(fit$n, k)
     )
   }
@@ -228,9 +271,30 @@ diagnostic_rows <- function(fit, des, type, h) {
       one(fit$stats[[i]], names(fit$stats)[i], fixed)
     }), frame = FALSE))
   }
-  shock <- if (type == "recursive_jorda") NA_character_ else
-    rownames(fit$estimate)
-  one(fit$stats, shock)
+  if (type == "recursive_jorda") return(one(fit$stats, NA_character_))
+  if (type == "iv") {
+    f <- first_stage_f(des)
+    if (is.null(spec@state)) return(one(fit$stats, spec@shock, f = f))
+    return(bind_columns(lapply(seq_along(f), function(a) {
+      one(fit$stats, spec@shock, state = spec@state@labels[a], f = f[a])
+    }), frame = FALSE))
+  }
+  one(fit$stats, spec@shock)
+}
+
+# F statistic of the excluded instruments in the first stage of each
+# endogenous regressor, with the exogenous regressors partialled out.
+first_stage_f <- function(des) {
+  X <- des$X
+  Z <- des$Z
+  endo <- setdiff(colnames(X), colnames(Z))
+  exo  <- intersect(colnames(X), colnames(Z))
+  ssr <- function(M) colSums(qr.resid(qr(M), X[, endo, drop = FALSE])^2)
+  q  <- ncol(Z) - length(exo)
+  qz <- qr(Z)
+  ssr_u <- ssr(Z)
+  unname(((ssr(Z[, exo, drop = FALSE]) - ssr_u) / q) /
+           (ssr_u / (nrow(Z) - qz$rank)))
 }
 
 check_design_size <- function(des, call) {
@@ -259,10 +323,13 @@ bind_columns <- function(pieces, frame = TRUE) {
   out
 }
 
-# Rows by outcome and shock in the order of the call, then by horizon.
+# Rows by outcome, shock and state in the order of the call, then by
+# horizon.
 sort_irf <- function(irf, spec) {
+  states <- colnames(regime_contrasts(spec))
   o <- base::order(match(irf$outcome, spec@outcome),
-                   match(irf$shock, spec@shock), irf$h)
+                   match(irf$shock, spec@shock),
+                   match(irf$state, states), irf$h)
   irf <- irf[o, , drop = FALSE]
   rownames(irf) <- NULL
   irf

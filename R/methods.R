@@ -174,6 +174,8 @@ header_lines <- function(x) {
   lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
                             lags, vcov_label(sp@vcov), bands))
 
+  if (!is.null(sp@state)) lines <- c(lines, state_label(sp@state))
+
   extra <- c(
     if (sp@transform == "long_diff") "Outcome: y(t+h) - y(t-1)",
     if (sp@transform == "cumulative") "Outcome: y(t) + ... + y(t+h)",
@@ -196,6 +198,10 @@ header_lines <- function(x) {
 identification_label <- function(sp) {
   type <- identification_type(sp@identify)
   if (type == "observed") return(paste("observed shock", sp@shock))
+  if (type == "iv") {
+    return(sprintf("instrumental variables, %s instrumented by %s", sp@shock,
+                   paste(sp@instruments, collapse = ", ")))
+  }
   method <- if (type == "recursive_jorda") "Jorda 2005" else
     "contemporaneous controls"
   out <- sprintf("recursive (%s), %s", method,
@@ -205,6 +211,18 @@ identification_label <- function(sp) {
                   paste(sp@shock, collapse = ", "))
   }
   out
+}
+
+state_label <- function(st) {
+  weight <- if (st@transition == "logistic") {
+    sprintf("1 / (1 + exp(-%s x))", format(st@gamma))
+  } else {
+    "x"
+  }
+  lag <- if (st@lag == 0) "" else
+    sprintf(", lagged %d period%s", st@lag, if (st@lag == 1) "" else "s")
+  sprintf("States: %s / %s; weight of %s = %s, x = %s%s", st@labels[1],
+          st@labels[2], st@labels[2], weight, quo_label(st@x), lag)
 }
 
 vcov_label <- function(vcov) {

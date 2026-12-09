@@ -50,10 +50,13 @@ they are ordered before all variables of the ordering.}
 \item{horizons}{The largest horizon `H`; responses are estimated for
 `h = 0, 1, ..., H`.}
 
-\item{identify}{`NULL` for an observed shock, or [recursive()].}
+\item{identify}{`NULL` for an observed shock, [recursive()] or [iv()].}
 
-\item{state, panel}{Reserved for state-dependent and panel local
-projections; must be `NULL` in this version.}
+\item{state}{`NULL`, or [state()] for responses that differ between two
+regimes.}
+
+\item{panel}{Reserved for panel local projections; must be `NULL` in this
+version.}
 
 \item{transform}{The outcome at horizon `h`: `"level"` is `y[t + h]`,
 `"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
@@ -108,14 +111,30 @@ variables in every equation, name them in `controls`.
   from the Cholesky decomposition of the residual covariance of a VAR
   with the same lags. The response at `h = 0` is the shock matrix; its
   estimation uncertainty is not part of the standard errors.
+* [iv()]: the shock variable is endogenous and instrumented by two-stage
+  least squares (Stock and Watson 2018). The instruments enter the first
+  stage in `t` and every equation with their lags. [glance()][generics::glance]
+  reports the first-stage F statistic of the excluded instruments.
+}
+
+\section{States}{
+
+With [state()], the response differs between two regimes with weights
+`1 - F_t` and `F_t`. The shock and all lagged and contemporaneous
+regressors are interacted with both weights; the constant is shared. The
+responses come in one row per regime and, with `difference = TRUE`, a
+row for the difference between them. If the state itself responds to the
+shock, the responses are those to small shocks (Gonçalves, Herrera, Kilian
+and Pesavento 2024).
 }
 
 \section{Standard errors}{
 
 With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 (`"HC1"`) where lag augmentation makes them valid: an observed shock or
-`recursive()` with `method = "controls"`, `lags >= 1` and `transform`
-`"level"` or `"long_diff"`. Otherwise it uses Newey-West (`"NW"`) with
+`recursive()` with `method = "controls"`, `lags >= 1`, `transform`
+`"level"` or `"long_diff"` and no `state`. Otherwise it uses Newey-West
+(`"NW"`) with
 bandwidth `h` at horizon `h`, which [lp_options()] can change. With
 `shock_size = "sd"` the estimated standard deviation is treated as known.
 }
@@ -135,6 +154,17 @@ lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), shock = FF,
 # The method of Jorda (2005) with the shock matrix of a VAR
 lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
    lags = 4, horizons = 12, identify = recursive(method = "jorda"))
+
+# Observed shock with two states, after Ramey and Zubairy (2018)
+rz <- ag_data[-(1:6), ]
+lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
+   lags = 4, controls = GDP_MA, horizons = 20,
+   state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
+                 labels = c("recession", "expansion")))
+
+# Government spending, instrumented by the identified shock
+lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
+   identify = iv(Gov_shock_mean))
 }
 \references{
 Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
@@ -144,6 +174,17 @@ Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 1789-1823.
 
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
+State-Dependent Local Projections. *Journal of Econometrics* 244(2),
+105702.
+
 Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+
+Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
+Good Times and in Bad. *Journal of Political Economy* 126(2), 850-901.
+
+Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
+Dynamic Causal Effects in Macroeconomics Using External Instruments.
+*Economic Journal* 128(610), 917-948.
 }

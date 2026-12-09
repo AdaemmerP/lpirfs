@@ -92,9 +92,9 @@
       x The regression for `GDP_gap` has 4 observations for 10 regressors.
       i Reduce `horizons` or `lags`, or check the data for missing values.
     Code
-      lp(ir, outcome = GDP_gap, shock = FF, lags = 2, identify = iv(Infl))
+      lp(sim_panel, outcome = y, shock = x, lags = 2, panel = panel(id, year))
     Condition
       Error in `lp()`:
-      ! Instruments, states and panels are not available in this version of `lp()`.
-      i Estimate an observed shock or use `recursive()`.
+      ! Panels are not available in this version of `lp()`.
+      i Estimate a time series.
 

@@ -10,7 +10,9 @@
 #   nested optional list for recursive identification with controls:
 #          shock_cols, the columns of X that hold the shocks y_s,t, and
 #          outcome_cols, the column of X that holds y_k,t for each outcome
-#          (NA if the outcome is not part of the ordering)
+#          (NA if the outcome is not part of the ordering); with states, the
+#          last column of the block of regime columns of each variable, and
+#          contrasts, the block x r matrix of targets per shock
 #
 # Every fit returns the targets as a q x k matrix `estimate` and the influence
 # functions as an n x q x k array `psi`, with psi_t = c' (X'X)^{-1} x_t u_t
@@ -148,16 +150,24 @@ fit_2sls <- function(design) {
 # j is the column of y_s,t. One QR of X gives all of them: the coefficient on
 # y_s,t is (Q'Y)_j / R_jj, the residuals are Y - Q_{1..j} (Q'Y)_{1..j} and the
 # influence function is Q_{t,j} u_t / R_jj (Plagborg-Moller and Wolf 2021).
+#
+# With states, each variable has a block B of columns, one per regime, and
+# the coefficients of the last block are R_BB^{-1} (Q'Y)_B, with influence
+# functions R_BB^{-1} Q_{t,B}' u_t. The targets are contrasts of the block:
+# the response in each regime and their difference.
 fit_nested <- function(design) {
   X <- design$X
   shock_cols   <- design$nested$shock_cols
   outcome_cols <- design$nested$outcome_cols
+  K <- design$nested$contrasts %||% matrix(1, 1, 1)
+  b <- nrow(K)
 
   q <- qr(X)
   if (q$rank < ncol(X)) {
     dropped <- sort(setdiff(seq_len(ncol(X)), q$pivot[seq_len(q$rank)]))
-    if (any(dropped >= min(shock_cols))) {
-      vars <- colnames(X)[dropped[dropped >= min(shock_cols)]]
+    first <- min(shock_cols) - b + 1
+    if (any(dropped >= first)) {
+      vars <- colnames(X)[dropped[dropped >= first]]
       cli_abort(c(
         "Shock {.var {vars}} {?is/are} collinear with the variables ordered
          before {?it/them}.",
@@ -177,26 +187,36 @@ fit_nested <- function(design) {
   n <- nrow(X)
   k <- ncol(Y)
   ns <- length(shock_cols)
+  r  <- ncol(K)
+  nt <- ns * r
   Q <- qr.Q(q)
   R <- qr.R(q)
   QtY <- crossprod(Q, Y)
 
-  estimate <- matrix(NA_real_, ns, k)
-  psi   <- array(NA_real_, c(n, ns, k))
+  estimate <- matrix(NA_real_, nt, k)
+  psi   <- array(NA_real_, c(n, nt, k))
   # The shocks come from different nested regressions, so the classical
-  # variance has no cross-shock terms; only the diagonal is filled.
-  iid   <- array(NA_real_, c(ns, ns, k))
+  # variance has no cross-shock terms; only the blocks of each shock are
+  # filled.
+  iid   <- array(NA_real_, c(nt, nt, k))
   sigma <- numeric(ns)
   stats <- vector("list", ns)
 
   for (s in seq_len(ns)) {
     j  <- shock_cols[s]
+    B  <- (j - b + 1):j
+    tg <- (s - 1) * r + seq_len(r)
     U  <- Y - Q[, seq_len(j), drop = FALSE] %*% QtY[seq_len(j), , drop = FALSE]
-    estimate[s, ] <- QtY[j, ] / R[j, j]
-    psi[, s, ] <- (Q[, j] / R[j, j]) * U
+    # Rows of G: c' R_BB^{-1} for each contrast c
+    G  <- t(backsolve(R[B, B, drop = FALSE], K, transpose = TRUE))
+    estimate[tg, ] <- G %*% QtY[B, , drop = FALSE]
+    W <- Q[, B, drop = FALSE] %*% t(G)
+    for (i in seq_len(k)) psi[, tg, i] <- W * U[, i]
     sigma[s] <- abs(R[j, j]) / sqrt(n - j + 1)
     stats[[s]] <- fit_stats(Y, U, j)
-    iid[s, s, ] <- colSums(U^2) / (n - j) / R[j, j]^2
+    s2 <- colSums(U^2) / (n - j)
+    GG <- tcrossprod(G)
+    for (i in seq_len(k)) iid[tg, tg, i] <- GG * s2[i]
 
     # At h = 0 the shock moves itself one for one and cannot move the
     # variables ordered before it. These values hold by construction and are
@@ -204,22 +224,28 @@ fit_nested <- function(design) {
     if (design$h == 0) {
       own    <- which(outcome_cols == j)
       before <- which(outcome_cols < j)
-      estimate[s, own]    <- 1
-      estimate[s, before] <- 0
-      psi[, s, c(own, before)] <- 0
-      iid[s, s, c(own, before)] <- 0
+      estimate[tg, own]    <- colSums(K)
+      estimate[tg, before] <- 0
+      psi[, tg, c(own, before)] <- 0
+      iid[tg, tg, c(own, before)] <- 0
     }
   }
 
-  shock_names <- colnames(X)[shock_cols]
-  dimnames(estimate) <- list(shock_names, colnames(Y))
-  dimnames(psi) <- list(NULL, shock_names, colnames(Y))
-  dimnames(iid) <- list(shock_names, shock_names, colnames(Y))
+  shock_names <- sub("\\[.*\\]$", "", colnames(X)[shock_cols])
+  no_state <- is.null(colnames(K)) || is.na(colnames(K)[1])
+  target_names <- if (no_state) {
+    shock_names
+  } else {
+    paste(rep(shock_names, each = r), rep(colnames(K), ns), sep = ":")
+  }
+  dimnames(estimate) <- list(target_names, colnames(Y))
+  dimnames(psi) <- list(NULL, target_names, colnames(Y))
+  dimnames(iid) <- list(target_names, target_names, colnames(Y))
   names(sigma) <- shock_names
   names(stats) <- shock_names
 
-  list(estimate = estimate, psi = psi, vcov_iid = iid, n = n, m = shock_cols,
-       sigma = sigma, stats = stats)
+  list(estimate = estimate, psi = psi, vcov_iid = iid, n = n,
+       m = rep(shock_cols, each = r), sigma = sigma, stats = stats)
 }
 
 

@@ -508,8 +508,9 @@ check_sample_size <- function(spec, call) {
   H <- spec@horizons
   lead <- if (identification_type(spec@identify) == "recursive_jorda") max(H - 1, 0) else H
   n_obs <- nrow(spec@data) - p - lead
+  regimes <- if (is.null(spec@state)) 1 else 2
   m <- max(vapply(spec@outcome, function(k) {
-    nrow(lag_spec(spec, k, p))
+    regimes * nrow(lag_spec(spec, k, p))
   }, numeric(1)) + deterministic_count(spec@options@deterministic))
 
   if (n_obs <= m) {
