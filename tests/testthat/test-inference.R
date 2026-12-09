@@ -126,3 +126,38 @@ test_that("influence functions aggregate to the level of the estimator", {
   expect_equal(vcov_targets(fit, "DK", time = d$time, L = 0)[1, 1, 1],
                sum(agg^2))
 })
+
+test_that("iid matches vcov() of lm() and AER::ivreg()", {
+  des <- lag_design(ir_matrix(), p = 4, h = 2)
+  fit <- fit_design(des)
+  V   <- vcov_targets(fit, "iid")
+  for (k in 1:3) {
+    ref <- lm(.y ~ ., data = design_frame(des$X, des$Y[, k]))
+    expect_equal(unname(V[, , k]), target_vcov(vcov(ref), des$C),
+                 tolerance = 1e-10)
+  }
+
+  # Nested regressions: one classical variance per shock and outcome
+  des <- nested_design(ir_matrix(), p = 4, h = 3)
+  fit <- fit_design(des)
+  se  <- se_targets(vcov_targets(fit, "iid"))
+  for (s in 1:3) {
+    j <- des$nested$shock_cols[s]
+    for (k in 1:3) {
+      ref <- lm(.y ~ ., data = design_frame(des$X[, seq_len(j)], des$Y[, k]))
+      expect_equal(se[s, k], sqrt(vcov(ref)[j, j]), tolerance = 1e-10)
+    }
+  }
+
+  skip_if_not_installed("AER")
+  set.seed(5)
+  n <- 200
+  z <- rnorm(n); e <- rnorm(n)
+  x <- z + 0.5 * e + rnorm(n)
+  y <- 1 + 2 * x + e
+  fit <- fit_design(list(X = cbind(const = 1, x = x), Y = cbind(y = y),
+                         C = cbind(x = c(0, 1)), Z = cbind(const = 1, z = z)))
+  ref <- AER::ivreg(y ~ x | z)
+  expect_equal(vcov_targets(fit, "iid")[1, 1, 1], vcov(ref)["x", "x"],
+               tolerance = 1e-10)
+})

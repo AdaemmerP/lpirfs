@@ -1,0 +1,178 @@
+# Internal S7 classes. Users create the settings objects through recursive(),
+# iv(), state(), panel(), select_lags() and lp_options(), which check their
+# arguments with messages that name the argument. The validators below guard
+# the internal consistency of objects that the package builds itself.
+
+# Identification ----------------------------------------------------------------
+
+lp_identification <- S7::new_class("lp_identification", package = "lpirfs",
+                                   abstract = TRUE)
+
+lp_recursive <- S7::new_class("lp_recursive",
+  package    = "lpirfs",
+  parent     = lp_identification,
+  properties = list(
+    order  = S7::class_any,        # quosure, resolved in resolve_spec()
+    method = S7::class_character
+  ),
+  validator = function(self) {
+    if (length(self@method) != 1 || !self@method %in% c("controls", "jorda")) {
+      "@method must be \"controls\" or \"jorda\""
+    }
+  }
+)
+
+lp_iv <- S7::new_class("lp_iv",
+  package    = "lpirfs",
+  parent     = lp_identification,
+  properties = list(instruments = S7::class_any)
+)
+
+
+# States, panels, lag selection, options ----------------------------------------
+
+lp_state <- S7::new_class("lp_state",
+  package    = "lpirfs",
+  properties = list(
+    x          = S7::class_any,    # quosure, evaluated in the data
+    transition = S7::class_character,
+    gamma      = NULL | S7::class_double,
+    lag        = S7::class_integer,
+    labels     = S7::class_character,
+    difference = S7::class_logical
+  ),
+  validator = function(self) {
+    if (!self@transition %in% c("none", "logistic")) {
+      return("@transition must be \"none\" or \"logistic\"")
+    }
+    if (self@transition == "logistic" && is.null(self@gamma)) {
+      return("@gamma is required for the logistic transition")
+    }
+    if (length(self@labels) != 2) "@labels must have length 2"
+  }
+)
+
+lp_panel <- S7::new_class("lp_panel",
+  package    = "lpirfs",
+  properties = list(
+    id   = S7::class_any,          # quosures
+    time = S7::class_any,
+    fe   = S7::class_character
+  ),
+  validator = function(self) {
+    if (!self@fe %in% c("individual", "time", "twoways", "none")) {
+      "@fe must be \"individual\", \"time\", \"twoways\" or \"none\""
+    }
+  }
+)
+
+lp_lag_select <- S7::new_class("lp_lag_select",
+  package    = "lpirfs",
+  properties = list(
+    criterion = S7::class_character,
+    max       = S7::class_integer
+  ),
+  validator = function(self) {
+    if (length(self@max) != 1 || self@max < 1) "@max must be a positive integer"
+  }
+)
+
+lp_options_class <- S7::new_class("lp_options_class",
+  package    = "lpirfs",
+  properties = list(
+    deterministic = S7::class_character,
+    sample        = S7::class_character,
+    nw_lag        = NULL | S7::class_integer,
+    cluster       = S7::class_any  # quosure, possibly of NULL
+  )
+)
+
+
+# Variance estimators -----------------------------------------------------------
+
+lp_vcov <- S7::new_class("lp_vcov", package = "lpirfs", abstract = TRUE)
+
+lp_vcov_hc <- S7::new_class("lp_vcov_hc",
+  package    = "lpirfs",
+  parent     = lp_vcov,
+  properties = list(type = S7::class_character),
+  validator  = function(self) {
+    if (!self@type %in% c("HC0", "HC1")) "@type must be \"HC0\" or \"HC1\""
+  }
+)
+
+lp_vcov_iid <- S7::new_class("lp_vcov_iid", package = "lpirfs", parent = lp_vcov)
+
+# Bandwidth NULL means L = h at horizon h.
+lp_vcov_nw <- S7::new_class("lp_vcov_nw",
+  package    = "lpirfs",
+  parent     = lp_vcov,
+  properties = list(lag = NULL | S7::class_integer)
+)
+
+lp_vcov_dk <- S7::new_class("lp_vcov_dk",
+  package    = "lpirfs",
+  parent     = lp_vcov,
+  properties = list(lag = NULL | S7::class_integer)
+)
+
+lp_vcov_cluster <- S7::new_class("lp_vcov_cluster",
+  package    = "lpirfs",
+  parent     = lp_vcov,
+  properties = list(
+    type    = S7::class_character,   # "one" or "twoway"
+    cluster = S7::class_character    # column of the clusters (unit for twoway)
+  ),
+  validator = function(self) {
+    if (!self@type %in% c("one", "twoway")) "@type must be \"one\" or \"twoway\""
+  }
+)
+
+
+# Estimators --------------------------------------------------------------------
+
+lp_estimator <- S7::new_class("lp_estimator", package = "lpirfs",
+                              abstract = TRUE)
+
+# OLS, or 2SLS when the design carries instruments.
+lp_ols <- S7::new_class("lp_ols", package = "lpirfs", parent = lp_estimator)
+
+
+# Resolved specification --------------------------------------------------------
+
+# Everything lp() needs after the column selections are resolved and the
+# arguments are checked against the data. Column names are character vectors.
+lp_spec <- S7::new_class("lp_spec",
+  package    = "lpirfs",
+  properties = list(
+    data            = S7::class_data.frame,
+    outcome         = S7::class_character,
+    shock           = S7::class_character,
+    lags            = S7::class_integer | lp_lag_select,
+    controls        = S7::class_character,
+    contemporaneous = S7::class_character,
+    horizons        = S7::class_integer,
+    identify        = NULL | lp_identification,
+    order           = S7::class_character,
+    instruments     = S7::class_character,
+    state           = NULL | lp_state,
+    state_weight    = NULL | S7::class_double,
+    panel           = NULL | lp_panel,
+    id              = S7::class_character,
+    time            = S7::class_character,
+    time_index      = NULL | S7::class_integer,
+    transform       = S7::class_character,
+    shock_size      = S7::class_character,
+    vcov            = lp_vcov,
+    estimator       = lp_estimator,
+    level           = S7::class_double,
+    options         = lp_options_class
+  )
+)
+
+identification_type <- function(spec) {
+  id <- spec@identify
+  if (is.null(id)) return("observed")
+  if (S7::S7_inherits(id, lp_iv)) return("iv")
+  paste0("recursive_", id@method)
+}
