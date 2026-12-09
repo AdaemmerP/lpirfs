@@ -208,3 +208,100 @@ test_that("long differences reproduce cumul_mult of lp_lin_iv()", {
   fit  <- lp_iv_case(case, data = data, transform = "long_diff")
   expect_irf_equal(irf_array(fit)[, , 1], case$result$irf_lin_mean)
 })
+
+
+# Panels -----------------------------------------------------------------------
+
+# Responses and standard errors of one regime (or of the linear model) in
+# horizon order, against those of lp_lin_panel() or lp_nl_panel().
+expect_golden_panel <- function(id, fit, regimes = c(NA, NA)) {
+  case <- golden_case(id)
+  ref  <- case$result
+  irf  <- tidy(fit)
+  if (case$fun == "lp_lin_panel") {
+    refs <- list(list(mean = ref$irf_panel_mean, up = ref$irf_panel_up,
+                      state = NA))
+  } else {
+    # lp_nl_panel() weights its first regime with 1 - F(-gamma x) = F(gamma x)
+    # of the logistic function in state(), so its regimes map to `regimes`.
+    refs <- list(list(mean = ref$irf_s1_mean, up = ref$irf_s1_up,
+                      state = regimes[1]),
+                 list(mean = ref$irf_s2_mean, up = ref$irf_s2_up,
+                      state = regimes[2]))
+  }
+  for (r in refs) {
+    rows <- if (is.na(r$state)) is.na(irf$state) else irf$state %in% r$state
+    expect_irf_equal(irf$estimate[rows], as.vector(r$mean))
+    expect_irf_equal(irf$std.error[rows],
+                     as.vector(r$up - r$mean) / case$args$confint)
+  }
+}
+
+# lp() for a panel case: horizons 0 to hor - 1, the Bartlett bandwidth of
+# vcovSCC() and vcovNW() in plm, floor(max T_i^(1/4)) = 2 for sim_panel.
+lp_panel_case <- function(id, vcov, lags = 0, ...) {
+  a <- golden_case(id)$args
+  lp(a$data_set, outcome = y, shock = !!rlang::sym(a$shock), lags = lags,
+     horizons = a$hor - 1, panel = panel(id, year, fe = a$panel_effect),
+     vcov = vcov, options = lp_options(nw_lag = 2), ...)
+}
+
+test_that("lp() reproduces lp_lin_panel() of lpirfs 0.2.5", {
+  # Classical standard errors with the absorbed fixed effects in the degrees
+  # of freedom, as plm
+  expect_golden_panel("pan_plain", lp_panel_case("pan_plain", "iid"))
+  expect_golden_panel("pan_twoways", lp_panel_case("pan_twoways", "iid"))
+  expect_golden_panel("pan_iv", lp_panel_case("pan_iv", "iid",
+                                              identify = iv(z)))
+
+  # vcovSCC() is Driscoll-Kraay, vcovNW() Newey-West within units; neither
+  # has a small-sample correction
+  expect_golden_panel("pan_scc", lp_panel_case("pan_scc", "DK"))
+  expect_golden_panel("pan_twoways_scc", lp_panel_case("pan_twoways_scc", "DK"))
+  expect_golden_panel("pan_nw", lp_panel_case("pan_nw", "NW"))
+  expect_golden_panel("pan_iv_scc", lp_panel_case("pan_iv_scc", "DK",
+                                                  identify = iv(z)))
+  expect_golden_panel("pan_aggregate_shock",
+                      lp_panel_case("pan_aggregate_shock", "DK"))
+
+  # cumul_mult is the long difference y[t + h] - y[t - 1]
+  expect_golden_panel("pan_cumul", lp_panel_case("pan_cumul", "DK",
+                                                 transform = "long_diff"))
+
+  # Lags of the outcome and the shock, and a contemporaneous control with lags
+  expect_golden_panel("pan_controls", lp_panel_case("pan_controls", "DK",
+                                                    lags = 2))
+  expect_golden_panel("pan_controls_contemp",
+                      lp_panel_case("pan_controls_contemp", "DK", lags = 2,
+                                    contemporaneous = w))
+})
+
+test_that("state() reproduces lp_nl_panel() of lpirfs 0.2.5", {
+  logistic <- function(lag = 1) {
+    state(w, transition = "logistic", gamma = 3, lag = lag)
+  }
+  high_low <- c("high", "low")
+  expect_golden_panel("nlpan_plain",
+                      lp_panel_case("nlpan_plain", "iid", state = logistic()),
+                      high_low)
+  expect_golden_panel("nlpan_unlagged",
+                      lp_panel_case("nlpan_unlagged", "iid",
+                                    state = logistic(lag = 0)), high_low)
+  expect_golden_panel("nlpan_scc",
+                      lp_panel_case("nlpan_scc", "DK", state = logistic()),
+                      high_low)
+  expect_golden_panel("nlpan_nw",
+                      lp_panel_case("nlpan_nw", "NW", state = logistic()),
+                      high_low)
+  expect_golden_panel("nlpan_twoways",
+                      lp_panel_case("nlpan_twoways", "DK", state = logistic()),
+                      high_low)
+  # The lagged controls are interacted with both regimes
+  expect_golden_panel("nlpan_controls",
+                      lp_panel_case("nlpan_controls", "DK", lags = 2,
+                                    state = logistic()), high_low)
+  # A dummy is the weight of the second regime
+  expect_golden_panel("nlpan_dummy",
+                      lp_panel_case("nlpan_dummy", "iid", state = state(d)),
+                      c("low", "high"))
+})
