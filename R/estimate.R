@@ -7,6 +7,9 @@
 #   Z      optional n x l instrument matrix for 2SLS, exogenous regressors
 #          included, l >= m
 #   h      horizon
+#   k_fe   optional number of parameters absorbed by fixed effects, which
+#          count in the degrees of freedom; `absorbed` names the columns
+#          they absorbed (set to zero and dropped without another warning)
 #   nested optional list for recursive identification with controls:
 #          shock_cols, the columns of X that hold the shocks y_s,t, and
 #          outcome_cols, the column of X that holds y_k,t for each outcome
@@ -45,7 +48,7 @@ fit_design <- function(design, method = c("auto", "qr", "chol")) {
 # OLS ---------------------------------------------------------------------------
 
 fit_ols_qr <- function(design) {
-  kept <- drop_collinear(design$X, design$C)
+  kept <- drop_collinear(design$X, design$C, quiet = design$absorbed)
   X <- kept$X
   q <- qr(X)
   Q <- qr.Q(q)
@@ -76,11 +79,12 @@ fit_ols_chol <- function(design) {
 ols_result <- function(design, X, kept, coef, resid, W, A) {
   n <- nrow(X)
   m <- ncol(X)
+  k_fe <- design$k_fe %||% 0L
   estimate <- crossprod(kept$C, coef)
   G   <- W %*% t(A)
   psi <- compute_influence(G, resid, colnames(design$C))
   # Classical variance sigma^2 c' (X'X)^{-1} c, with sum_t g_t g_t' = C'(X'X)^{-1}C.
-  iid <- outer(crossprod(G), colSums(resid^2) / (n - m))
+  iid <- outer(crossprod(G), colSums(resid^2) / (n - m - k_fe))
   estimate[kept$na_targets, ] <- NA_real_
   psi[, kept$na_targets, ] <- NA_real_
   iid[kept$na_targets, , ] <- NA_real_
@@ -96,9 +100,11 @@ ols_result <- function(design, X, kept, coef, resid, W, A) {
     vcov_iid = iid,
     n        = n,
     m        = rep(m, ncol(design$C)),
+    k_fe     = k_fe,
     coef     = coef,
     resid    = resid,
-    stats    = fit_stats(design$Y, resid, m)
+    stats    = fit_stats(design$Y, resid, m, k_fe,
+                         constant = k_fe == 0)
   )
 }
 
@@ -120,9 +126,10 @@ compute_influence <- function(G, resid, target_names = NULL) {
 # beta = (Xh'Xh)^{-1} Xh'y with Xh = P_Z X, and psi_t = c' (Xh'Xh)^{-1} xh_t u_t
 # with the structural residuals u = y - X beta (not those of the second stage).
 fit_2sls <- function(design) {
-  kept <- drop_collinear(design$X, design$C)
+  kept <- drop_collinear(design$X, design$C, quiet = design$absorbed)
   X <- kept$X
-  Z <- drop_collinear(design$Z, NULL, what = "instrument")$X
+  Z <- drop_collinear(design$Z, NULL, what = "instrument",
+                      quiet = design$absorbed)$X
   Xh <- qr.fitted(qr(Z), X)
   colnames(Xh) <- colnames(X)
 
@@ -252,15 +259,17 @@ fit_nested <- function(design) {
 # Checks and diagnostics --------------------------------------------------------
 
 # Drop columns that are linear combinations of earlier ones. Targets that put
-# weight on a dropped column cannot be estimated and become NA.
-drop_collinear <- function(X, C, what = "regressor") {
+# weight on a dropped column cannot be estimated and become NA. Columns in
+# `quiet` have been reported already.
+drop_collinear <- function(X, C, what = "regressor", quiet = NULL) {
   q <- qr(X)
   if (q$rank == ncol(X)) {
     return(list(X = X, C = C, keep = seq_len(ncol(X)),
                 na_targets = rep(FALSE, NCOL(C))))
   }
   keep <- sort(q$pivot[seq_len(q$rank)])
-  warn_collinear(colnames(X)[-keep], what)
+  dropped <- setdiff(colnames(X)[-keep], quiet)
+  if (length(dropped) > 0) warn_collinear(dropped, what)
   na_targets <- if (is.null(C)) logical(0) else
     colSums(abs(C[-keep, , drop = FALSE])) > 0
   list(X = X[, keep, drop = FALSE],
@@ -278,15 +287,19 @@ warn_collinear <- function(vars, what = "regressor", call = NULL) {
 }
 
 # R^2, adjusted R^2 and F statistic for each outcome from the residuals of
-# the fit; m counts all regressors including the constant.
-fit_stats <- function(Y, resid, m) {
+# the fit; m counts the regressors, including the constant if there is one.
+# With fixed effects (k_fe absorbed parameters, no constant), Y is demeaned
+# and these are the within statistics, adjusted as in fixest.
+fit_stats <- function(Y, resid, m, k_fe = 0, constant = TRUE) {
   n   <- nrow(Y)
   ssr <- colSums(resid^2)
   tss <- colSums(sweep(Y, 2, colMeans(Y))^2)
   r2  <- 1 - ssr / tss
-  adj <- 1 - (1 - r2) * (n - 1) / (n - m)
-  f   <- ((tss - ssr) / (m - 1)) / (ssr / (n - m))
-  p   <- stats::pf(f, m - 1, n - m, lower.tail = FALSE)
+  m0  <- if (constant) 1 else 0
+  df  <- n - m - k_fe
+  adj <- 1 - (1 - r2) * (n - k_fe - m0) / df
+  f   <- ((tss - ssr) / (m - m0)) / (ssr / df)
+  p   <- stats::pf(f, m - m0, df, lower.tail = FALSE)
   out <- cbind(r2 = r2, adj_r2 = adj, f = f, p_value = p)
   rownames(out) <- colnames(Y)
   out

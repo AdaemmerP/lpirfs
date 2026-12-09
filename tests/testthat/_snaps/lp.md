@@ -91,10 +91,4 @@
       ! Too few complete observations at horizon 0.
       x The regression for `GDP_gap` has 4 observations for 10 regressors.
       i Reduce `horizons` or `lags`, or check the data for missing values.
-    Code
-      lp(sim_panel, outcome = y, shock = x, lags = 2, panel = panel(id, year))
-    Condition
-      Error in `lp()`:
-      ! Panels are not available in this version of `lp()`.
-      i Estimate a time series.
 

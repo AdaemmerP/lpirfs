@@ -148,9 +148,15 @@ state <- function(x, transition = c("none", "logistic"), gamma = NULL,
 #' @param id <[`tidy-select`][tidyselect::language]> The column that
 #'   identifies the units.
 #' @param time <[`tidy-select`][tidyselect::language]> The column that
-#'   identifies the periods: whole numbers, numbers or dates.
-#' @param fe The fixed effects: `"individual"` (default), `"time"`,
-#'   `"twoways"` or `"none"`.
+#'   identifies the periods: whole numbers (such as years), other numbers in
+#'   regular steps, or dates. Each unit needs a row for every period between
+#'   its first and last.
+#' @param fe The fixed effects: `"individual"` (default, one per unit),
+#'   `"time"` (one per period), `"twoways"` (both) or `"none"`.
+#'
+#' @details The fixed effects are partialled out with [fixest::demean()],
+#'   which uses several threads by default; [fixest::setFixest_nthreads()]
+#'   sets their number.
 #'
 #' @return An object describing the panel, for `lp()`.
 #' @export
@@ -217,7 +223,9 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'   each horizon; `"fixed"` uses the same observations at all horizons, those
 #'   available at the largest horizon.
 #' @param nw_lag The bandwidth of the Newey-West and Driscoll-Kraay
-#'   estimators. `NULL` (default) uses the horizon `h`.
+#'   estimators. `NULL` (default) uses the horizon `h`. Lag `l` pairs
+#'   observations `l` periods apart; in a panel, Newey-West pairs them within
+#'   units.
 #' @param cluster <[`tidy-select`][tidyselect::language]> A column with the
 #'   clusters for `vcov = "cluster"` in a panel. `NULL` (default) clusters by
 #'   unit.

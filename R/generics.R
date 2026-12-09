@@ -16,8 +16,11 @@ lp_variance <- S7::new_generic("lp_variance", "vcov",
   function(vcov, fit, design, h, ...) S7::S7_dispatch()
 )
 
+# In a panel the periods of the rows are design$period and the parameters
+# absorbed by the fixed effects count in the small-sample factors; in a time
+# series the rows are periods themselves.
 S7::method(lp_variance, lp_vcov_hc) <- function(vcov, fit, design, h, ...) {
-  vcov_targets(fit, vcov@type)
+  vcov_targets(fit, vcov@type, k_fe = design$k_fe %||% 0)
 }
 
 S7::method(lp_variance, lp_vcov_iid) <- function(vcov, fit, design, h, ...) {
@@ -25,18 +28,22 @@ S7::method(lp_variance, lp_vcov_iid) <- function(vcov, fit, design, h, ...) {
 }
 
 S7::method(lp_variance, lp_vcov_nw) <- function(vcov, fit, design, h, ...) {
-  vcov_targets(fit, "NW", time = design$time, L = bandwidth(vcov@lag, h))
+  vcov_targets(fit, "NW", time = design$period %||% design$time,
+               L = bandwidth(vcov@lag, h), unit = design$unit)
 }
 
 S7::method(lp_variance, lp_vcov_dk) <- function(vcov, fit, design, h, ...) {
-  vcov_targets(fit, "DK", time = design$time, L = bandwidth(vcov@lag, h))
+  vcov_targets(fit, "DK", time = design$period %||% design$time,
+               L = bandwidth(vcov@lag, h))
 }
 
 S7::method(lp_variance, lp_vcov_cluster) <- function(vcov, fit, design, h, ...) {
+  k_fe <- design$k_fe_cluster %||% 0
   if (vcov@type == "one") {
-    vcov_targets(fit, "cluster", cluster = design$cluster)
+    vcov_targets(fit, "cluster", cluster = design$cluster, k_fe = k_fe)
   } else {
-    vcov_targets(fit, "twoway", cluster = design$cluster, time = design$time)
+    vcov_targets(fit, "twoway", cluster = design$unit, time = design$period,
+                 k_fe = k_fe)
   }
 }
 

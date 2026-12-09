@@ -60,6 +60,7 @@ Suggests:
     ggpubr,
     rmarkdown,
     zoo,
-    vars
+    vars,
+    withr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
