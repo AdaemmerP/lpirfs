@@ -48,3 +48,30 @@ test_that("each statement of an example is one line of the message", {
     }
   }
 })
+
+test_that("attaching the package points to lp() and the migration guide", {
+  expect_snapshot(startup_message())
+  expect_message(startup_message(), class = "packageStartupMessage")
+  expect_silent(suppressPackageStartupMessages(startup_message()))
+})
+
+test_that("the startup message appears once per session", {
+  skip_if_not_installed_current()
+  msgs <- callr::r(function() {
+    out <- character()
+    keep <- function(m) {
+      out <<- c(out, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+    withCallingHandlers(library(lpirfs), packageStartupMessage = keep)
+    withCallingHandlers(library(lpirfs), packageStartupMessage = keep)
+    quiet <- utils::capture.output(type = "message", {
+      detach("package:lpirfs")
+      suppressPackageStartupMessages(library(lpirfs))
+    })
+    list(out = out, quiet = quiet)
+  })
+  expect_length(msgs$out, 1)
+  expect_match(msgs$out, "lp()", fixed = TRUE)
+  expect_length(msgs$quiet, 0)
+})

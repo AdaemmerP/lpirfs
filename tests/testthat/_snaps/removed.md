@@ -86,3 +86,10 @@
       i To reproduce results from earlier versions, install lpirfs 0.2.5:
         pak::pak("lpirfs@0.2.5")
 
+# attaching the package points to lp() and the migration guide
+
+    Code
+      startup_message()
+    Message
+      lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+

@@ -282,15 +282,7 @@ test_that("the examples run without warnings", {
 })
 
 test_that("tidy(), glance() and autoplot() work after library(lpirfs) alone", {
-  skip_on_cran()
-  skip_if_not_installed("callr")
-  # The installed package, as under R CMD check
-  installed <- find.package("lpirfs", lib.loc = .libPaths(), quiet = TRUE)
-  skip_if(length(installed) == 0 ||
-            utils::packageDescription("lpirfs", lib.loc = dirname(installed[1]))$Version !=
-            as.character(utils::packageVersion("lpirfs")) ||
-            !file.exists(file.path(installed[1], "R", "lpirfs.rdb")),
-          "lpirfs is not installed in this version")
+  skip_if_not_installed_current()
   out <- callr::r(function() {
     suppressPackageStartupMessages(library(lpirfs))
     fit <- lp(interest_rules_var_data, outcome = GDP_gap, shock = FF,
