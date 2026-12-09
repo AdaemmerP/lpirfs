@@ -11,3 +11,14 @@
 #' @exportPattern "^[[:alpha:]]+"
 #' @name lpirfs-package
 "_PACKAGE"
+
+# The estimation core builds on these packages. One import from each keeps
+# them registered in the namespace until the core calls them directly.
+#' @importFrom cli cli_abort
+#' @importFrom fixest demean
+#' @importFrom generics tidy
+#' @importFrom lifecycle deprecate_stop
+#' @importFrom rlang caller_env
+#' @importFrom S7 new_class
+#' @importFrom tidyselect eval_select
+NULL

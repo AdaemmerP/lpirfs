@@ -1,7 +1,7 @@
 Package: lpirfs
 Type: Package
 Title: Local Projections Impulse Response Functions
-Version: 0.2.5.9000
+Version: 0.9.0.9000
 Authors@R: c(
             person("Philipp", "Adämmer", 
                     email   = "philipp.adaemmer@uni-greifswald.de", 
@@ -22,21 +22,31 @@ Description: Provides functions to estimate and visualize linear as well as nonl
              responses based on local projections by Jordà (2005) <doi:10.1257/0002828053828518>.
              The methods and the package are explained in detail in Adämmer (2019) <doi:10.32614/RJ-2019-052>.
 License: GPL (>= 2)
-Depends: R (>= 3.1.2)
+Depends: R (>= 4.1.0)
 Encoding: UTF-8
 LazyData: true
 NeedsCompilation: yes
 Imports: 
+    cli (>= 3.6.0),
     doParallel(>= 1.0.15),
     dplyr(>= 1.0.0),
+    fixest (>= 0.12.0),
     foreach(>= 1.5.0),
+    generics (>= 0.1.3),
     ggplot2(>= 3.3.0),
+    graphics,
     gridExtra(>= 2.3),
+    lifecycle (>= 1.0.3),
     lmtest(>= 0.9-36), 
     plm(>= 2.2-3),
+    rlang (>= 1.1.0),
+    S7 (>= 0.2.0),
     sandwich(>= 2.5-1),
+    stats,
+    tidyselect (>= 1.2.0),
+    utils,
     Rcpp(>= 1.0.4.6)
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3
 LinkingTo: Rcpp, RcppArmadillo, RcppEigen
 Suggests: 
     testthat (>= 3.0.0),
