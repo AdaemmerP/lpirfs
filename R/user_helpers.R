@@ -1,0 +1,310 @@
+# Helpers that bundle settings for lp(). Each returns a small object that
+# lp() resolves against the data; column selections are captured unevaluated.
+
+#' Recursive identification
+#'
+#' Identifies shocks through a recursive (Cholesky) ordering of the system
+#' variables. Use it in the `identify` argument of `lp()`.
+#'
+#' @param order <[`tidy-select`][tidyselect::language]> The system variables in
+#'   the order of identification. `NULL` (default) uses the outcomes in the
+#'   order given to `lp()`.
+#' @param method How the shocks are identified.
+#'   * `"controls"` (default): the response to shock `s` is the coefficient on
+#'     the shock variable in `t` in a regression that controls for the
+#'     variables ordered before it in `t` and for the lags of all system
+#'     variables (Plagborg-Møller and Wolf 2021). Outcomes need not be part of
+#'     the ordering.
+#'   * `"jorda"`: the method of Jordà (2005), with the shock matrix from the
+#'     Cholesky decomposition of the residual covariance of a VAR. All
+#'     outcomes must be part of the ordering.
+#'
+#' @return An object describing the identification, for `lp()`.
+#'
+#' @references
+#' Jordà, Ò. (2005). "Estimation and Inference of Impulse Responses by Local
+#' Projections." *American Economic Review*, 95(1), 161-182.
+#'
+#' Plagborg-Møller, M., and Wolf, C. K. (2021). "Local Projections and VARs
+#' Estimate the Same Impulse Responses." *Econometrica*, 89(2), 955-980.
+#' @export
+#' @examples
+#' recursive()
+#' recursive(order = c(GDP_gap, Infl, FF), method = "jorda")
+recursive <- function(order = NULL, method = c("controls", "jorda")) {
+  method <- rlang::arg_match(method)
+  lp_recursive(order = rlang::enquo(order), method = method)
+}
+
+#' Identification with instruments
+#'
+#' Estimates the response to the shock variable by two-stage least squares.
+#' The shock variable given to `lp()` is the endogenous regressor; `iv()`
+#' names its instruments. Use it in the `identify` argument of `lp()`.
+#'
+#' @param instruments <[`tidy-select`][tidyselect::language]> One or more
+#'   instruments for the shock variable.
+#'
+#' @return An object describing the identification, for `lp()`.
+#'
+#' @references
+#' Stock, J. H., and Watson, M. W. (2018). "Identification and Estimation of
+#' Dynamic Causal Effects in Macroeconomics Using External Instruments."
+#' *Economic Journal*, 128(610), 917-948.
+#' @export
+#' @examples
+#' iv(Gov_shock_mean)
+iv <- function(instruments) {
+  quo <- rlang::enquo(instruments)
+  if (rlang::quo_is_missing(quo)) {
+    abort_missing("instruments",
+                  c("i" = "Name the instruments for the shock variable."))
+  }
+  lp_iv(instruments = quo)
+}
+
+#' State-dependent local projections
+#'
+#' Lets the response differ between two regimes. The weight of the regime
+#' with high values of `x` is `F_t`, that of the regime with low values is
+#' `1 - F_t`. Use it in the `state` argument of `lp()`.
+#'
+#' @param x An expression evaluated in the data of `lp()`: a column, a
+#'   transformation such as `GDP_MA - 0.8`, a filter such as
+#'   `hamilton_cycle(GDP, h = 8, p = 4)`, or a vector with one value per row.
+#'   In a panel it is evaluated separately for each unit.
+#' @param transition How `x` becomes the weight `F_t`.
+#'   * `"none"` (default): `F_t = x_t`, which must lie in \[0, 1\], e.g. a
+#'     recession dummy.
+#'   * `"logistic"`: `F_t = 1 / (1 + exp(-gamma * x_t))`, increasing in `x`.
+#'     `x` is not standardised; use `as.numeric(scale(...))` for that.
+#' @param gamma The slope of the logistic function, a positive number.
+#'   Required for `transition = "logistic"`.
+#' @param lag The number of periods by which the weight is lagged, so that the
+#'   state is determined before the shock. Default 1.
+#' @param labels The names of the regimes with low and with high values of
+#'   `x`, in this order.
+#' @param difference If `TRUE`, also estimate the difference between the
+#'   regimes (high minus low) with its standard error.
+#'
+#' @details If the state itself responds to the shock, state-dependent local
+#'   projections identify the response to small shocks only (Gonçalves,
+#'   Herrera, Kilian and Pesavento 2024).
+#'
+#' @return An object describing the state dependence, for `lp()`.
+#'
+#' @references
+#' Auerbach, A. J., and Gorodnichenko, Y. (2012). "Measuring the Output
+#' Responses to Fiscal Policy." *American Economic Journal: Economic Policy*,
+#' 4(2), 1-27.
+#'
+#' Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2024).
+#' "State-Dependent Local Projections." *Journal of Econometrics*, 244(2),
+#' 105702.
+#' @export
+#' @examples
+#' state(GDP_MA - 0.8, transition = "logistic", gamma = 3)
+#' state(recession, labels = c("expansion", "recession"), difference = TRUE)
+state <- function(x, transition = c("none", "logistic"), gamma = NULL,
+                  lag = 1, labels = c("low", "high"), difference = FALSE) {
+  quo <- rlang::enquo(x)
+  if (rlang::quo_is_missing(quo)) {
+    abort_missing("x", c("i" = "Give the state variable or an expression for it."))
+  }
+  transition <- rlang::arg_match(transition)
+
+  if (transition == "logistic") {
+    if (is.null(gamma)) {
+      abort_missing("gamma", c("x" = "The logistic transition needs a slope.",
+                               hint_gamma()))
+    }
+    gamma <- check_positive(gamma)
+  } else if (!is.null(gamma)) {
+    cli_abort(c(
+      "{.arg gamma} is only used with {.code transition = \"logistic\"}.",
+      "i" = "Remove {.arg gamma} or set {.arg transition}."
+    ))
+  }
+
+  lag <- check_whole(lag)
+  if (!is.character(labels) || length(labels) != 2 || anyNA(labels) ||
+      labels[1] == labels[2] || "difference" %in% labels) {
+    cli_abort(c(
+      "{.arg labels} must be two different names, for low and high values.",
+      "i" = "{.val difference} is reserved for the difference of the regimes."
+    ))
+  }
+  difference <- check_flag(difference)
+
+  lp_state(x = quo, transition = transition, gamma = gamma, lag = lag,
+           labels = labels, difference = difference)
+}
+
+#' Panel structure
+#'
+#' Declares the unit and time variables and the fixed effects for panel local
+#' projections. Use it in the `panel` argument of `lp()`.
+#'
+#' @param id <[`tidy-select`][tidyselect::language]> The column that
+#'   identifies the units.
+#' @param time <[`tidy-select`][tidyselect::language]> The column that
+#'   identifies the periods: whole numbers, numbers or dates.
+#' @param fe The fixed effects: `"individual"` (default), `"time"`,
+#'   `"twoways"` or `"none"`.
+#'
+#' @return An object describing the panel, for `lp()`.
+#' @export
+#' @examples
+#' panel(id, year)
+#' panel(id, year, fe = "twoways")
+panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
+  id_quo   <- rlang::enquo(id)
+  time_quo <- rlang::enquo(time)
+  if (rlang::quo_is_missing(id_quo)) {
+    abort_missing("id", c("i" = "Name the column that identifies the units."))
+  }
+  if (rlang::quo_is_missing(time_quo)) {
+    abort_missing("time", c("i" = "Name the column that identifies the periods."))
+  }
+  fe <- rlang::arg_match(fe)
+  lp_panel(id = id_quo, time = time_quo, fe = fe)
+}
+
+#' Choose the number of lags by an information criterion
+#'
+#' Chooses the lag length once, from a VAR of all variables that enter with
+#' lags, and uses it for all horizons. Use it in the `lags` argument of
+#' `lp()`; for time series only.
+#'
+#' @param criterion `"AIC"` (default), `"BIC"` or `"AICc"` (Hurvich and Tsai
+#'   1989).
+#' @param max The largest number of lags to consider. There is no default
+#'   because it depends on the frequency of the data.
+#'
+#' @details Inference after choosing the lag length from the data is not
+#'   robust to that choice (Montiel Olea and Plagborg-Møller 2021). A generous
+#'   fixed number of lags is the safer choice.
+#'
+#' @return An object describing the lag selection, for `lp()`.
+#'
+#' @references
+#' Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and Time Series Model
+#' Selection in Small Samples." *Biometrika*, 76(2), 297-307.
+#'
+#' Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
+#' Inference Is Simpler and More Robust Than You Think." *Econometrica*,
+#' 89(4), 1789-1823.
+#' @export
+#' @examples
+#' select_lags("BIC", max = 8)
+select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
+  criterion <- rlang::arg_match(criterion)
+  if (missing(max)) {
+    abort_missing("max", hint_max_lags())
+  }
+  max <- check_whole(max, min = 1)
+  lp_lag_select(criterion = criterion, max = max)
+}
+
+#' Further options for lp()
+#'
+#' Settings that most estimations leave at their defaults.
+#'
+#' @param deterministic Deterministic terms in every regression:
+#'   `"constant"` (default), `"trend"` (constant and linear trend), `"trend2"`
+#'   (constant, linear and quadratic trend) or `"none"`. Time series only.
+#' @param sample `"varying"` (default) uses all observations available at
+#'   each horizon; `"fixed"` uses the same observations at all horizons, those
+#'   available at the largest horizon.
+#' @param nw_lag The bandwidth of the Newey-West and Driscoll-Kraay
+#'   estimators. `NULL` (default) uses the horizon `h`.
+#' @param cluster <[`tidy-select`][tidyselect::language]> A column with the
+#'   clusters for `vcov = "cluster"` in a panel. `NULL` (default) clusters by
+#'   unit.
+#'
+#' @return An object with the options, for the `options` argument of `lp()`.
+#' @export
+#' @examples
+#' lp_options(deterministic = "trend", sample = "fixed")
+lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
+                       sample = c("varying", "fixed"), nw_lag = NULL,
+                       cluster = NULL) {
+  deterministic <- rlang::arg_match(deterministic)
+  sample <- rlang::arg_match(sample)
+  if (!is.null(nw_lag)) nw_lag <- check_whole(nw_lag)
+  lp_options_class(deterministic = deterministic, sample = sample,
+                   nw_lag = nw_lag, cluster = rlang::enquo(cluster))
+}
+
+
+# Printing ----------------------------------------------------------------------
+
+quo_label <- function(quo) {
+  if (rlang::quo_is_null(quo)) NULL else rlang::as_label(quo)
+}
+
+print_fields <- function(title, fields) {
+  fields <- fields[!vapply(fields, is.null, logical(1))]
+  cat("<", title, ">\n", sep = "")
+  width <- max(nchar(names(fields)))
+  for (nm in names(fields)) {
+    cat("  ", formatC(paste0(nm, ":"), width = -(width + 1)), " ",
+        fields[[nm]], "\n", sep = "")
+  }
+}
+
+S7::method(print, lp_recursive) <- function(x, ...) {
+  print_fields("recursive identification", list(
+    order  = quo_label(x@order) %||% "the outcomes, in the order given",
+    method = x@method
+  ))
+  invisible(x)
+}
+
+S7::method(print, lp_iv) <- function(x, ...) {
+  print_fields("identification with instruments",
+               list(instruments = quo_label(x@instruments)))
+  invisible(x)
+}
+
+S7::method(print, lp_state) <- function(x, ...) {
+  print_fields("state dependence", list(
+    x          = quo_label(x@x),
+    transition = if (x@transition == "logistic") {
+      paste0("logistic, gamma = ", format(x@gamma))
+    } else {
+      "none (x is the weight of the high regime)"
+    },
+    lag        = as.character(x@lag),
+    labels     = paste0(x@labels[1], " (low x), ", x@labels[2], " (high x)"),
+    difference = if (x@difference) "estimated" else NULL
+  ))
+  invisible(x)
+}
+
+S7::method(print, lp_panel) <- function(x, ...) {
+  print_fields("panel", list(
+    id   = quo_label(x@id),
+    time = quo_label(x@time),
+    fixed_effects = x@fe
+  ))
+  invisible(x)
+}
+
+S7::method(print, lp_lag_select) <- function(x, ...) {
+  print_fields("lag selection", list(
+    criterion = x@criterion,
+    max       = as.character(x@max)
+  ))
+  invisible(x)
+}
+
+S7::method(print, lp_options_class) <- function(x, ...) {
+  print_fields("lp options", list(
+    deterministic = x@deterministic,
+    sample        = x@sample,
+    nw_lag        = if (is.null(x@nw_lag)) "horizon h" else as.character(x@nw_lag),
+    cluster       = quo_label(x@cluster) %||% "unit"
+  ))
+  invisible(x)
+}

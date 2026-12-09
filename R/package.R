@@ -26,7 +26,7 @@ NULL
 #' @importFrom fixest demean
 #' @importFrom generics tidy
 #' @importFrom lifecycle deprecate_stop
-#' @importFrom rlang caller_env
+#' @importFrom rlang caller_env %||%
 #' @importFrom S7 new_class
 #' @importFrom tidyselect eval_select
 NULL
