@@ -170,8 +170,9 @@ lp_spec <- S7::new_class("lp_spec",
   )
 )
 
-identification_type <- function(spec) {
-  id <- spec@identify
+# "observed", "iv", "recursive_controls" or "recursive_jorda"
+identification_type <- function(identify) {
+  id <- identify
   if (is.null(id)) return("observed")
   if (S7::S7_inherits(id, lp_iv)) return("iv")
   paste0("recursive_", id@method)
