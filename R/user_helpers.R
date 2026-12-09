@@ -239,6 +239,8 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
 
 # Printing ----------------------------------------------------------------------
 
+# Methods for generics of other packages: see the note in methods.R.
+
 quo_label <- function(quo) {
   if (rlang::quo_is_null(quo)) NULL else rlang::as_label(quo)
 }
@@ -253,21 +255,21 @@ print_fields <- function(title, fields) {
   }
 }
 
-S7::method(print, lp_recursive) <- function(x, ...) {
+S7::`method<-`(print, lp_recursive, value = function(x, ...) {
   print_fields("recursive identification", list(
     order  = quo_label(x@order) %||% "the outcomes, in the order given",
     method = x@method
   ))
   invisible(x)
-}
+})
 
-S7::method(print, lp_iv) <- function(x, ...) {
+S7::`method<-`(print, lp_iv, value = function(x, ...) {
   print_fields("identification with instruments",
                list(instruments = quo_label(x@instruments)))
   invisible(x)
-}
+})
 
-S7::method(print, lp_state) <- function(x, ...) {
+S7::`method<-`(print, lp_state, value = function(x, ...) {
   print_fields("state dependence", list(
     x          = quo_label(x@x),
     transition = if (x@transition == "logistic") {
@@ -280,26 +282,26 @@ S7::method(print, lp_state) <- function(x, ...) {
     difference = if (x@difference) "estimated" else NULL
   ))
   invisible(x)
-}
+})
 
-S7::method(print, lp_panel) <- function(x, ...) {
+S7::`method<-`(print, lp_panel, value = function(x, ...) {
   print_fields("panel", list(
     id   = quo_label(x@id),
     time = quo_label(x@time),
     fixed_effects = x@fe
   ))
   invisible(x)
-}
+})
 
-S7::method(print, lp_lag_select) <- function(x, ...) {
+S7::`method<-`(print, lp_lag_select, value = function(x, ...) {
   print_fields("lag selection", list(
     criterion = x@criterion,
     max       = as.character(x@max)
   ))
   invisible(x)
-}
+})
 
-S7::method(print, lp_options_class) <- function(x, ...) {
+S7::`method<-`(print, lp_options_class, value = function(x, ...) {
   print_fields("lp options", list(
     deterministic = x@deterministic,
     sample        = x@sample,
@@ -307,4 +309,4 @@ S7::method(print, lp_options_class) <- function(x, ...) {
     cluster       = quo_label(x@cluster) %||% "unit"
   ))
   invisible(x)
-}
+})

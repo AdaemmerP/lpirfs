@@ -177,3 +177,31 @@ identification_type <- function(identify) {
   if (S7::S7_inherits(id, lp_iv)) return("iv")
   paste0("recursive_", id@method)
 }
+
+
+# Result ------------------------------------------------------------------------
+
+# Bands are not stored: they follow from estimate and std.error for any
+# level. The influence functions are kept per horizon and design, at the
+# level at which the variance estimator sums them, for inference across
+# horizons.
+lp_result <- S7::new_class("lp_result",
+  package    = "lpirfs",
+  properties = list(
+    irf          = S7::class_data.frame, # outcome, shock, state, h, estimate,
+                                         # std.error, nobs
+    influence    = S7::class_list,
+    diagnostics  = S7::class_data.frame, # outcome, shock, state, h, r.squared,
+                                         # adj.r.squared, first_stage_F, nobs
+    shock_matrix = NULL | S7::class_double,
+    lags         = S7::class_integer,    # lags used, after select_lags()
+    spec         = lp_spec,
+    call         = S7::class_call
+  ),
+  validator = function(self) {
+    needed <- c("outcome", "shock", "state", "h", "estimate", "std.error",
+                "nobs")
+    miss <- setdiff(needed, names(self@irf))
+    if (length(miss) > 0) paste0("@irf is missing: ", paste(miss, collapse = ", "))
+  }
+)
