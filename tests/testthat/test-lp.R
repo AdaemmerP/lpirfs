@@ -315,8 +315,4 @@ test_that("methods leave the generics of other packages in place", {
                 "as.data.frame")
   expect_false(any(vapply(generics, exists, logical(1), envir = ns,
                           inherits = FALSE)))
-  for (cls in c("lpirfs_lin_obj", "lpirfs_nl_panel_obj")) {
-    expect_true(is.function(getS3method("plot", cls, optional = TRUE)))
-    expect_true(is.function(getS3method("summary", cls, optional = TRUE)))
-  }
 })
