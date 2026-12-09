@@ -81,10 +81,22 @@ design_groups <- function(spec, p) {
   })
 }
 
+# Regressors on the full time grid for each group of outcomes that share a
+# lag specification. They do not depend on the horizon, so lp() builds them
+# once.
+design_frames <- function(spec, p) {
+  lapply(design_groups(spec, p), function(g) {
+    g$X <- regressor_matrix(spec@data, g$ls, spec@options@deterministic)
+    g
+  })
+}
+
 # Designs for horizon h on rows `rows` (NULL: all complete rows).
 #   p      number of lags (after lag selection)
 #   d      shock matrix for the method of Jorda (2005), one column per shock
-build_designs <- function(spec, h, p, d = NULL, rows = NULL) {
+#   frames regressors from design_frames()
+build_designs <- function(spec, h, p, d = NULL, rows = NULL,
+                          frames = design_frames(spec, p)) {
   type <- identification_type(spec@identify)
   if (type == "iv" || !is.null(spec@state) || !is.null(spec@panel)) {
     cli_abort("Designs for instruments, states and panels are not built here.",
@@ -97,8 +109,8 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL) {
 
   offset <- if (type == "recursive_jorda") -1 else 0
   data <- spec@data
-  lapply(design_groups(spec, p), function(g) {
-    X <- regressor_matrix(data, g$ls, spec@options@deterministic)
+  lapply(frames, function(g) {
+    X <- g$X
     Y <- vapply(g$outcomes, function(k) {
       transform_outcome(data[[k]], h, spec@transform, offset)
     }, numeric(nrow(data)))
@@ -137,12 +149,50 @@ target_matrix <- function(cols, targets) {
 }
 
 # Rows usable at every horizon 0..H, for lp_options(sample = "fixed").
-fixed_rows <- function(spec, p, d = NULL) {
+fixed_rows <- function(spec, p, d = NULL, frames = design_frames(spec, p)) {
   rows <- seq_len(nrow(spec@data))
   for (h in 0:spec@horizons) {
-    for (des in build_designs(spec, h, p, d)) {
+    for (des in build_designs(spec, h, p, d, frames = frames)) {
       rows <- intersect(rows, des$time)
     }
   }
   rows
+}
+
+# Lag length for select_lags(): the information criterion of the VAR in all
+# variables that enter with lags, with the deterministic terms, on the
+# sample that all candidate lengths share. The log-likelihood uses the
+# maximum-likelihood residual covariance; AICc adds the small-sample term
+# 2k(k + 1) / (n - k - 1) for the k parameters of the whole system.
+choose_lags <- function(spec) {
+  sel  <- spec@lags
+  vars <- unique(unlist(lapply(spec@outcome, function(k) {
+    ls <- lag_spec(spec, k, 1)
+    ls$var[ls$role == "lag"]
+  })))
+  Y   <- as.matrix(spec@data[vars])
+  det <- deterministic_terms(spec@options@deterministic, nrow(Y))
+  lagged <- lapply(seq_len(sel@max), function(l) {
+    apply(Y, 2, shift, k = l)
+  })
+  keep <- stats::complete.cases(Y, do.call(cbind, lagged))
+  n <- sum(keep)
+  K <- length(vars)
+
+  crit <- vapply(seq_len(sel@max), function(p) {
+    X  <- cbind(det, do.call(cbind, lagged[seq_len(p)]))[keep, , drop = FALSE]
+    tp <- K * ncol(X)
+    if (n <= ncol(X) || (sel@criterion == "AICc" && n - tp - 1 <= 0)) {
+      return(Inf)
+    }
+    U  <- qr.resid(qr(X), Y[keep, , drop = FALSE])
+    logdet <- as.numeric(determinant(crossprod(U) / n)$modulus)
+    ll <- -n / 2 * (K * log(2 * pi) + logdet + K)
+    switch(sel@criterion,
+      AIC  = -2 * ll + 2 * tp,
+      AICc = -2 * ll + 2 * tp + 2 * tp * (tp + 1) / (n - tp - 1),
+      BIC  = -2 * ll + log(n) * tp
+    )
+  }, numeric(1))
+  as.integer(which.min(crit))
 }

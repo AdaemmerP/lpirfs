@@ -52,6 +52,9 @@ LinkingTo: Rcpp, RcppArmadillo, RcppEigen
 Suggests: 
     testthat (>= 3.0.0),
     AER(>= 1.2-12),
+    callr,
+    data.table,
+    tibble,
     readxl,
     knitr,
     ggpubr,

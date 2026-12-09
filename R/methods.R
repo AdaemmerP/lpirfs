@@ -1,0 +1,287 @@
+# Methods for the result of lp(). Bands are computed from the estimates and
+# standard errors on request, pointwise as estimate +- z * std.error.
+#
+# Methods for generics of other packages call `method<-` directly. The
+# replacement form S7::method(plot, cls) <- f also assigns a copy of the
+# generic in the namespace: R then registers the S3 methods that NAMESPACE
+# declares for that generic in the package instead of with the generic, and
+# a copy of `$` makes R CMD check read x$name as a variable.
+
+#' Tidy, glance and inspect the result of lp()
+#'
+#' Methods for the result of [lp()].
+#'
+#' * `tidy()` returns one row per outcome, shock, state and horizon with the
+#'   estimate, its standard error and the band for each confidence level.
+#' * `glance()` returns one row per regression with its diagnostics.
+#' * `coef()` returns the estimated responses as a named vector, `confint()`
+#'   their bands for any level and `nobs()` the number of observations per
+#'   horizon.
+#' * `summary()` prints the responses to each shock with standard errors.
+#' * `x$irf`, `x$diagnostics`, `x$coefficients`, `x$nobs` and
+#'   `x$shock_matrix` give the same results as `tidy(x)`, `glance(x)`,
+#'   `coef(x)` and `nobs(x)`, and the shock matrix of
+#'   `recursive(method = "jorda")`.
+#'
+#' The responses are estimated separately at each horizon. Their estimates
+#' are correlated across horizons, so a band for the whole response needs
+#' more than the pointwise bands shown here.
+#'
+#' @param x,object The result of [lp()].
+#' @param conf.level Confidence levels of the bands. `NULL` uses the largest
+#'   level of `lp()`'s `level` in `tidy()` and `confint()`.
+#' @param parm Names or positions of the responses, as in `coef()`; all if
+#'   missing.
+#' @param level Confidence level for `confint()`; `NULL` uses the largest
+#'   level of `lp()`'s `level`.
+#' @param row.names,optional Not used.
+#' @param ... Not used.
+#'
+#' @return `tidy()`, `glance()` and `as.data.frame()` return data frames,
+#'   `coef()` a named vector, `confint()` a matrix with the lower and upper
+#'   bounds and `nobs()` an integer vector named by horizon.
+#' @name lp_methods
+#' @examples
+#' fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+#'           shock = FF, lags = 4, horizons = 8, identify = recursive())
+#' tidy(fit)
+#' tidy(fit, conf.level = c(0.68, 0.90))
+#' glance(fit)
+#' head(coef(fit))
+#' head(confint(fit, level = 0.95))
+#' nobs(fit)
+#' summary(fit)
+NULL
+
+S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
+                                                 ...) {
+  levels <- conf_levels(x, conf.level)
+  irf <- x@irf
+  out <- lapply(levels, function(l) {
+    z <- z_value(l)
+    data.frame(
+      irf[c("outcome", "shock", "state", "h", "estimate", "std.error")],
+      conf.low   = irf$estimate - z * irf$std.error,
+      conf.high  = irf$estimate + z * irf$std.error,
+      conf.level = l
+    )
+  })
+  out <- do.call(rbind, out)
+  rownames(out) <- NULL
+  out
+})
+
+S7::`method<-`(glance, lp_result, value = function(x, ...) {
+  x@diagnostics
+})
+
+S7::`method<-`(as.data.frame, lp_result, value = function(x,
+                                                          row.names = NULL,
+                                                          optional = FALSE,
+                                                          ...) {
+  tidy(x, ...)
+})
+
+S7::`method<-`(coef, lp_result, value = function(object, ...) {
+  stats::setNames(object@irf$estimate, irf_names(object@irf))
+})
+
+S7::`method<-`(confint, lp_result, value = function(object, parm,
+                                                    level = NULL, ...) {
+  level <- conf_levels(object, level)
+  if (length(level) != 1) {
+    cli_abort("{.arg level} must be a single confidence level.")
+  }
+  irf <- object@irf
+  z <- z_value(level)
+  out <- cbind(irf$estimate - z * irf$std.error,
+               irf$estimate + z * irf$std.error)
+  a <- (1 - level) / 2
+  dimnames(out) <- list(irf_names(irf),
+                        paste(format(100 * c(a, 1 - a), trim = TRUE,
+                                     scientific = FALSE, digits = 3), "%"))
+  if (!missing(parm)) out <- out[parm, , drop = FALSE]
+  out
+})
+
+S7::`method<-`(nobs, lp_result, value = function(object, ...) {
+  irf <- object@irf
+  n <- tapply(irf$nobs, irf$h, max, na.rm = TRUE)
+  stats::setNames(as.integer(n), paste0("h", names(n)))
+})
+
+S7::`method<-`(`$`, lp_result, value = function(x, name) {
+  switch(name,
+    irf          = tidy(x),
+    diagnostics  = glance(x),
+    coefficients = coef(x),
+    nobs         = nobs(x),
+    shock_matrix = x@shock_matrix,
+    cli_abort(c(
+      "The result of {.fn lp} has no element {.val {name}}.",
+      "i" = "Available: {.val {dollar_names}}.",
+      "i" = "Use {.fn tidy} for the responses as a data frame."
+    ), call = NULL)
+  )
+})
+
+S7::`method<-`(.DollarNames, lp_result, value = function(x,
+                                                        pattern = "") {
+  grep(pattern, dollar_names, value = TRUE)
+})
+
+dollar_names <- c("irf", "diagnostics", "coefficients", "nobs", "shock_matrix")
+
+conf_levels <- function(x, conf.level, call = rlang::caller_env()) {
+  if (is.null(conf.level)) return(max(x@spec@level))
+  check_level(conf.level, call)
+}
+
+z_value <- function(level) stats::qnorm((1 + level) / 2)
+
+irf_names <- function(irf) {
+  state <- ifelse(is.na(irf$state), "", paste0(":", irf$state))
+  paste0(irf$outcome, ":", irf$shock, state, ":h", irf$h)
+}
+
+
+# Printing ----------------------------------------------------------------------
+
+S7::`method<-`(print, lp_result, value = function(x, ...) {
+  cat(header_lines(x), sep = "\n")
+  cat("Use summary(), tidy() or autoplot() to inspect the results.\n")
+  invisible(x)
+})
+
+header_lines <- function(x) {
+  sp  <- x@spec
+  irf <- x@irf
+  n_out <- length(sp@outcome)
+  n_shk <- length(sp@shock)
+  H <- sp@horizons
+
+  lines <- sprintf("Local projections: %d outcome%s x %d shock%s, %s",
+                   n_out, if (n_out == 1) "" else "s",
+                   n_shk, if (n_shk == 1) "" else "s",
+                   if (H == 0) "horizon 0" else paste0("horizons 0-", H))
+  lines <- c(lines, paste("Identification:", identification_label(sp)))
+
+  lags <- as.character(x@lags)
+  if (S7::S7_inherits(sp@lags, lp_lag_select)) {
+    lags <- sprintf("%s (%s, max %d)", lags, sp@lags@criterion, sp@lags@max)
+  }
+  bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
+  lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
+                            lags, vcov_label(sp@vcov), bands))
+
+  extra <- c(
+    if (sp@transform == "long_diff") "Outcome: y(t+h) - y(t-1)",
+    if (sp@transform == "cumulative") "Outcome: y(t) + ... + y(t+h)",
+    if (sp@shock_size == "sd") "Shock size: one standard deviation",
+    if (sp@options@sample == "fixed") "Sample: fixed across horizons",
+    if (sp@options@deterministic != "constant")
+      paste("Deterministic terms:", sp@options@deterministic)
+  )
+  if (length(extra) > 0) lines <- c(lines, paste(extra, collapse = " | "))
+
+  n <- nobs(x)
+  obs <- if (length(n) == 1 || n[1] == n[length(n)]) {
+    format(n[1])
+  } else {
+    sprintf("%d (h = 0) to %d (h = %d)", n[1], n[length(n)], H)
+  }
+  c(lines, paste("Observations:", obs))
+}
+
+identification_label <- function(sp) {
+  type <- identification_type(sp@identify)
+  if (type == "observed") return(paste("observed shock", sp@shock))
+  method <- if (type == "recursive_jorda") "Jorda 2005" else
+    "contemporaneous controls"
+  out <- sprintf("recursive (%s), %s", method,
+                 paste(sp@order, collapse = " -> "))
+  if (!setequal(sp@shock, sp@order)) {
+    out <- paste0(out, "; shock", if (length(sp@shock) > 1) "s", ": ",
+                  paste(sp@shock, collapse = ", "))
+  }
+  out
+}
+
+vcov_label <- function(vcov) {
+  if (S7::S7_inherits(vcov, lp_vcov_hc)) return(vcov@type)
+  if (S7::S7_inherits(vcov, lp_vcov_iid)) return("iid")
+  if (S7::S7_inherits(vcov, lp_vcov_cluster)) {
+    return(if (vcov@type == "one") paste0("cluster (", vcov@cluster, ")") else
+      "two-way cluster")
+  }
+  name <- if (S7::S7_inherits(vcov, lp_vcov_nw)) "Newey-West" else
+    "Driscoll-Kraay"
+  bw <- if (is.null(vcov@lag)) "h" else vcov@lag
+  sprintf("%s (bandwidth %s)", name, bw)
+}
+
+
+# Summary -----------------------------------------------------------------------
+
+lp_summary <- S7::new_class("lp_summary",
+  package    = "lpirfs",
+  properties = list(
+    header      = S7::class_character,
+    responses   = S7::class_list,        # one table per shock (and state)
+    diagnostics = S7::class_data.frame
+  )
+)
+
+S7::`method<-`(summary, lp_result, value = function(object, ...) {
+  irf <- object@irf
+  key <- if (all(is.na(irf$state))) irf$shock else
+    paste0(irf$shock, " (", irf$state, ")")
+  responses <- lapply(split(irf, factor(key, levels = unique(key))),
+                      response_table)
+
+  dg <- object@diagnostics
+  groups <- paste(dg$outcome, dg$shock, dg$state, sep = "\r")
+  groups <- factor(groups, levels = unique(groups))
+  diag <- do.call(rbind, lapply(split(dg, groups), function(g) {
+    data.frame(outcome = g$outcome[1], shock = g$shock[1],
+               nobs = range_label(g$nobs, 0),
+               r.squared = range_label(g$r.squared, 2))
+  }))
+  diag <- diag[base::order(match(diag$outcome, object@spec@outcome)), ]
+  rownames(diag) <- NULL
+  if (all(is.na(diag$shock))) diag$shock <- NULL
+
+  lp_summary(header = header_lines(object), responses = responses,
+             diagnostics = diag)
+})
+
+# Responses to one shock: horizons in rows, outcomes in columns, each entry
+# the estimate with its standard error in parentheses.
+response_table <- function(irf) {
+  cell <- sprintf("%s (%s)", formatC(irf$estimate, digits = 3, format = "f"),
+                  formatC(irf$std.error, digits = 3, format = "f"))
+  outs <- unique(irf$outcome)
+  hs   <- sort(unique(irf$h))
+  tab  <- matrix("", length(hs), length(outs),
+                 dimnames = list(paste0("h = ", hs), outs))
+  tab[cbind(match(irf$h, hs), match(irf$outcome, outs))] <- cell
+  tab
+}
+
+range_label <- function(x, digits) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return(NA_character_)
+  r <- formatC(range(x), digits = digits, format = "f")
+  if (r[1] == r[2]) r[1] else paste(r, collapse = " - ")
+}
+
+S7::`method<-`(print, lp_summary, value = function(x, ...) {
+  cat(x@header, sep = "\n")
+  for (nm in names(x@responses)) {
+    cat("\nResponses to a shock in ", nm, " (standard errors):\n", sep = "")
+    print(noquote(x@responses[[nm]]), right = TRUE)
+  }
+  cat("\nDiagnostics across horizons:\n")
+  print(x@diagnostics, row.names = FALSE, right = TRUE)
+  invisible(x)
+})
