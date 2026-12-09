@@ -158,6 +158,35 @@ test_that("print() describes instruments and states", {
   })
 })
 
+test_that("autoplot() draws each regime in its own colour", {
+  fit <- lp(ag[-(1:6), ], outcome = c(Gov, GDP), shock = Gov_shock_mean,
+            lags = 4, controls = GDP_MA, horizons = 8,
+            state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
+                          labels = c("recession", "expansion"),
+                          difference = TRUE))
+  p <- autoplot(fit)
+  expect_equal(levels(p$data$state), c("recession", "expansion", "difference"))
+  # One line per outcome, regime and horizon
+  expect_equal(nrow(p$data), 2 * 3 * 9)
+  b <- ggplot2::ggplot_build(p)
+  line <- b$data[[length(b$data)]]
+  expect_equal(length(unique(line$colour)), 3)
+  expect_equal(length(unique(line$group)), 3)
+
+  # A regime keeps its colour when it is shown alone
+  p2 <- autoplot(fit, outcome = GDP, state = expansion)
+  expect_equal(unique(as.character(p2$data$state)), "expansion")
+  line2 <- ggplot2::ggplot_build(p2)$data[[length(b$data)]]
+  expansion <- unique(line$colour[line$group == 2])
+  expect_equal(unique(line2$colour), expansion)
+
+  lin <- lp(ag, outcome = GDP, shock = Gov_shock_mean, lags = 4, horizons = 4)
+  expect_snapshot(error = TRUE, {
+    autoplot(fit, state = boom)
+    autoplot(lin, state = high)
+  })
+})
+
 test_that("the examples with instruments and states run without warnings", {
   expect_no_warning({
     rz <- ag_data[-(1:6), ]

@@ -9,6 +9,10 @@
 \item{outcome, shock}{<[`tidy-select`][tidyselect::language]> The outcomes
 and shocks to show; all if `NULL`. Useful for large systems.}
 
+\item{state}{<[`tidy-select`][tidyselect::language]> For a model with
+[state()], the regimes to show, by their `labels`, and `difference` if
+it was estimated; all if `NULL`.}
+
 \item{...}{Not used.}
 }
 \value{
@@ -18,11 +22,21 @@ A ggplot object, which can be changed further with ggplot2.
 \description{
 `autoplot()` draws the responses with one panel per outcome (rows) and
 shock (columns) and a band for each confidence level, the narrower bands
-darker. `plot()` draws the same figure.
+darker. With [state()], each regime has its own colour, named by the
+`labels` of [state()]. `plot()` draws the same figure.
 }
 \examples{
 fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
           lags = 4, horizons = 12, identify = recursive())
 autoplot(fit)
 autoplot(fit, outcome = c(GDP_gap, FF), shock = FF)
+
+# Two regimes, after Ramey and Zubairy (2018)
+fit <- lp(ag_data[-(1:6), ], outcome = c(Gov, GDP),
+          shock = Gov_shock_mean, lags = 4, controls = GDP_MA,
+          horizons = 20,
+          state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
+                        labels = c("recession", "expansion")))
+autoplot(fit)
+autoplot(fit, outcome = GDP, state = recession)
 }
