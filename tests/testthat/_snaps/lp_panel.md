@@ -37,6 +37,16 @@
       x The regression for `y` has 20 observations for 5 regressors and 20 fixed effects.
       i Reduce `horizons` or `lags`, or check the data for missing values.
 
+# lp() names the package whose panel() masks lpirfs::panel()
+
+    Code
+      lp(sim_panel, outcome = y, shock = x, lags = 1, panel = panel(id, year))
+    Condition
+      Error in `lp()`:
+      ! `panel()` in `panel` is not `lpirfs::panel()`.
+      i `fixest::panel()` masks it.
+      i Write `panel = lpirfs::panel(id, time)`.
+
 # regressors absorbed by the fixed effects are dropped
 
     Code

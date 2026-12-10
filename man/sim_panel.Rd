@@ -36,4 +36,17 @@ in \eqn{x_{it}} is \eqn{0.5^h}; the response to \eqn{a_t} is
 by \code{data-raw/make_sim_panel.R} in the package sources with a fixed
 seed.
 }
+\examples{
+head(sim_panel)
+
+# The true response is 0.5^h
+lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  horizons = 5,
+  panel = panel(id, year, fe = "twoways")
+)
+}
 \keyword{datasets}

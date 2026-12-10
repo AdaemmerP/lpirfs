@@ -32,7 +32,19 @@ variables. Use it in the \code{identify} argument of \code{lp()}.
 }
 \examples{
 recursive()
-recursive(order = c(GDP_gap, Infl, FF), method = "jorda")
+recursive(
+  order = c(GDP_gap, Infl, FF),
+  method = "jorda"
+)
+
+# The responses of the output gap to all shocks of the ordering
+lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(order = c(GDP_gap, Infl, FF))
+)
 }
 \references{
 Jordà, Ò. (2005). "Estimation and Inference of Impulse Responses by Local

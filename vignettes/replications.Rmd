@@ -37,9 +37,14 @@ of coefficients, with Newey-West standard errors. The figure corresponds to
 Figure 5 of Jordà (2005).
 
 ```{r}
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive(method = "jorda"),
-          level = 0.95)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda"),
+  level = 0.95
+)
 fit
 autoplot(fit)
 ```
@@ -51,8 +56,15 @@ standard errors are heteroskedasticity-robust (Montiel Olea and
 Plagborg-Møller 2021).
 
 ```{r}
-lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), shock = FF,
-   lags = 4, horizons = 12, identify = recursive(), level = 0.95)
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  level = 0.95
+)
 ```
 
 ### Responses that depend on the state
@@ -64,12 +76,19 @@ and lags it by three quarters; all lagged variables and the shock are
 interacted with the two regimes.
 
 ```{r}
-fit_state <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-                lags = 4, horizons = 12,
-                identify = recursive(method = "jorda"),
-                state = state(Infl > 4.75, lag = 3,
-                              labels = c("low inflation", "high inflation")),
-                level = 0.95)
+fit_state <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda"),
+  state = state(
+    Infl > 4.75,
+    lag = 3,
+    labels = c("low inflation", "high inflation")
+  ),
+  level = 0.95
+)
 autoplot(fit_state, shock = FF)
 ```
 
@@ -92,8 +111,15 @@ not respond to the other variables within the quarter. Ordered first, the
 innovation of `Gov` is the shock:
 
 ```{r, fig.height = 5}
-fit_bp <- lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov, lags = 4,
-             horizons = 20, identify = recursive(), level = 0.95)
+fit_bp <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(),
+  level = 0.95
+)
 autoplot(fit_bp)
 ```
 
@@ -105,11 +131,21 @@ length. Each equation contains the lags of all three variables and of the
 moving average.
 
 ```{r, fig.height = 5}
-fit_rz <- lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
-             lags = 4, controls = c(Gov, Tax, GDP, GDP_MA), horizons = 20,
-             state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
-                           labels = c("recession", "expansion")),
-             level = 0.95)
+fit_rz <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = c(Gov, Tax, GDP, GDP_MA),
+  horizons = 20,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    labels = c("recession", "expansion")
+  ),
+  level = 0.95
+)
 autoplot(fit_rz)
 ```
 

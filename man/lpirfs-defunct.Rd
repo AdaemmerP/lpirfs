@@ -43,48 +43,106 @@ that shows an \code{lp()} call for the same kind of model; the examples below
 are these calls.
 
 \code{vignette("migration", package = "lpirfs")} maps the arguments of each
-function to those of \code{\link[=lp]{lp()}} and explains where the results differ. To
-reproduce results from earlier versions, install lpirfs 0.2.5 with
-\code{pak::pak("lpirfs@0.2.5")}.
+function to those of \code{\link[=lp]{lp()}} and explains where the results differ. The
+functions remain available in lpirfs 0.2.6, the last version of the 0.2
+series: \code{pak::pak("lpirfs@0.2.6")}.
 }
 \examples{
 # Instead of lp_lin()
-lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), lags = 4,
-   horizons = 12, identify = recursive(method = "jorda"))
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda")
+)
 
 # Instead of lp_lin_iv()
-lp(ag_data, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
-   lags = 4, horizons = 20)
+lp(
+  ag_data,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  horizons = 20
+)
 
 # Instead of lp_nl()
-lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), lags = 4,
-   horizons = 12, identify = recursive(method = "jorda"),
-   state = state(as.numeric(scale(hp_cycle(Infl, lambda = 1600))),
-                 transition = "logistic", gamma = 3))
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda"),
+  state = state(
+    as.numeric(scale(hp_cycle(Infl, lambda = 1600))),
+    transition = "logistic",
+    gamma = 3
+  )
+)
 
 # Instead of lp_nl_iv()
-lp(ag_data[-(1:6), ], outcome = c(Gov, Tax, GDP),
-   shock = Gov_shock_mean, lags = 4, controls = GDP_MA, horizons = 20,
-   state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3))
+lp(
+  ag_data[-(1:6), ],
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = GDP_MA,
+  horizons = 20,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3
+  )
+)
 
 # Instead of lp_lin_panel()
-lp(sim_panel, outcome = y, shock = x, lags = 2,
-   panel = panel(id, year), transform = "long_diff", vcov = "DK")
+lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  panel = panel(id, year),
+  vcov = "DK"
+)
 
 # Instead of lp_nl_panel()
-lp(sim_panel, outcome = y, shock = x, lags = 2,
-   panel = panel(id, year),
-   state = state(w, transition = "logistic", gamma = 3),
-   transform = "long_diff", vcov = "DK")
+lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  panel = panel(id, year),
+  state = state(
+    w,
+    transition = "logistic",
+    gamma = 3
+  ),
+  vcov = "DK"
+)
 
 # Instead of plot_lin()
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive(method = "jorda"))
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda")
+)
 autoplot(fit, outcome = GDP_gap, shock = FF)
 
 # Instead of plot_nl()
-fit <- lp(ag_data[-(1:6), ], outcome = c(Gov, Tax, GDP),
-          shock = Gov_shock_mean, lags = 4, controls = GDP_MA, horizons = 20,
-          state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3))
+fit <- lp(
+  ag_data[-(1:6), ],
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = GDP_MA,
+  horizons = 20,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3
+  )
+)
 autoplot(fit, outcome = GDP)
 }

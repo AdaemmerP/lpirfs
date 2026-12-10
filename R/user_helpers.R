@@ -30,7 +30,19 @@
 #' @export
 #' @examples
 #' recursive()
-#' recursive(order = c(GDP_gap, Infl, FF), method = "jorda")
+#' recursive(
+#'   order = c(GDP_gap, Infl, FF),
+#'   method = "jorda"
+#' )
+#'
+#' # The responses of the output gap to all shocks of the ordering
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = GDP_gap,
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive(order = c(GDP_gap, Infl, FF))
+#' )
 recursive <- function(order = NULL, method = c("controls", "jorda")) {
   method <- rlang::arg_match(method)
   lp_recursive(order = rlang::enquo(order), method = method)
@@ -54,6 +66,14 @@ recursive <- function(order = NULL, method = c("controls", "jorda")) {
 #' @export
 #' @examples
 #' iv(Gov_shock_mean)
+#'
+#' lp(
+#'   ag_data,
+#'   outcome = GDP,
+#'   shock = Gov,
+#'   lags = 4,
+#'   identify = iv(Gov_shock_mean)
+#' )
 iv <- function(instruments) {
   quo <- rlang::enquo(instruments)
   if (rlang::quo_is_missing(quo)) {
@@ -103,8 +123,33 @@ iv <- function(instruments) {
 #' 105702.
 #' @export
 #' @examples
-#' state(GDP_MA - 0.8, transition = "logistic", gamma = 3)
-#' state(recession, labels = c("expansion", "recession"), difference = TRUE)
+#' state(
+#'   GDP_MA - 0.8,
+#'   transition = "logistic",
+#'   gamma = 3
+#' )
+#'
+#' # A dummy, with the difference between the regimes
+#' state(
+#'   recession,
+#'   labels = c("expansion", "recession"),
+#'   difference = TRUE
+#' )
+#'
+#' lp(
+#'   ag_data[-(1:6), ],
+#'   outcome = GDP,
+#'   shock = Gov_shock_mean,
+#'   lags = 4,
+#'   controls = GDP_MA,
+#'   horizons = 12,
+#'   state = state(
+#'     GDP_MA - 0.8,
+#'     transition = "logistic",
+#'     gamma = 3,
+#'     difference = TRUE
+#'   )
+#' )
 state <- function(x, transition = c("none", "logistic"), gamma = NULL,
                   lag = 1, labels = c("low", "high"), difference = FALSE) {
   quo <- rlang::enquo(x)
@@ -158,11 +203,22 @@ state <- function(x, transition = c("none", "logistic"), gamma = NULL,
 #'   which uses several threads by default; [fixest::setFixest_nthreads()]
 #'   sets their number.
 #'
+#'   fixest also has a function `panel()`. If fixest is attached after
+#'   lpirfs, its `panel()` masks this one; write `lpirfs::panel()` then.
+#'
 #' @return An object describing the panel, for `lp()`.
 #' @export
 #' @examples
 #' panel(id, year)
 #' panel(id, year, fe = "twoways")
+#'
+#' lp(
+#'   sim_panel,
+#'   outcome = y,
+#'   shock = x,
+#'   lags = 2,
+#'   panel = panel(id, year, fe = "twoways")
+#' )
 panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
   id_quo   <- rlang::enquo(id)
   time_quo <- rlang::enquo(time)
@@ -203,6 +259,14 @@ panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
 #' @export
 #' @examples
 #' select_lags("BIC", max = 8)
+#'
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   lags = select_lags("BIC", max = 8),
+#'   horizons = 12,
+#'   identify = recursive()
+#' )
 select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
   criterion <- rlang::arg_match(criterion)
   if (missing(max)) {
@@ -233,7 +297,22 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' @return An object with the options, for the `options` argument of `lp()`.
 #' @export
 #' @examples
-#' lp_options(deterministic = "trend", sample = "fixed")
+#' lp_options(
+#'   deterministic = "trend",
+#'   sample = "fixed"
+#' )
+#'
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = GDP_gap,
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 12,
+#'   options = lp_options(
+#'     deterministic = "trend",
+#'     sample = "fixed"
+#'   )
+#' )
 lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        sample = c("varying", "fixed"), nw_lag = NULL,
                        cluster = NULL) {

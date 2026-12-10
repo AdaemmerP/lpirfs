@@ -44,7 +44,7 @@ test_that("each statement of an example is one line of the message", {
     msg <- tryCatch(stop_removed(fun), error = conditionMessage)
     msg <- gsub("\\s+", " ", cli::ansi_strip(msg))
     for (x in removed_functions[[fun]]$code) {
-      expect_true(grepl(gsub("\\s+", " ", x), msg, fixed = TRUE), info = fun)
+      expect_true(grepl(one_line(x), msg, fixed = TRUE), info = fun)
     }
   }
 })

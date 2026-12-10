@@ -19,9 +19,14 @@ Authors@R: c(
 Maintainer: Philipp Adämmer <philipp.adaemmer@uni-greifswald.de>
 URL: https://adaemmerp.github.io/lpirfs/, https://github.com/adaemmerp/lpirfs
 BugReports: https://github.com/adaemmerp/lpirfs/issues
-Description: Provides functions to estimate and visualize linear as well as nonlinear impulse 
-             responses based on local projections by Jordà (2005) <doi:10.1257/0002828053828518>.
-             The methods and the package are explained in detail in Adämmer (2019) <doi:10.32614/RJ-2019-052>.
+Description: Estimates impulse responses by local projections (Jordà 2005)
+    <doi:10.1257/0002828053828518> with one function for time series and
+    panel data: observed shocks, recursive identification and instrumental
+    variables, responses that depend on the state, and fixed effects for
+    panels. Standard errors are heteroskedasticity-robust for lag-augmented
+    local projections (Montiel Olea and Plagborg-Møller 2021)
+    <doi:10.3982/ECTA18756>, Newey-West, clustered or Driscoll-Kraay. The
+    package is described in Adämmer (2019) <doi:10.32614/RJ-2019-052>.
 License: GPL (>= 2)
 Depends: R (>= 4.1.0)
 Encoding: UTF-8

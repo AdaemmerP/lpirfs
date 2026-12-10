@@ -47,8 +47,15 @@ are correlated across horizons, so a band for the whole response needs
 more than the pointwise bands shown here.
 }
 \examples{
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          shock = FF, lags = 4, horizons = 8, identify = recursive())
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 8,
+  identify = recursive()
+)
+fit
 tidy(fit)
 tidy(fit, conf.level = c(0.68, 0.90))
 glance(fit)

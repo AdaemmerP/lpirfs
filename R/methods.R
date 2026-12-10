@@ -42,8 +42,15 @@
 #'   bounds and `nobs()` an integer vector named by horizon.
 #' @name lp_methods
 #' @examples
-#' fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-#'           shock = FF, lags = 4, horizons = 8, identify = recursive())
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 8,
+#'   identify = recursive()
+#' )
+#' fit
 #' tidy(fit)
 #' tidy(fit, conf.level = c(0.68, 0.90))
 #' glance(fit)

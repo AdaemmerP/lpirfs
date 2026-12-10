@@ -1,7 +1,7 @@
 #' @title Data to estimate fiscal multipliers
 #' @description A tibble, containing data to estimate fiscal multipliers.
 #'              This data was originally used by Auerbach and Gorodnichenko (2012).
-#'              Sarah and Zubairy (2018) use this data to re-evaluate their results with local projections.
+#'              Ramey and Zubairy (2018) use this data to re-evaluate their results with local projections.
 #'
 #' @format A tibble with 248 quarterly observations (rows) and 7 variables (columns):
 #' \describe{
@@ -28,6 +28,17 @@
 #' 126(2): 850 - 901.
 #'
 #' @source \doi{10.1086/696277}
+#' @examples
+#' head(ag_data)
+#'
+#' # Government spending shock, after Ramey and Zubairy (2018)
+#' lp(
+#'   ag_data[-(1:6), ],
+#'   outcome = c(Gov, GDP),
+#'   shock = Gov_shock_mean,
+#'   lags = 4,
+#'   horizons = 12
+#' )
 "ag_data"
 
 
@@ -48,6 +59,16 @@
 #' \emph{American Economic Review}, 95 (1): 161-182.
 #'
 #' @source \url{https://www.aeaweb.org/articles?id=10.1257/0002828053828518}
+#' @examples
+#' head(interest_rules_var_data)
+#'
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive()
+#' )
 "interest_rules_var_data"
 
 
@@ -74,6 +95,19 @@
 #' \emph{American Economic Review}, 95 (1): 161-182.
 #'
 #' @source \url{https://www.aeaweb.org/articles?id=10.1257/0002828053828518}
+#' @examples
+#' head(monetary_var_data)
+#'
+#' # The response to a monetary policy shock, ordered after the
+#' # slow-moving variables
+#' lp(
+#'   monetary_var_data,
+#'   outcome = c(EM, P, FF),
+#'   shock = FF,
+#'   lags = 12,
+#'   horizons = 24,
+#'   identify = recursive(order = c(EM, P, POCM, FF, NBRX, M2))
+#' )
 "monetary_var_data"
 
 
@@ -106,4 +140,16 @@
 #'   \eqn{0.5^{h+1}}, which time fixed effects absorb. The data are generated
 #'   by \code{data-raw/make_sim_panel.R} in the package sources with a fixed
 #'   seed.
+#' @examples
+#' head(sim_panel)
+#'
+#' # The true response is 0.5^h
+#' lp(
+#'   sim_panel,
+#'   outcome = y,
+#'   shock = x,
+#'   lags = 2,
+#'   horizons = 5,
+#'   panel = panel(id, year, fe = "twoways")
+#' )
 "sim_panel"

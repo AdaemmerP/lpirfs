@@ -1,0 +1,215 @@
+---
+title: "Get started with lpirfs"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with lpirfs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 5, fig.align = "center")
+```
+
+A local projection estimates the response of a variable `y` to a shock `s`
+at horizon `h` by one regression of `y[t + h]` on `s[t]` and lags of the
+variables (Jordà 2005). Repeated for `h = 0, 1, ..., H`, the coefficients
+on `s[t]` trace out the impulse response. lpirfs estimates all of these
+regressions with one function, `lp()`.
+
+```{r}
+library(lpirfs)
+```
+
+
+## A first local projection
+
+`interest_rules_var_data` contains the quarterly output gap (`GDP_gap`),
+inflation (`Infl`) and the federal funds rate (`FF`) from 1955 to 2003, the
+data of Jordà (2005). The response of the three variables to a monetary
+policy shock, identified recursively in the order of the outcomes:
+
+```{r}
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+fit
+```
+
+The printout repeats what `lp()` estimated: the identification, the lags,
+the standard errors and the confidence levels of the bands. `autoplot()`
+draws the responses with bands at 68% and 90%:
+
+```{r}
+autoplot(fit)
+```
+
+`tidy()` returns the responses as a data frame, with one row per outcome,
+shock and horizon:
+
+```{r}
+head(tidy(fit))
+```
+
+`summary()` shows the responses with their standard errors, and `glance()`
+the diagnostics of each regression.
+
+
+## The arguments of `lp()`
+
+A typical call names the data, the outcomes, the shock and the number of
+lags:
+
+* **`outcome`** and **`shock`** are columns of `data`, named without quotes
+  as in dplyr. `c(GDP_gap, Infl, FF)`, `starts_with("GDP")` and the other
+  tidyselect helpers work as well.
+* **`lags`** has no default, because a good value depends on the frequency
+  of the data: typically 2 for annual, 4 for quarterly and 12 for monthly
+  data. Each equation contains the lags of the outcome and the shock; with
+  `recursive()`, of all variables in the ordering. `select_lags("BIC",
+  max = 8)` chooses the number from the data instead.
+* **`horizons`** is the largest horizon, 20 by default.
+* **`controls`** enter every equation with their lags,
+  **`contemporaneous`** controls also with their value in `t`.
+* **`identify`** chooses how the shock is identified: an observed shock
+  (the default), `recursive()` or `iv()`.
+* **`vcov`** chooses the standard errors. The default depends on the model;
+  `print()` shows which were used.
+* **`level`** sets the confidence levels of the bands.
+
+The response of one outcome does not depend on the other outcomes in the
+call, so adding an outcome never changes the results for the others.
+
+
+## Identifying the shock
+
+**Observed shock.** If the shock is measured directly, name it in `shock`
+and leave `identify` out. `ag_data` contains the government spending shock
+identified by Ramey and Zubairy (2018):
+
+```{r}
+rz <- ag_data[-(1:6), ]
+fit_obs <- lp(
+  rz,
+  outcome = c(Gov, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  horizons = 12
+)
+```
+
+**Recursive identification.** `recursive()` identifies the shocks by a
+recursive ordering, the order of the outcomes unless `order` says
+otherwise. Without `shock`, `lp()` estimates the responses to every
+variable of the ordering:
+
+```{r, fig.height = 6}
+fit_all <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+autoplot(fit_all)
+```
+
+`recursive(method = "jorda")` estimates the responses as in Jordà (2005),
+from the shock matrix of a VAR.
+
+**Instrumental variables.** `iv()` instruments the shock variable, here
+government spending, by two-stage least squares:
+
+```{r}
+fit_iv <- lp(
+  ag_data,
+  outcome = GDP,
+  shock = Gov,
+  lags = 4,
+  horizons = 12,
+  identify = iv(Gov_shock_mean)
+)
+head(glance(fit_iv))
+```
+
+`glance()` reports the first-stage F statistic of the instruments for each
+horizon.
+
+
+## Responses that depend on the state
+
+`state()` lets the response differ between two regimes. Its first argument
+is evaluated in the data; with `transition = "logistic"`, the weight of the
+second regime rises smoothly with it. The regimes are named by `labels`:
+
+```{r}
+fit_state <- lp(
+  rz,
+  outcome = GDP,
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = GDP_MA,
+  horizons = 12,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    labels = c("recession", "expansion")
+  )
+)
+autoplot(fit_state)
+```
+
+A logical condition such as `state(Infl > 4.75)` splits the sample with a
+dummy. `difference = TRUE` adds the difference between the regimes with its
+own bands.
+
+
+## Panel data
+
+`panel()` declares the unit and time variables and the fixed effects. The
+data are in long format, one row per unit and period. `sim_panel` is a
+simulated panel in which the true response is `0.5^h`:
+
+```{r}
+fit_panel <- lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  horizons = 8,
+  panel = panel(id, year, fe = "twoways")
+)
+fit_panel
+```
+
+Standard errors are clustered by unit by default; `vcov = "DK"` gives
+Driscoll-Kraay standard errors, `vcov = "twoway"` clusters by unit and
+period.
+
+
+## Where to go next
+
+* `vignette("migration", package = "lpirfs")` shows how to write the models
+  of `lp_lin()` and the other functions of lpirfs 0.2.6 with `lp()`.
+* The article on methods explains the identification, the lags, the
+  default standard errors, states and panels in more detail.
+* The article on replications estimates the models of Jordà (2005) and
+  Ramey and Zubairy (2018).
+* `?lp` documents every argument.
+
+
+## References
+
+Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+Projections. *American Economic Review* 95(1), 161-182.
+
+Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in Good
+Times and in Bad: Evidence from US Historical Data. *Journal of Political
+Economy* 126(2), 850-901.

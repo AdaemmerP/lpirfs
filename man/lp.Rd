@@ -60,7 +60,7 @@ fixed effects.}
 
 \item{transform}{The outcome at horizon \code{h}: \code{"level"} is \code{y[t + h]},
 \code{"long_diff"} is \code{y[t + h] - y[t - 1]} and \code{"cumulative"} is
-\code{y[t] + ... + y[t + h]}.}
+\code{y[t] + ... + y[t + h]}; see the section on transformations.}
 
 \item{shock_size}{\code{"unit"} for a shock that moves the shock variable by
 one unit, \code{"sd"} for a shock of one standard deviation: of the shock
@@ -156,6 +156,26 @@ With few periods, unit fixed effects together with lags of the outcome
 bias the estimates (Nickell 1981).
 }
 
+\section{Transformations}{
+
+With \code{lags >= 1}, \code{transform = "long_diff"} gives the same responses and
+standard errors as \code{"level"}: \code{y[t - 1]} is one of the regressors, so
+subtracting it from the outcome changes only its own coefficient. The two
+differ only with \code{lags = 0}. For the long difference regressed on lags of
+the first difference (Jorda and Taylor 2025), use the first difference
+\code{dy} as outcome with \code{transform = "cumulative"}: the outcome
+\code{dy[t] + ... + dy[t + h]} is \code{y[t + h] - y[t - 1]}, and the lags of the
+outcome are lags of \code{dy}.
+}
+
+\section{Coefficients and binary outcomes}{
+
+The result contains the responses, not the coefficients of the lags and
+controls. To see these for one horizon, estimate the regression of that
+horizon with \link[stats:lm]{lm()}, as in the examples. With a binary outcome,
+\code{lp()} estimates a linear probability model.
+}
+
 \section{Standard errors}{
 
 With \code{vcov = NULL}, \code{lp()} uses heteroskedasticity-robust standard errors
@@ -175,6 +195,15 @@ follow \code{\link[fixest:feols]{fixest::feols()}}: \code{"HC1"} and \code{"iid"
 effects as parameters; clustered errors use the factor \code{G / (G - 1)} with
 the number of clusters \code{G} (for \code{"twoway"} the smaller of the two) and
 count fixed effects nested in a cluster as one parameter. \code{"NW"} and \code{"DK"} have no correction.
+}
+
+\section{Functions with the same name}{
+
+lpSolve and mgcv have a function \code{lp()} for linear programming, and
+fixest has a function \code{panel()}. The package attached last masks the
+function of the other; \code{lpirfs::lp()} and \code{lpirfs::panel()} always call
+those of lpirfs. \code{lp()} stops with a message if \code{panel()} in its call
+comes from another package.
 }
 
 \examples{
@@ -235,17 +264,38 @@ lp(
   identify = iv(Gov_shock_mean)
 )
 
-# Panel with unit and time fixed effects, long differences and
-# Driscoll-Kraay standard errors
+# Panel with unit and time fixed effects and Driscoll-Kraay standard
+# errors
 lp(
   sim_panel,
   outcome = y,
   shock = x,
   lags = 2,
   panel = panel(id, year, fe = "twoways"),
-  transform = "long_diff",
   vcov = "DK"
 )
+
+# The coefficients of all regressors at horizon 4, with lm(); the
+# coefficient of FF is the response at h = 4
+fit <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 2,
+  horizons = 4
+)
+coef(fit)
+ir <- interest_rules_var_data
+t <- 3:(nrow(ir) - 4)
+reg <- data.frame(
+  GDP_gap_h4 = ir$GDP_gap[t + 4],
+  FF = ir$FF[t],
+  GDP_gap_1 = ir$GDP_gap[t - 1],
+  FF_1 = ir$FF[t - 1],
+  GDP_gap_2 = ir$GDP_gap[t - 2],
+  FF_2 = ir$FF[t - 2]
+)
+coef(lm(GDP_gap_h4 ~ ., data = reg))
 }
 \references{
 Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
@@ -258,6 +308,9 @@ Statistics} 80(4), 549-560.
 
 Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. \emph{American Economic Review} 95(1), 161-182.
+
+Jorda, O. and Taylor, A. M. (2025). Local Projections. \emph{Journal of
+Economic Literature} 63(1), 59-110.
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),

@@ -122,6 +122,36 @@ test_that("long differences leave the response unchanged", {
             transform = "long_diff")
   expect_equal(ld@irf$estimate, lvl@irf$estimate)
   expect_equal(ld@irf$std.error, lvl@irf$std.error)
+  # Without lags, y[t - 1] is not a regressor and the responses differ.
+  lvl0 <- lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 4)
+  ld0  <- lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 4,
+             transform = "long_diff")
+  expect_false(isTRUE(all.equal(ld0@irf$estimate, lvl0@irf$estimate)))
+})
+
+test_that("a cumulated first difference has differenced lags on the right", {
+  # The long difference y[t + h] - y[t - 1] regressed on the shock and lags
+  # of the first difference (Jorda and Taylor 2025) is the cumulative
+  # response of the first difference.
+  skip_if_not_installed("sandwich")
+  y  <- ir$GDP_gap
+  s  <- ir$FF
+  dy <- c(NA, diff(y))
+  fit <- lp(data.frame(dy = dy, s = s), outcome = dy, shock = s, lags = 2,
+            horizons = 4, transform = "cumulative")
+  n <- nrow(ir)
+  for (h in c(0, 4)) {
+    t <- 4:(n - h)
+    d <- data.frame(y = y[t + h] - y[t - 1], s = s[t],
+                    dy1 = dy[t - 1], s1 = s[t - 1],
+                    dy2 = dy[t - 2], s2 = s[t - 2])
+    m <- lm(y ~ s + dy1 + s1 + dy2 + s2, data = d)
+    r <- response(fit, "dy", "s", h)
+    expect_equal(r$estimate, unname(coef(m)["s"]))
+    expect_equal(r$std.error,
+                 unname(sqrt(sandwich::vcovHC(m, type = "HC1")["s", "s"])))
+    expect_equal(r$nobs, length(t))
+  }
 })
 
 test_that("cumulative responses add up the responses in a fixed sample", {

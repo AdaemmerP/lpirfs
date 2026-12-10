@@ -343,6 +343,31 @@ check_level <- function(level, call) {
 
 # Panels ------------------------------------------------------------------------
 
+# fixest also has a function panel(). If fixest is attached after lpirfs,
+# `panel = panel(id, year)` calls fixest::panel(), which evaluates the
+# unquoted columns outside the data. Checked before `panel` is evaluated.
+check_panel_call <- function(expr, env, call) {
+  if (!is.call(expr) || !identical(expr[[1]], quote(panel))) {
+    return(invisible())
+  }
+  f <- get0("panel", envir = env, mode = "function")
+  if (is.null(f) || identical(f, panel)) {
+    return(invisible())
+  }
+  from <- environmentName(topenv(environment(f)))
+  masks <- if (from %in% c("", "R_GlobalEnv")) {
+    "Another function named {.fn panel} masks it."
+  } else {
+    paste0("{.fn ", from, "::panel} masks it.")
+  }
+  cli_abort(c(
+    "{.code panel()} in {.arg panel} is not {.fn lpirfs::panel}.",
+    "i" = masks,
+    "i" = "Write {.code panel = lpirfs::panel(id, time)}."
+  ), call = call)
+}
+
+
 # Periods on a regular calendar, so that a period missing in every unit
 # still shows as a gap: whole numbers in steps of their greatest common
 # difference (1 for annual data, 5 for five-year averages), dates in

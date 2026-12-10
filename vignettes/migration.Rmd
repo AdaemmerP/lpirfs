@@ -18,10 +18,10 @@ replaces `lp_lin()`, `lp_lin_iv()`, `lp_nl()`, `lp_nl_iv()`,
 of these functions now stops with an error that shows an `lp()` call for the
 same kind of model.
 
-This article shows for each function of lpirfs 0.2.5 how to write the same
-model with `lp()`, maps the old arguments to the new ones and explains where
-results can differ. To reproduce results from 0.2.5 exactly, see
-[the last section](#reproducing-results-of-0-2-5).
+This article shows for each function of lpirfs 0.2.6, the last version of
+the 0.2 series, how to write the same model with `lp()`, maps the old
+arguments to the new ones and explains where results can differ. To keep
+using the old functions, see [the last section](#using-lpirfs-0-2-6).
 
 ```{r}
 library(lpirfs)
@@ -30,7 +30,7 @@ library(lpirfs)
 
 ## Overview
 
-| lpirfs 0.2.5 | lpirfs 1.0 |
+| lpirfs 0.2.6 | lpirfs 1.0 |
 |---|---|
 | `lp_lin()` | `lp(..., identify = recursive(method = "jorda"))` |
 | `lp_nl()` | `lp(..., identify = recursive(method = "jorda"), state = state(...))` |
@@ -38,7 +38,7 @@ library(lpirfs)
 | `lp_nl_iv()` | `lp(..., shock = x, state = state(...))` |
 | `lp_lin_panel()` | `lp(..., panel = panel(id, time))` |
 | `lp_nl_panel()` | `lp(..., panel = panel(id, time), state = state(...))` |
-| `plot()`, `plot_lin()`, `plot_nl()` | `autoplot()` or `plot()` |
+| `plot()`, `plot_lin(results_lin)`, `plot_nl(results_nl)` | `autoplot(fit)` or `plot(fit)` |
 | `summary()` | `summary()`, and `glance()` for the diagnostics |
 | `results$irf_lin_mean`, `results$irf_lin_low`, ... | `tidy()`, `coef()`, `confint()` |
 
@@ -50,7 +50,7 @@ Five conventions apply to all functions:
   and the switching variable.
 * **Lags.** The equation for an outcome contains the lags `1, ..., lags` of
   the outcome itself, of the shock (with `recursive()`: of all variables of
-  the ordering), of `controls` and of `contemporaneous`. In 0.2.5, each
+  the ordering), of `controls` and of `contemporaneous`. In 0.2.6, each
   equation contained the lags of all endogenous variables. To keep them, name
   the other endogenous variables in `controls`.
 * **Horizons.** `lp()` estimates the horizons `0, 1, ..., horizons`.
@@ -74,24 +74,34 @@ Five conventions apply to all functions:
 ### `lp_lin()`
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_lin(interest_rules_var_data, lags_endog_lin = 4, trend = 0,
-                  shock_type = 1, confint = 1.96, hor = 12)
+# lpirfs 0.2.6
+results <- lp_lin(
+  interest_rules_var_data,
+  lags_endog_lin = 4,
+  trend = 0,
+  shock_type = 1,
+  confint = 1.96,
+  hor = 12
+)
 plot(results)
 ```
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive(method = "jorda"),
-          level = 0.95)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda"),
+  level = 0.95
+)
 autoplot(fit)
 ```
 
-The point estimates are the same, and so are the bands for the shock to the
-last variable of the ordering (`FF`). For the other shocks, `lp()` computes
-the bands as in Jordà (2005), from the variance of the linear combination
-`d' V d` of the coefficients; see the NEWS of version 1.0.0.
+The point estimates and standard errors are the same. Both compute the
+bands as in Jordà (2005), from the variance of the linear combination
+`d' V d` of the coefficients.
 
 * `shock_type = 0` becomes `shock_size = "sd"`, a shock of one standard
   deviation of the orthogonalised innovation (the diagonal of the Cholesky
@@ -112,21 +122,37 @@ the bands as in Jordà (2005), from the variance of the linear combination
 ### `lp_nl()`
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_nl(interest_rules_var_data, lags_endog_lin = 4,
-                 lags_endog_nl = 4, trend = 0, shock_type = 1,
-                 confint = 1.96, hor = 12,
-                 switching = interest_rules_var_data$Infl, use_hp = TRUE,
-                 lambda = 1600, gamma = 3)
+# lpirfs 0.2.6
+results <- lp_nl(
+  interest_rules_var_data,
+  lags_endog_lin = 4,
+  lags_endog_nl = 4,
+  trend = 0,
+  shock_type = 1,
+  confint = 1.96,
+  hor = 12,
+  switching = interest_rules_var_data$Infl,
+  use_hp = TRUE,
+  lambda = 1600,
+  gamma = 3
+)
 ```
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive(method = "jorda"),
-          state = state(as.numeric(scale(hp_cycle(Infl, lambda = 1600))),
-                        transition = "logistic", gamma = 3),
-          level = 0.95)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda"),
+  state = state(
+    as.numeric(scale(hp_cycle(Infl, lambda = 1600))),
+    transition = "logistic",
+    gamma = 3
+  ),
+  level = 0.95
+)
 autoplot(fit, shock = FF)
 ```
 
@@ -136,9 +162,9 @@ The point estimates are the same when `lags_endog_lin` equals
 * **Regimes.** `state()` names the regimes by `labels`, `c("low", "high")`
   by default. With the logistic function, the regime with weight
   `F_t = 1 / (1 + exp(-gamma x_t))` has high values of `x` and is
-  `labels[2]`. It corresponds to regime 1 (`irf_s1_*`) of 0.2.5, which used
+  `labels[2]`. It corresponds to regime 1 (`irf_s1_*`) of 0.2.6, which used
   the decreasing function `exp(-gamma x) / (1 + exp(-gamma x))` for regime
-  2. With a dummy (`use_logistic = FALSE`), regime 2 of 0.2.5, with weight
+  2. With a dummy (`use_logistic = FALSE`), regime 2 of 0.2.6, with weight
   `x`, is `labels[2]`.
 * `use_hp = TRUE` with `lambda` becomes
   `state(as.numeric(scale(hp_cycle(x, lambda = ...))), ...)`: the HP cycle,
@@ -153,81 +179,136 @@ The point estimates are the same when `lags_endog_lin` equals
 With an observed shock:
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
+# lpirfs 0.2.6
 endog_data <- ag_data[7:248, c("Gov", "Tax", "GDP")]
-results <- lp_lin_iv(endog_data, lags_endog_lin = 4,
-                     shock = ag_data[7:248, "Gov"], trend = 0,
-                     confint = 1.96, hor = 20)
+results <- lp_lin_iv(
+  endog_data,
+  lags_endog_lin = 4,
+  shock = ag_data[7:248, "Gov"],
+  trend = 0,
+  confint = 1.96,
+  hor = 20
+)
 ```
 
 ```{r}
 # lpirfs 1.0
 rz <- ag_data[7:248, ]
-fit <- lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov,
-          controls = c(Tax, GDP), lags = 4, horizons = 19, vcov = "NW",
-          level = 0.95)
+fit <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov,
+  controls = c(Tax, GDP),
+  lags = 4,
+  horizons = 19,
+  vcov = "NW",
+  level = 0.95
+)
 autoplot(fit)
 ```
 
 The point estimates are the same: `controls = c(Tax, GDP)` adds the lags of
-the other endogenous variables to each equation, as in 0.2.5. When the
+the other endogenous variables to each equation, as in 0.2.6. When the
 shock is the first of the endogenous variables, as here, this is recursive
 identification with the shock ordered first, so
-`lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov, lags = 4, horizons = 19, identify = recursive())`
-gives the same estimates, with heteroskedasticity-robust standard errors. `lp_lin_iv()`
-used the Newey-West bandwidth `h + 1` at horizon `h`, `lp()` uses `h`.
-`lp_options(nw_lag = ...)` sets one bandwidth for all horizons and gives the
-same standard errors as `nw_lag` in `lp_lin_iv()`. If the shock is not one of the
-endogenous variables, `lp()` adds its lags to the equations.
+
+```{r, eval = FALSE}
+lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov,
+  lags = 4,
+  horizons = 19,
+  identify = recursive()
+)
+```
+
+gives the same estimates, with heteroskedasticity-robust standard errors.
+`lp_lin_iv()` used the Newey-West bandwidth `h + 1` at horizon `h`, `lp()`
+uses `h`. `lp_options(nw_lag = ...)` sets one bandwidth for all horizons
+and gives the same standard errors as `nw_lag` in `lp_lin_iv()`. If the
+shock is not one of the endogenous variables, `lp()` adds its lags to the
+equations.
 
 With two-stage least squares (`use_twosls = TRUE`), the shock variable is
 endogenous and `identify = iv()` names the instruments:
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_lin_iv(endog_data, lags_endog_lin = 4,
-                     shock = ag_data[7:248, "Gov"],
-                     instrum = ag_data[7:248, "Gov_shock_mean"],
-                     use_twosls = TRUE, trend = 0, confint = 1.96, hor = 20)
+# lpirfs 0.2.6
+results <- lp_lin_iv(
+  endog_data,
+  lags_endog_lin = 4,
+  shock = ag_data[7:248, "Gov"],
+  instrum = ag_data[7:248, "Gov_shock_mean"],
+  use_twosls = TRUE,
+  trend = 0,
+  confint = 1.96,
+  hor = 20
+)
 ```
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov,
-          controls = c(Tax, GDP), lags = 4, horizons = 19,
-          identify = iv(Gov_shock_mean), level = 0.95)
+fit <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov,
+  controls = c(Tax, GDP),
+  lags = 4,
+  horizons = 19,
+  identify = iv(Gov_shock_mean),
+  level = 0.95
+)
 ```
 
 In `lp()`, the lags of the instruments enter every equation, so the
-estimates differ from those of 0.2.5. `glance(fit)` reports the first-stage
+estimates differ from those of 0.2.6. `glance(fit)` reports the first-stage
 F statistic of the excluded instruments. `cumul_mult = TRUE` becomes
-`transform = "long_diff"`, the response of `y[t + h] - y[t - 1]`.
+`transform = "long_diff"`, the response of `y[t + h] - y[t - 1]`; with
+`lags` of at least one, it equals the response in levels (see `?lp`).
 
 ### `lp_nl_iv()`
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_nl_iv(endog_data, lags_endog_nl = 3,
-                    shock = ag_data[7:248, "Gov_shock_mean"],
-                    exog_data = ag_data[7:248, "GDP_MA"], lags_exog = 4,
-                    trend = 0, confint = 1.96, hor = 20,
-                    switching = ag_data$GDP_MA[7:248] - 0.8, use_hp = FALSE,
-                    gamma = 3)
+# lpirfs 0.2.6
+results <- lp_nl_iv(
+  endog_data,
+  lags_endog_nl = 3,
+  shock = ag_data[7:248, "Gov_shock_mean"],
+  exog_data = ag_data[7:248, "GDP_MA"],
+  lags_exog = 4,
+  trend = 0,
+  confint = 1.96,
+  hor = 20,
+  switching = ag_data$GDP_MA[7:248] - 0.8,
+  use_hp = FALSE,
+  gamma = 3
+)
 ```
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
-          controls = GDP_MA, lags = 4, horizons = 19,
-          state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
-                        labels = c("recession", "expansion")),
-          level = 0.95)
+fit <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  controls = GDP_MA,
+  lags = 4,
+  horizons = 19,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    labels = c("recession", "expansion")
+  ),
+  level = 0.95
+)
 autoplot(fit)
 ```
 
 `lp()` uses one number of lags for all variables and adds the lags of the
 shock; to have the lags of all endogenous variables in each equation, add
-them to `controls`. The estimates therefore differ from those of 0.2.5,
+them to `controls`. The estimates therefore differ from those of 0.2.6,
 whose regime 1 (`irf_s1_*`) is the regime with high values of the switching
 variable, here `"expansion"`.
 
@@ -239,19 +320,35 @@ on the time variable and stops if a unit has missing periods. The examples
 use `sim_panel`, a simulated panel that comes with lpirfs 1.0.
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_lin_panel(data_set = sim_panel, endog_data = "y",
-                        cumul_mult = TRUE, shock = "x", diff_shock = FALSE,
-                        panel_model = "within", panel_effect = "individual",
-                        robust_cov = "vcovSCC", confint = 1.96, hor = 8)
+# lpirfs 0.2.6
+results <- lp_lin_panel(
+  data_set = sim_panel,
+  endog_data = "y",
+  cumul_mult = TRUE,
+  shock = "x",
+  diff_shock = FALSE,
+  panel_model = "within",
+  panel_effect = "individual",
+  robust_cov = "vcovSCC",
+  confint = 1.96,
+  hor = 8
+)
 ```
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(sim_panel, outcome = y, shock = x, lags = 0, horizons = 7,
-          panel = panel(id, year, fe = "individual"),
-          transform = "long_diff", vcov = "DK", level = 0.95,
-          options = lp_options(nw_lag = 2))
+fit <- lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 0,
+  horizons = 7,
+  panel = panel(id, year, fe = "individual"),
+  transform = "long_diff",
+  vcov = "DK",
+  level = 0.95,
+  options = lp_options(nw_lag = 2)
+)
 autoplot(fit)
 ```
 
@@ -284,26 +381,48 @@ periods of a unit.
 ### `lp_nl_panel()`
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_nl_panel(data_set = sim_panel, endog_data = "y",
-                       cumul_mult = FALSE, shock = "x", diff_shock = FALSE,
-                       panel_model = "within", panel_effect = "individual",
-                       robust_cov = "vcovSCC", switching = "w",
-                       use_logistic = TRUE, use_hp = FALSE,
-                       lag_switching = TRUE, gamma = 3, confint = 1.96,
-                       hor = 8)
+# lpirfs 0.2.6
+results <- lp_nl_panel(
+  data_set = sim_panel,
+  endog_data = "y",
+  cumul_mult = FALSE,
+  shock = "x",
+  diff_shock = FALSE,
+  panel_model = "within",
+  panel_effect = "individual",
+  robust_cov = "vcovSCC",
+  switching = "w",
+  use_logistic = TRUE,
+  use_hp = FALSE,
+  lag_switching = TRUE,
+  gamma = 3,
+  confint = 1.96,
+  hor = 8
+)
 ```
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(sim_panel, outcome = y, shock = x, lags = 0, horizons = 7,
-          panel = panel(id, year),
-          state = state(w, transition = "logistic", gamma = 3),
-          vcov = "DK", level = 0.95, options = lp_options(nw_lag = 2))
+fit <- lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 0,
+  horizons = 7,
+  panel = panel(id, year),
+  state = state(
+    w,
+    transition = "logistic",
+    gamma = 3
+  ),
+  vcov = "DK",
+  level = 0.95,
+  options = lp_options(nw_lag = 2)
+)
 autoplot(fit)
 ```
 
-The estimates and standard errors are the same; regime 1 of 0.2.5 is
+The estimates and standard errors are the same; regime 1 of 0.2.6 is
 `"high"`. `state()` evaluates its expression separately for each unit, so
 `state(as.numeric(scale(hp_cycle(w, lambda = 6.25))), ...)` filters and
 standardises within units.
@@ -311,9 +430,15 @@ standardises within units.
 ### Plots and summaries
 
 ```{r, eval = FALSE}
-# lpirfs 0.2.5
-results <- lp_lin(interest_rules_var_data, lags_endog_lin = 4, trend = 0,
-                  shock_type = 1, confint = 1.96, hor = 12)
+# lpirfs 0.2.6
+results <- lp_lin(
+  interest_rules_var_data,
+  lags_endog_lin = 4,
+  trend = 0,
+  shock_type = 1,
+  confint = 1.96,
+  hor = 12
+)
 plots <- plot_lin(results)
 plots[[1]]
 summary(results)
@@ -321,8 +446,13 @@ summary(results)
 
 ```{r}
 # lpirfs 1.0
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive(method = "jorda"))
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda")
+)
 autoplot(fit, outcome = GDP_gap, shock = GDP_gap)
 summary(fit)
 ```
@@ -342,22 +472,23 @@ irf <- tidy(fit, conf.level = 0.95)
 head(irf)
 ```
 
-| lpirfs 0.2.5 | lpirfs 1.0 |
+| lpirfs 0.2.6 | lpirfs 1.0 |
 |---|---|
 | `irf_lin_mean`, `irf_s1_mean`, ... | `tidy(fit)$estimate` or `coef(fit)` |
 | `irf_lin_low`, `irf_lin_up` | `tidy(fit)$conf.low`, `tidy(fit)$conf.high`, or `confint(fit)` |
 | `specs` | `print(fit)` |
 | `diagnostic_list` | `glance(fit)` |
 
-Results saved with 0.2.5, for example with `saveRDS()`, are lists and can
-still be read. To plot them or call `summary()`, use lpirfs 0.2.5.
+Results saved with 0.2.6 or earlier, for example with `saveRDS()`, are
+lists and can still be read. To plot them or call `summary()`, use lpirfs
+0.2.6.
 
 
 ## Arguments
 
 ### Time series
 
-| lpirfs 0.2.5 | `lp()` |
+| lpirfs 0.2.6 | `lp()` |
 |---|---|
 | `endog_data` | `data` and `outcome` |
 | `lags_endog_lin = p`, `lags_endog_nl = p` | `lags = p` |
@@ -367,35 +498,44 @@ still be read. To plot them or call `summary()`, use lpirfs 0.2.5.
 | `confint = 1.96` | `level = 0.95` |
 | `use_nw = TRUE`, `nw_lag` | `vcov = "NW"`, `options = lp_options(nw_lag = ...)` |
 | `use_nw = FALSE` | `vcov = "iid"` |
+| `nw_prewhite` | not available |
 | `adjust_se = TRUE` | no direct counterpart; `vcov = "HC1"` corrects heteroskedasticity-robust standard errors for degrees of freedom |
 | `hor = H` | `horizons = H` (`H - 1` for `lp_lin_iv()` and `lp_nl_iv()`) |
 | `exog_data`, `lags_exog` | `controls`, with the lags of `lags` |
 | `contemp_data` | `contemporaneous`, which also adds its lags |
 | lags of all endogenous variables | `controls` with the other endogenous variables |
 | `shock` (observed) | `shock`, which also adds its lags |
+| `instr` (earlier name of `shock`) | `shock` |
 | `use_twosls = TRUE`, `instrum` | `shock` and `identify = iv(...)` |
 | `cumul_mult = TRUE` | `transform = "long_diff"` |
 | `switching`, `use_logistic`, `gamma` | `state = state(x, transition = "logistic", gamma = ...)` |
 | `use_hp = TRUE`, `lambda` | `state(as.numeric(scale(hp_cycle(x, lambda = ...))), ...)` |
 | `lag_switching = FALSE` | `state(..., lag = 0)` |
+| `lags_endog_nl` | `lags`, interacted with the regimes |
 | `num_cores` | not needed; `lp()` runs in the current session |
 
 ### Panel data
 
-| lpirfs 0.2.5 | `lp()` |
+| lpirfs 0.2.6 | `lp()` |
 |---|---|
 | `data_set` (unit and time in the first two columns) | `data` and `panel = panel(id, time)` |
 | `endog_data`, `shock` | `outcome`, `shock` |
 | `panel_model = "within"`, `panel_effect` | `panel(..., fe = "individual")`, `"time"`, `"twoways"` |
+| `panel_model` other than `"within"` | not available |
+| `use_gmm`, `gmm_model`, `gmm_effect`, `gmm_transformation` | not available |
 | `cumul_mult = TRUE` (default) | `transform = "long_diff"` |
 | `diff_shock = TRUE` (default) | difference the shock in the data |
 | `iv_reg = TRUE`, `instrum` | `identify = iv(...)` |
 | `l_exog_data`, `lags_exog_data` | `controls`, `lags` |
 | `c_exog_data` | `contemporaneous` |
 | `c_fd_exog_data`, `l_fd_exog_data`, `lags_fd_exog_data` | first differences in the data |
+| `switching`, `use_logistic`, `use_hp`, `lambda`, `gamma`, `lag_switching` | `state()`, as for time series, evaluated within units |
 | `data_sample` | prepare the data |
+| `robust_cov` | `vcov` (table below) |
+| `robust_type`, `robust_method` | the estimator in `vcov`; small-sample corrections as in `fixest::feols()` |
 | `robust_maxlag` | `options = lp_options(nw_lag = ...)` |
 | `robust_cluster = "time"` | `options = lp_options(cluster = time)` |
+| `num_cores` | not needed |
 
 | `robust_cov` | `vcov` |
 |---|---|
@@ -407,7 +547,7 @@ still be read. To plot them or call `summary()`, use lpirfs 0.2.5.
 | `"vcovDC"`, `"Vcxt"` | `"twoway"` (Cameron, Gelbach and Miller 2011) |
 | `"vcovBK"`, `"vcovG"` | not available |
 
-`"iid"`, `"DK"` and `"NW"` reproduce the standard errors of 0.2.5 with the
+`"iid"`, `"DK"` and `"NW"` reproduce the standard errors of 0.2.6 with the
 same bandwidth. The clustered variants use the small-sample corrections of
 `fixest::feols()` and differ from those of plm by these corrections.
 
@@ -417,12 +557,12 @@ Prewhitening (`nw_prewhite`), `adjust_se` in its earlier form, different
 numbers of lags for different variables, choosing the lag length for each
 regression, `diff_shock` and `data_sample` (prepare the data instead), GMM,
 random effects and other panel models besides fixed effects, `vcovBK` and
-`vcovG`. For these, use lpirfs 0.2.5.
+`vcovG`. For these, use lpirfs 0.2.6.
 
 
 ## Why results can differ
 
-`lp()` gives the same point estimates as 0.2.5 where the model can be
+`lp()` gives the same point estimates as 0.2.6 where the model can be
 written in the same way, as in the examples above. Results differ when:
 
 * `lp()` uses heteroskedasticity-robust instead of Newey-West standard
@@ -443,14 +583,14 @@ written in the same way, as in the examples above. Results differ when:
   distance in time, which matters when values are missing in the middle of a
   series.
 
-The confidence bands of `lp_lin()` and `lp_nl()` change for all shocks
-except the last variable in the ordering, as described above for
-`lp_lin()`.
+Versions before 0.2.6 computed the bands of `lp_lin()` and `lp_nl()`
+differently for all shocks except the last variable of the ordering; see
+the NEWS of 0.2.6.
 
-### Panel functions of 0.2.5
+### Panel functions of 0.2.6
 
-Two properties of `lp_lin_panel()` and `lp_nl_panel()` in versions up to
-0.2.5 can affect earlier results:
+Two properties of `lp_lin_panel()` and `lp_nl_panel()` in lpirfs 0.2.6 and
+earlier can affect results:
 
 * They formed leads and lags by row position within each unit. If periods
   were missing as rows (rather than present with `NA`), leads and lags were
@@ -468,19 +608,19 @@ Two properties of `lp_lin_panel()` and `lp_nl_panel()` in versions up to
   (for `vcovHC`, clustering by unit). Point estimates were not affected.
 
 
-## Reproducing results of 0.2.5
+## Using lpirfs 0.2.6
 
-lpirfs 0.2.5 stays available from the CRAN archive:
+lpirfs 0.2.6 stays available from the CRAN archive:
 
 ```r
-pak::pak("lpirfs@0.2.5")
+pak::pak("lpirfs@0.2.6")
 ```
 
-With renv, `renv::install("lpirfs@0.2.5")` installs it into the library of
+With renv, `renv::install("lpirfs@0.2.6")` installs it into the library of
 a project, so that other projects keep lpirfs 1.0. To keep both versions in
-one place, install 0.2.5 into a separate library and start R with this
-library on `R_LIBS`, for example `R_LIBS=~/R/lpirfs-0.2.5 Rscript old.R`.
-The functions of 0.2.5 start worker processes, which find the package
+one place, install 0.2.6 into a separate library and start R with this
+library on `R_LIBS`, for example `R_LIBS=~/R/lpirfs-0.2.6 Rscript old.R`.
+The functions of 0.2.6 start worker processes, which find the package
 through `R_LIBS` but not through `library(lpirfs, lib.loc = ...)`.
 
 

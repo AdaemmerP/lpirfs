@@ -33,6 +33,21 @@ cycle <- hp_cycle(ag_data$GDP, lambda = 1600)
 cycle_rt <- hp_cycle_onesided(ag_data$GDP, lambda = 1600)
 plot(cycle, type = "l")
 lines(cycle_rt, lty = 2)
+
+# The standardised cycle of inflation as the state variable of lp()
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  state = state(
+    as.numeric(scale(hp_cycle(Infl, lambda = 1600))),
+    transition = "logistic",
+    gamma = 3
+  )
+)
 }
 \references{
 Hodrick, R.J., and Prescott, E. C. (1997). "Postwar U.S. Business Cycles:

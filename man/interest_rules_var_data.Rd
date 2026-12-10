@@ -23,6 +23,17 @@ interest_rules_var_data
 A tibble, containing data to estimate the effects of interest rate rules for monetary policy.
 The data are used by Jordà (2005).
 }
+\examples{
+head(interest_rules_var_data)
+
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+}
 \references{
 Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local Projections."
 \emph{American Economic Review}, 95 (1): 161-182.
