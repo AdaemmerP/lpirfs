@@ -162,36 +162,73 @@
 #' @export
 #' @examples
 #' # All shocks, identified recursively in the order of the outcomes
-#' fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-#'           lags = 4, horizons = 12, identify = recursive())
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive()
+#' )
 #' fit
 #' tidy(fit)
 #' autoplot(fit)
 #'
 #' # Only the monetary policy shock
-#' lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), shock = FF,
-#'    lags = 4, horizons = 12, identify = recursive())
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive()
+#' )
 #'
 #' # The method of Jorda (2005) with the shock matrix of a VAR
-#' lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-#'    lags = 4, horizons = 12, identify = recursive(method = "jorda"))
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive(method = "jorda")
+#' )
 #'
 #' # Observed shock with two states, after Ramey and Zubairy (2018)
 #' rz <- ag_data[-(1:6), ]
-#' lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
-#'    lags = 4, controls = GDP_MA, horizons = 20,
-#'    state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
-#'                  labels = c("recession", "expansion")))
+#' lp(
+#'   rz,
+#'   outcome = c(Gov, Tax, GDP),
+#'   shock = Gov_shock_mean,
+#'   lags = 4,
+#'   controls = GDP_MA,
+#'   horizons = 20,
+#'   state = state(
+#'     GDP_MA - 0.8,
+#'     transition = "logistic",
+#'     gamma = 3,
+#'     labels = c("recession", "expansion")
+#'   )
+#' )
 #'
 #' # Government spending, instrumented by the identified shock
-#' lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
-#'    identify = iv(Gov_shock_mean))
+#' lp(
+#'   ag_data,
+#'   outcome = GDP,
+#'   shock = Gov,
+#'   lags = 4,
+#'   identify = iv(Gov_shock_mean)
+#' )
 #'
 #' # Panel with unit and time fixed effects, long differences and
 #' # Driscoll-Kraay standard errors
-#' lp(sim_panel, outcome = y, shock = x, lags = 2,
-#'    panel = panel(id, year, fe = "twoways"),
-#'    transform = "long_diff", vcov = "DK")
+#' lp(
+#'   sim_panel,
+#'   outcome = y,
+#'   shock = x,
+#'   lags = 2,
+#'   panel = panel(id, year, fe = "twoways"),
+#'   transform = "long_diff",
+#'   vcov = "DK"
+#' )
 lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                contemporaneous = NULL, horizons = 20, identify = NULL,
                state = NULL, panel = NULL,
@@ -260,7 +297,8 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         nobs      = rep(fit$n, length(est))
       )
       diag[[length(diag) + 1]] <- diagnostic_rows(fit, des, type, h, spec)
-      psi <- sweep(fit$psi, 2, scale, "*")
+      # psi is n x targets x outcomes; scale runs along the targets.
+      psi <- fit$psi * rep(scale, each = dim(fit$psi)[1])
       if (is_panel) {
         infl <- panel_influence(psi, des, spec@vcov)
         if (infl$level == "observation") stored_bytes <- stored_bytes + 8 * length(psi)
@@ -417,7 +455,7 @@ bind_columns <- function(pieces, frame = TRUE) {
     unlist(lapply(pieces, `[[`, col), use.names = FALSE)
   })
   if (!frame) return(out)
-  out <- as.data.frame(out, stringsAsFactors = FALSE)
+  out <- list2DF(out)
   if ("h" %in% cols) out$h <- as.integer(out$h)
   if ("nobs" %in% cols) out$nobs <- as.integer(out$nobs)
   out

@@ -15,6 +15,7 @@ response <- function(fit, outcome, shock, h = NULL) {
 # Estimates ---------------------------------------------------------------------
 
 test_that("an observed shock matches lm() and sandwich", {
+  skip_if_not_installed("sandwich")
   fit <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 3)
   n <- nrow(ir)
   for (h in c(0, 3)) {
@@ -257,6 +258,14 @@ test_that("autoplot() draws the selected responses", {
   expect_equal(sum(vapply(p$layers, function(l) {
     inherits(l$geom, "GeomRibbon")
   }, logical(1))), 2)
+
+  # Vertical grid lines at every whole horizon, none across
+  b <- ggplot2::ggplot_build(autoplot(fit))
+  x_minor <- b$layout$panel_params[[1]]$x$minor_breaks
+  expect_true(all(0:max(b$plot$data$h) %in% x_minor))
+  expect_true(all(x_minor[!is.na(x_minor)] == round(x_minor[!is.na(x_minor)])))
+  expect_s3_class(ggplot2::calc_element("panel.grid.major.y", b$plot$theme),
+                  "element_blank")
 
   expect_snapshot(error = TRUE, {
     autoplot(fit, outcome = GDP)

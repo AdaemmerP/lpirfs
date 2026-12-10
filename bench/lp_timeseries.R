@@ -5,7 +5,7 @@
 # Targets: the example of Jorda (2005), all shocks, H = 12, below 20 ms; a
 # system with T = 1000, K = 8, p = 12, H = 24, all shocks, below 2 s.
 
-pkgload::load_all(quiet = TRUE)
+suppressPackageStartupMessages(pkgload::load_all(quiet = TRUE))
 
 jorda <- bench::mark(
   controls = lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),

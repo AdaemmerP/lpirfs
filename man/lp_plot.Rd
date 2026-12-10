@@ -23,20 +23,51 @@ A ggplot object, which can be changed further with ggplot2.
 \code{autoplot()} draws the responses with one panel per outcome (rows) and
 shock (columns) and a band for each confidence level, the narrower bands
 darker. With \code{\link[=state]{state()}}, each regime has its own colour, named by the
-\code{labels} of \code{\link[=state]{state()}}. \code{plot()} draws the same figure.
+\code{labels} of \code{\link[=state]{state()}}: blue for the regime of low values of the state
+variable, orange for high values and grey for the difference. The colours
+carry no meaning such as good or bad times and remain distinguishable with
+colour vision deficiencies (Okabe and Ito 2008); they can be changed with
+\code{\link[ggplot2:scale_manual]{ggplot2::scale_colour_manual()}} as in the examples. \code{plot()} draws the
+same figure.
 }
 \examples{
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive())
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
 autoplot(fit)
 autoplot(fit, outcome = c(GDP_gap, FF), shock = FF)
 
 # Two regimes, after Ramey and Zubairy (2018)
-fit <- lp(ag_data[-(1:6), ], outcome = c(Gov, GDP),
-          shock = Gov_shock_mean, lags = 4, controls = GDP_MA,
-          horizons = 20,
-          state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
-                        labels = c("recession", "expansion")))
+fit <- lp(
+  ag_data[-(1:6), ],
+  outcome = c(Gov, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = GDP_MA,
+  horizons = 20,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    labels = c("recession", "expansion")
+  )
+)
 autoplot(fit)
 autoplot(fit, outcome = GDP, state = recession)
+
+# Own colours for the regimes, for lines and bands
+autoplot(fit) +
+  ggplot2::scale_colour_manual(
+    values = c(recession = "firebrick", expansion = "steelblue"),
+    aesthetics = c("colour", "fill")
+  )
+}
+\references{
+Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
+Figures and Presentations That Are Friendly to Colorblind People.
+\url{https://jfly.uni-koeln.de/color/}
 }

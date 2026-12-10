@@ -49,6 +49,7 @@ test_that("the method of Jorda (2005) holds for a large, persistent system", {
   # full precision and against the reference values at that tolerance.
   fit <- expect_golden_jorda("lin_monetary_12", tolerance = 1e-5)
 
+  skip_if_not_installed("sandwich")
   sp <- fit@spec
   for (h in c(1, 6, 12)) {
     des <- build_designs(sp, h, 12, fit@shock_matrix)[[1]]

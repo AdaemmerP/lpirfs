@@ -21,24 +21,18 @@ lag_spec <- function(spec, k, p) {
     recursive_jorda    = c(spec@order, spec@controls, spec@contemporaneous)
   )
   lagged <- unique(lagged)
+  now <- c(spec@contemporaneous,
+           if (type %in% c("observed", "iv")) spec@shock,
+           if (type == "recursive_controls") spec@order)
+  now_role <- c(rep("contemporaneous", length(spec@contemporaneous)),
+                rep(if (type == "recursive_controls") "system" else "shock",
+                    length(now) - length(spec@contemporaneous)))
 
-  rows <- list(
-    data.frame(var = rep(lagged, times = p), lag = rep(seq_len(p), each = length(lagged)),
-               role = rep("lag", length(lagged) * p)),
-    data.frame(var = spec@contemporaneous, lag = rep(0L, length(spec@contemporaneous)),
-               role = rep("contemporaneous", length(spec@contemporaneous)))
-  )
-  if (type %in% c("observed", "iv")) {
-    rows <- c(rows, list(data.frame(var = spec@shock, lag = 0L, role = "shock")))
-  }
-  if (type == "recursive_controls") {
-    rows <- c(rows, list(data.frame(var = spec@order, lag = 0L,
-                                    role = rep("system", length(spec@order)))))
-  }
-  out <- do.call(rbind, rows)
-  out$lag <- as.integer(out$lag)
-  rownames(out) <- NULL
-  out
+  list2DF(list(
+    var  = c(rep(lagged, times = p), now),
+    lag  = c(rep(seq_len(p), each = length(lagged)), integer(length(now))),
+    role = c(rep("lag", length(lagged) * p), now_role)
+  ))
 }
 
 # Deterministic terms of the designs. In a panel with fixed effects these
@@ -108,8 +102,12 @@ design_frames <- function(spec, p) {
   unit  <- unit_codes(spec)
   w      <- spec@state_weight
   labels <- if (is.null(spec@state)) NULL else spec@state@labels
+  K <- regime_contrasts(spec)
+  targets <- list2DF(list(shock = rep(spec@shock, each = ncol(K)),
+                          state = rep(colnames(K), length(spec@shock))))
   lapply(design_groups(spec, p), function(g) {
     g$unit <- unit
+    g$targets <- targets
     X <- regressor_matrix(spec@data, g$ls, det, unit)
     if (type == "iv") {
       Z <- X
@@ -194,8 +192,7 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
         des$cluster <- data[[spec@vcov@cluster]][keep]
       }
     }
-    des$targets <- data.frame(shock = rep(spec@shock, each = ncol(K)),
-                              state = rep(colnames(K), length(spec@shock)))
+    des$targets <- g$targets
 
     if (type == "recursive_controls") {
       # Last column of the block of each shock and outcome in t

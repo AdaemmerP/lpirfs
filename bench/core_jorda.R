@@ -7,7 +7,7 @@
 # Covers building the designs, the fits and the variances; the user-facing
 # lp() adds argument handling and the result object.
 
-pkgload::load_all(quiet = TRUE)
+suppressPackageStartupMessages(pkgload::load_all(quiet = TRUE))
 
 y <- as.matrix(interest_rules_var_data)
 p <- 4
