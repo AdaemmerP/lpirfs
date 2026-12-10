@@ -163,6 +163,7 @@
         sample:        varying
         nw_lag:        horizon h
         cluster:       unit
+        shock_lags:    TRUE
     Code
       lp_options(deterministic = "trend", nw_lag = 4, cluster = region)
     Output
@@ -171,4 +172,5 @@
         sample:        varying
         nw_lag:        4
         cluster:       region
+        shock_lags:    TRUE
 

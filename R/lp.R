@@ -13,7 +13,10 @@
 #' Plagborg-Moller (2021) when `lags` is at least the lag order of the
 #' underlying system; choose it generously. The response of an outcome does
 #' not depend on the other outcomes in the call. To have the lags of further
-#' variables in every equation, name them in `controls`.
+#' variables in every equation, name them in `controls`. To leave out the
+#' lags of an observed or instrumented shock, use
+#' `lp_options(shock_lags = FALSE)`; see [lp_options()] for when this is
+#' reasonable.
 #'
 #' @section Identification:
 #' * `identify = NULL`: the shock is observed and enters in `t`.
@@ -83,7 +86,8 @@
 #' With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 #' (`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
 #' Plagborg-Moller 2021): an observed shock, [recursive()] with
-#' `method = "controls"` or [iv()], with `lags >= 1` and without `state`.
+#' `method = "controls"` or [iv()], with `lags >= 1`, with the lags of the
+#' shock and without `state`.
 #' For [iv()] this requires that the instruments cannot be predicted from the
 #' lags in the regression. Otherwise `lp()` uses Newey-West (`"NW"`) with
 #' bandwidth `h` at horizon `h`, which [lp_options()] can change. With

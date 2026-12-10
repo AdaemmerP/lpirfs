@@ -228,7 +228,9 @@ gives the same estimates, with heteroskedasticity-robust standard errors.
 uses `h`. `lp_options(nw_lag = ...)` sets one bandwidth for all horizons
 and gives the same standard errors as `nw_lag` in `lp_lin_iv()`. If the
 shock is not one of the endogenous variables, `lp()` adds its lags to the
-equations.
+equations; `lp_options(shock_lags = FALSE)` leaves them out, as
+`lp_lin_iv()` did. Without them the default standard errors are Newey-West,
+because lag augmentation needs the lags of the shock (see `?lp_options`).
 
 With two-stage least squares (`use_twosls = TRUE`), the shock variable is
 endogenous and `identify = iv()` names the instruments:
@@ -307,7 +309,7 @@ autoplot(fit)
 ```
 
 `lp()` uses one number of lags for all variables and adds the lags of the
-shock; to have the lags of all endogenous variables in each equation, add
+shock, unless `lp_options(shock_lags = FALSE)`; to have the lags of all endogenous variables in each equation, add
 them to `controls`. The estimates therefore differ from those of 0.2.6,
 whose regime 1 (`irf_s1_*`) is the regime with high values of the switching
 variable, here `"expansion"`.
@@ -504,7 +506,7 @@ lists and can still be read. To plot them or call `summary()`, use lpirfs
 | `exog_data`, `lags_exog` | `controls`, with the lags of `lags` |
 | `contemp_data` | `contemporaneous`, which also adds its lags |
 | lags of all endogenous variables | `controls` with the other endogenous variables |
-| `shock` (observed) | `shock`, which also adds its lags |
+| `shock` (observed) | `shock`, which also adds its lags; without them `lp_options(shock_lags = FALSE)` |
 | `instr` (earlier name of `shock`) | `shock` |
 | `use_twosls = TRUE`, `instrum` | `shock` and `identify = iv(...)` |
 | `cumul_mult = TRUE` | `transform = "long_diff"` |

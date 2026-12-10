@@ -83,7 +83,8 @@ lp_options_class <- S7::new_class("lp_options_class",
     deterministic = S7::class_character,
     sample        = S7::class_character,
     nw_lag        = NULL | S7::class_integer,
-    cluster       = S7::class_any  # quosure, possibly of NULL
+    cluster       = S7::class_any, # quosure, possibly of NULL
+    shock_lags    = S7::class_logical
   )
 )
 

@@ -13,9 +13,10 @@
 #   role "system"           system variable in t, recursive identification
 lag_spec <- function(spec, k, p) {
   type <- identification_type(spec@identify)
+  shock <- if (spec@options@shock_lags) spec@shock
   lagged <- switch(type,
-    observed           = c(k, spec@shock, spec@controls, spec@contemporaneous),
-    iv                 = c(k, spec@shock, spec@controls, spec@contemporaneous,
+    observed           = c(k, shock, spec@controls, spec@contemporaneous),
+    iv                 = c(k, shock, spec@controls, spec@contemporaneous,
                            spec@instruments),
     recursive_controls = c(spec@order, k, spec@controls, spec@contemporaneous),
     recursive_jorda    = c(spec@order, spec@controls, spec@contemporaneous)

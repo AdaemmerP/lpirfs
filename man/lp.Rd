@@ -97,7 +97,10 @@ in \code{t}, this is the lag-augmented local projection of Montiel Olea and
 Plagborg-Moller (2021) when \code{lags} is at least the lag order of the
 underlying system; choose it generously. The response of an outcome does
 not depend on the other outcomes in the call. To have the lags of further
-variables in every equation, name them in \code{controls}.
+variables in every equation, name them in \code{controls}. To leave out the
+lags of an observed or instrumented shock, use
+\code{lp_options(shock_lags = FALSE)}; see \code{\link[=lp_options]{lp_options()}} for when this is
+reasonable.
 }
 
 \section{Identification}{
@@ -181,7 +184,8 @@ horizon with \link[stats:lm]{lm()}, as in the examples. With a binary outcome,
 With \code{vcov = NULL}, \code{lp()} uses heteroskedasticity-robust standard errors
 (\code{"HC1"}) where lag augmentation makes them valid (Montiel Olea and
 Plagborg-Moller 2021): an observed shock, \code{\link[=recursive]{recursive()}} with
-\code{method = "controls"} or \code{\link[=iv]{iv()}}, with \code{lags >= 1} and without \code{state}.
+\code{method = "controls"} or \code{\link[=iv]{iv()}}, with \code{lags >= 1}, with the lags of the
+shock and without \code{state}.
 For \code{\link[=iv]{iv()}} this requires that the instruments cannot be predicted from the
 lags in the regression. Otherwise \code{lp()} uses Newey-West (\code{"NW"}) with
 bandwidth \code{h} at horizon \code{h}, which \code{\link[=lp_options]{lp_options()}} can change. With

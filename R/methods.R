@@ -178,6 +178,7 @@ header_lines <- function(x) {
   if (S7::S7_inherits(sp@lags, lp_lag_select)) {
     lags <- sprintf("%s (%s, max %d)", lags, sp@lags@criterion, sp@lags@max)
   }
+  if (!sp@options@shock_lags) lags <- paste(lags, "(none of the shock)")
   bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
   lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
                             lags, vcov_label(sp@vcov), bands))

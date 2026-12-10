@@ -293,6 +293,21 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' @param cluster <[`tidy-select`][tidyselect::language]> A column with the
 #'   clusters for `vcov = "cluster"` in a panel. `NULL` (default) clusters by
 #'   unit.
+#' @param shock_lags `TRUE` (default) includes lags `1, ..., lags` of the
+#'   observed or instrumented shock in every equation. With `FALSE` they are
+#'   left out; the lags of instruments stay. Only for an observed shock and
+#'   [iv()], with `lags >= 1`.
+#'
+#' @section Lags of the shock:
+#' The lags of the shock make the regression a lag-augmented local
+#' projection (Montiel Olea and Plagborg-Moller 2021), for which
+#' heteroskedasticity-robust standard errors are valid. Leaving them out is
+#' common with shocks from high-frequency data (e.g. Inoue, Jorda and
+#' Kuersteiner 2024) and is reasonable when the shock cannot be predicted
+#' from the other lags in the regression; otherwise the responses change.
+#' Without the lags of the shock, `lp()` uses Newey-West standard errors by
+#' default in time series and warns when `"HC0"`, `"HC1"` or `"iid"` are
+#' chosen.
 #'
 #' @return An object with the options, for the `options` argument of `lp()`.
 #' @export
@@ -315,12 +330,14 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' )
 lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        sample = c("varying", "fixed"), nw_lag = NULL,
-                       cluster = NULL) {
+                       cluster = NULL, shock_lags = TRUE) {
   deterministic <- rlang::arg_match(deterministic)
   sample <- rlang::arg_match(sample)
   if (!is.null(nw_lag)) nw_lag <- check_whole(nw_lag)
+  shock_lags <- check_flag(shock_lags)
   lp_options_class(deterministic = deterministic, sample = sample,
-                   nw_lag = nw_lag, cluster = rlang::enquo(cluster))
+                   nw_lag = nw_lag, cluster = rlang::enquo(cluster),
+                   shock_lags = shock_lags)
 }
 
 
@@ -393,7 +410,8 @@ S7::`method<-`(print, lp_options_class, value = function(x, ...) {
     deterministic = x@deterministic,
     sample        = x@sample,
     nw_lag        = if (is.null(x@nw_lag)) "horizon h" else as.character(x@nw_lag),
-    cluster       = quo_label(x@cluster) %||% "unit"
+    cluster       = quo_label(x@cluster) %||% "unit",
+    shock_lags    = as.character(x@shock_lags)
   ))
   invisible(x)
 })

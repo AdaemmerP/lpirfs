@@ -8,7 +8,8 @@ lp_options(
   deterministic = c("constant", "trend", "trend2", "none"),
   sample = c("varying", "fixed"),
   nw_lag = NULL,
-  cluster = NULL
+  cluster = NULL,
+  shock_lags = TRUE
 )
 }
 \arguments{
@@ -28,6 +29,11 @@ units.}
 \item{cluster}{<\code{\link[tidyselect:language]{tidy-select}}> A column with the
 clusters for \code{vcov = "cluster"} in a panel. \code{NULL} (default) clusters by
 unit.}
+
+\item{shock_lags}{\code{TRUE} (default) includes lags \verb{1, ..., lags} of the
+observed or instrumented shock in every equation. With \code{FALSE} they are
+left out; the lags of instruments stay. Only for an observed shock and
+\code{\link[=iv]{iv()}}, with \code{lags >= 1}.}
 }
 \value{
 An object with the options, for the \code{options} argument of \code{lp()}.
@@ -35,6 +41,19 @@ An object with the options, for the \code{options} argument of \code{lp()}.
 \description{
 Settings that most estimations leave at their defaults.
 }
+\section{Lags of the shock}{
+
+The lags of the shock make the regression a lag-augmented local
+projection (Montiel Olea and Plagborg-Moller 2021), for which
+heteroskedasticity-robust standard errors are valid. Leaving them out is
+common with shocks from high-frequency data (e.g. Inoue, Jorda and
+Kuersteiner 2024) and is reasonable when the shock cannot be predicted
+from the other lags in the regression; otherwise the responses change.
+Without the lags of the shock, \code{lp()} uses Newey-West standard errors by
+default in time series and warns when \code{"HC0"}, \code{"HC1"} or \code{"iid"} are
+chosen.
+}
+
 \examples{
 lp_options(
   deterministic = "trend",
