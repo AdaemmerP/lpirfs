@@ -126,7 +126,8 @@ test_that("sup-t bands cover the responses of a VAR(2) at all horizons", {
   expect_true(mean(cover) > 0.85 && mean(cover) < 0.95)
 })
 
-# Monte Carlo of Inoue, Jorda and Kuersteiner (2024, Figure 5; Figure5.do)
+# Monte Carlo of Inoue, Jorda and Kuersteiner (2026, Section 6.3 and
+# Figure 5; Figure5.do)
 # without an effect: y_t = 0.75 y_{t-1} + u_t, s_t = 0.5 s_{t-1} -
 # 0.25 y_{t-1} + z_t + v_t, the shock s instrumented by z. The null of no
 # effect at any of the horizons 0 to 8 is rejected when an estimate lies

@@ -14,7 +14,7 @@ and shocks to show; all if \code{NULL}. Useful for large systems.}
 it was estimated; all if \code{NULL}.}
 
 \item{significance}{If \code{TRUE}, add dashed significance bands around zero
-for the largest level, as in Inoue, Jorda and Kuersteiner (2024,
+for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
 Figure 4); see the section in \code{\link[=lp]{lp()}}.}
 
 \item{...}{Not used.}
@@ -72,8 +72,9 @@ autoplot(fit) +
   )
 }
 \references{
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2024). Inference for Local
-Projections. \emph{Econometrics Journal}.
+Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+Projections. \emph{Econometrics Journal} 29(1), 2-26.
+\doi{10.1093/ectj/utaf004}
 
 Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
 Figures and Presentations That Are Friendly to Colorblind People.

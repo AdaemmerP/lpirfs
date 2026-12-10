@@ -16,9 +16,10 @@ This article estimates the impulse responses of two classic applications of
 local projections with `lp()`: the monetary policy example of Jordà (2005)
 and the government spending multipliers of Ramey and Zubairy (2018), with
 the data of Auerbach and Gorodnichenko (2012). Both data sets come with
-lpirfs. It then reproduces the significance bands of Inoue, Jordà and
-Kuersteiner (2024) and compares the critical value of simultaneous bands
-with the code of Montiel Olea and Plagborg-Møller (2019).
+lpirfs. It then checks the significance bands of Inoue, Jordà and
+Kuersteiner (2026) against the authors' replication code and compares the
+critical value of simultaneous bands with the code of Montiel Olea and
+Plagborg-Møller (2019).
 
 ```{r}
 library(lpirfs)
@@ -160,13 +161,15 @@ irf[irf$outcome == "GDP" & irf$h %in% c(4, 8, 12), ]
 ```
 
 
-## Inoue, Jordà and Kuersteiner (2024)
+## Inoue, Jordà and Kuersteiner (2026)
 
-Section 6.2 of Inoue, Jordà and Kuersteiner (2024) estimates the response of
+Inoue, Jordà and Kuersteiner (2026, Section 6) propose significance bands:
+bands around zero that show how far the estimates would spread if the shock
+had no effect at any horizon. The example below estimates the response of
 shelter prices to the monetary policy shocks of Bauer and Swanson (2023),
-monthly from January 1988 to December 2019. The data come from the
-replication files of the authors (github.com/ojorda/Econometrics-Journal,
-CC0) and are stored with the tests of lpirfs: `d_shelter` is 100 times the
+monthly from January 1988 to December 2019, with the data of the authors'
+replication files (github.com/ojorda/Econometrics-Journal, CC0). These data
+are stored with the tests of lpirfs: `d_shelter` is 100 times the
 monthly log change of the shelter price index of personal consumption
 expenditures, `urate` the unemployment rate, `stir` the federal funds rate
 and `shock` the shock of Bauer and Swanson.
@@ -182,8 +185,8 @@ The outcome is the cumulative percentage change of shelter prices,
 of `d_shelter` from `t` to `t + h` (`transform = "cumulative"`). The
 controls are 12 lags of shelter inflation, the unemployment rate and the
 federal funds rate. The shock enters only in `t`, without its lags
-(`shock_lags = FALSE`), as in the paper; the default standard errors are
-then Newey-West, here with 48 lags as in the authors' code. The paper shows
+(`shock_lags = FALSE`), as in the authors' code; the default standard
+errors are then Newey-West, here with 48 lags as there. The figure shows
 bands of one and two standard errors and significance bands at 5%.
 
 ```{r, fig.height = 4}
@@ -204,10 +207,9 @@ fit_shelter <- lp(
 autoplot(fit_shelter, significance = TRUE)
 ```
 
-The significance bands around zero show how far the estimates would spread
-if the shock had no effect at any horizon, with a Bonferroni split of the
-5% over the 49 horizons. Their standard error `sig.se` is that of the
-estimate under this hypothesis:
+The significance bands split the 5% over the 49 horizons (Bonferroni).
+Their standard error `sig.se` is that of the estimate under the hypothesis
+of no effect, computed as in Section 6.1 of the paper:
 
 ```{r}
 sig <- tidy(fit_shelter, conf.level = 0.95, significance = TRUE)
@@ -215,8 +217,9 @@ sig[sig$h %in% c(0, 12, 24, 36, 48), c("h", "estimate", "std.error",
                                        "sig.low", "sig.high")]
 ```
 
-The authors' code (`Figure4.do`) adds 12 lags of the growth rates of
-housing starts and completions as controls:
+A second specification adds the further controls of the authors' code
+(`Figure4.do`), 12 lags of the growth rates of housing starts and
+completions:
 
 ```{r, fig.height = 4}
 fit_script <- lp(
@@ -236,10 +239,14 @@ fit_script <- lp(
 autoplot(fit_script, significance = TRUE)
 ```
 
-The estimates and confidence bands of Figure 4 in the paper agree with the
-first specification, its significance bands approximately with the second;
-the figure appears to combine the response of the one with the
-significance bands of the other.
+For both specifications, the estimates and Newey-West standard errors
+agree with a transcription of the analytic part of `Figure4.do`, up to
+Stata's small-sample factor. `Figure4.do` nets the shock of the controls
+once, on the sample of the first horizon, while `lp()` does so on the
+sample of each horizon; with the latter, the standard errors under the null
+agree as well, and the authors' choice changes them by up to 7%. The
+paper's Figure 4 shows a different outcome, housing units completed, with
+bootstrap significance bands.
 
 
 ## Montiel Olea and Plagborg-Møller (2019)
@@ -306,19 +313,20 @@ Gertler, M. and Karadi, P. (2015). Monetary Policy Surprises, Credit Costs,
 and Economic Activity. *American Economic Journal: Macroeconomics* 7(1),
 44-76.
 
-Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2024). Inference for Local
-Projections. *Econometrics Journal*.
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
+Projections. *Econometrics Journal* 29(1), 2-26.
+https://doi.org/10.1093/ectj/utaf004
 
 Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. *American Economic Review* 95(1), 161-182.
 
 Montiel Olea, J. L. and Plagborg-Møller, M. (2019). Simultaneous Confidence
 Bands: Theory, Implementation, and an Application to SVARs. *Journal of
-Applied Econometrics* 34(1), 1-17.
+Applied Econometrics* 34(1), 1-17. https://doi.org/10.1002/jae.2656
 
 Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
-1789-1823.
+1789-1823. https://doi.org/10.3982/ECTA18756
 
 Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.

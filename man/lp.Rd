@@ -222,9 +222,10 @@ unchanged. Responses that are set rather than estimated, such as the
 impact response of a shock on itself with \code{\link[=recursive]{recursive()}}, do not count.
 
 The correlation comes from the influence functions of all horizons,
-aligned by the date of the shock, with Newey-West and bandwidth
-\code{horizons} (Inoue, Jorda and Kuersteiner 2024): the estimates of
-different horizons share the shocks between their dates. In a panel the
+aligned by the date of the shock: the covariance of the stacked system of
+all horizons (Inoue, Jorda and Kuersteiner 2026, Section 5.1), with
+Newey-West and bandwidth \code{horizons}, since the estimates of different
+horizons share the shocks between their dates. In a panel the
 influence functions are summed per cluster for \code{"cluster"}, per period
 with Newey-West for \code{"DK"}, and per unit with Newey-West for the others;
 \code{"twoway"} clusters them by unit and period. \code{vcov()} returns the joint
@@ -235,7 +236,8 @@ errors, so that its diagonal is \code{std.error^2}.
 \section{Significance bands}{
 
 \code{tidy(fit, significance = TRUE)} and \code{autoplot(fit, significance = TRUE)}
-add significance bands around zero (Inoue, Jorda and Kuersteiner 2024).
+add significance bands around zero (Inoue, Jorda and Kuersteiner 2026,
+Section 6).
 They show how far the estimates would spread if the shock had no effect
 at any horizon; if the response lies outside its band at one or more
 horizons, this hypothesis is rejected at level \code{1 - level}. Their standard
@@ -245,9 +247,9 @@ Newey-West and bandwidth \code{horizons}, and the critical value divides
 Newey-West with this bandwidth understates the standard error, and the
 test rejects too often: with 100 observations and horizons 0 to 8, about
 10\% of the time at a nominal 5\% in the simulations of Inoue, Jorda and
-Kuersteiner (2024, Figure 5), and below 5\% with 500 observations. They are
-available for time series with an observed shock, \code{\link[=recursive]{recursive()}} with
-\code{method = "controls"} or \code{\link[=iv]{iv()}}, without \code{state}.
+Kuersteiner (2026, Section 6.3 and Figure 5), and below 5\% with 500
+observations. They are available for time series with an observed shock,
+\code{\link[=recursive]{recursive()}} with \code{method = "controls"} or \code{\link[=iv]{iv()}}, without \code{state}.
 }
 
 \section{Functions with the same name}{
@@ -377,19 +379,20 @@ Projections. \emph{American Economic Review} 95(1), 161-182.
 Dunn, O. J. (1961). Multiple Comparisons Among Means. \emph{Journal of the
 American Statistical Association} 56(293), 52-64.
 
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2024). Inference for Local
-Projections. \emph{Econometrics Journal}.
+Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+Projections. \emph{Econometrics Journal} 29(1), 2-26.
+\doi{10.1093/ectj/utaf004}
 
 Jorda, O. and Taylor, A. M. (2025). Local Projections. \emph{Journal of
 Economic Literature} 63(1), 59-110.
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
 Confidence Bands: Theory, Implementation, and an Application to SVARs.
-\emph{Journal of Applied Econometrics} 34(1), 1-17.
+\emph{Journal of Applied Econometrics} 34(1), 1-17. \doi{10.1002/jae.2656}
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),
-1789-1823.
+1789-1823. \doi{10.3982/ECTA18756}
 
 Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),

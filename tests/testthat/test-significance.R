@@ -1,6 +1,7 @@
 ir <- interest_rules_var_data
 
-# Standard error under the null as in Inoue, Jorda and Kuersteiner (2024):
+# Standard error under the null as in Inoue, Jorda and Kuersteiner (2026,
+# Section 6.1):
 # Newey-West on the regression of eta = z~ y~ on a constant, without
 # prewhitening or small-sample factor, divided by the mean of z~ s~.
 sig_sandwich <- function(y, s, W, z = s, L) {
@@ -100,7 +101,7 @@ test_that("sig.se does not depend on vcov or nw_lag", {
 })
 
 
-# Inoue, Jorda and Kuersteiner (2024, Section 6.2) -----------------------------
+# Shelter example on the data of Inoue, Jorda and Kuersteiner (2026) ----------
 
 test_that("significance bands reproduce the transcription of Figure4.do", {
   shelter <- readRDS(test_path("fixtures", "sigband_shelter.rds"))

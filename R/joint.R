@@ -3,10 +3,11 @@
 # The influence function of a response at horizon h is indexed by the date t
 # of the shock: row t of the regression of y[t + h]. Placed on one grid of
 # shock dates, the influence functions of all responses form a matrix Psi
-# with one column per response. Newey-West with bandwidth H on Psi is the
-# covariance of the stacked system of all horizons (Inoue, Jorda and
-# Kuersteiner 2024, eq. 13): the scores of different horizons at the same
-# date are correlated, and up to H periods apart. Its correlation R, scaled
+# with one column per response. A HAC estimator on Psi is the covariance of
+# the stacked system of all horizons (Inoue, Jorda and Kuersteiner 2026,
+# eq. 5.1). The scores of different horizons at the same date are
+# correlated, and so are those up to H periods apart, which share shocks;
+# hence Newey-West with bandwidth H. Its correlation R, scaled
 # by the reported standard errors D, gives vcov() = D R D, whose diagonal
 # matches std.error and which is positive semidefinite whenever Omega is
 # (always except for two-way clustering, Cameron, Gelbach and Miller 2011).
@@ -230,7 +231,7 @@ joint_vcov <- function(x, call = rlang::caller_env()) {
 
 # Significance bands -----------------------------------------------------------
 
-# Significance bands of Inoue, Jorda and Kuersteiner (2024, Section 6) need
+# Significance bands of Inoue, Jorda and Kuersteiner (2026, Section 6) need
 # the projection of a single coefficient of a linear model: an observed
 # shock, recursive() with method "controls" or iv(), without states, for a
 # time series.
@@ -245,9 +246,9 @@ significance_available <- function(spec) {
 # function is psi0_t = z~_t y~_t / sum(z~ s~), with s~ the shock and z~ its
 # instrument net of the controls (z~ = s~ for an observed shock). Since
 # y~ = u + beta s~, psi0 = psi + beta G s~ with the weights G of the fit.
-# As in the authors' regression of eta = z~ y~ on a constant, psi0 is
-# centred; Newey-West with bandwidth L on the shock dates, without
-# small-sample factor.
+# As in the regression of eta = z~ y~ on a constant (Inoue, Jorda and
+# Kuersteiner 2026, Section 6.1), psi0 is centred; Newey-West with bandwidth
+# L on the shock dates, without small-sample factor.
 #
 # `pieces` holds one block of responses per fit, in the order of the rows
 # of the result before sorting: the number of responses and, for fits with

@@ -244,8 +244,8 @@ panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
 #'   because it depends on the frequency of the data.
 #'
 #' @details Inference after choosing the lag length from the data is not
-#'   robust to that choice (Montiel Olea and Plagborg-Møller 2021). A generous
-#'   fixed number of lags is the safer choice.
+#'   robust to that choice (Montiel Olea and Plagborg-Møller 2021, Section 6).
+#'   A generous fixed number of lags is the safer choice.
 #'
 #' @return An object describing the lag selection, for `lp()`.
 #'
@@ -255,7 +255,7 @@ panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
 #'
 #' Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
 #' Inference Is Simpler and More Robust Than You Think." *Econometrica*,
-#' 89(4), 1789-1823.
+#' 89(4), 1789-1823. \doi{10.3982/ECTA18756}
 #' @export
 #' @examples
 #' select_lags("BIC", max = 8)
@@ -303,11 +303,20 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' projection (Montiel Olea and Plagborg-Moller 2021), for which
 #' heteroskedasticity-robust standard errors are valid. Leaving them out is
 #' common with shocks from high-frequency data (e.g. Inoue, Jorda and
-#' Kuersteiner 2024) and is reasonable when the shock cannot be predicted
-#' from the other lags in the regression; otherwise the responses change.
-#' Without the lags of the shock, `lp()` uses Newey-West standard errors by
-#' default in time series and warns when `"HC0"`, `"HC1"` or `"iid"` are
-#' chosen.
+#' Kuersteiner 2026, Section 6.2) and is reasonable when the shock cannot be
+#' predicted from the other lags in the regression; otherwise the responses
+#' change. Without the lags of the shock, `lp()` uses Newey-West standard
+#' errors by default in time series and warns when `"HC0"`, `"HC1"` or
+#' `"iid"` are chosen.
+#'
+#' @references
+#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Projections. *Econometrics Journal* 29(1), 2-26.
+#' \doi{10.1093/ectj/utaf004}
+#'
+#' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+#' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
+#' 1789-1823. \doi{10.3982/ECTA18756}
 #'
 #' @return An object with the options, for the `options` argument of `lp()`.
 #' @export

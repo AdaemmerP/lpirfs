@@ -116,9 +116,10 @@
 #' impact response of a shock on itself with [recursive()], do not count.
 #'
 #' The correlation comes from the influence functions of all horizons,
-#' aligned by the date of the shock, with Newey-West and bandwidth
-#' `horizons` (Inoue, Jorda and Kuersteiner 2024): the estimates of
-#' different horizons share the shocks between their dates. In a panel the
+#' aligned by the date of the shock: the covariance of the stacked system of
+#' all horizons (Inoue, Jorda and Kuersteiner 2026, Section 5.1), with
+#' Newey-West and bandwidth `horizons`, since the estimates of different
+#' horizons share the shocks between their dates. In a panel the
 #' influence functions are summed per cluster for `"cluster"`, per period
 #' with Newey-West for `"DK"`, and per unit with Newey-West for the others;
 #' `"twoway"` clusters them by unit and period. `vcov()` returns the joint
@@ -127,7 +128,8 @@
 #'
 #' @section Significance bands:
 #' `tidy(fit, significance = TRUE)` and `autoplot(fit, significance = TRUE)`
-#' add significance bands around zero (Inoue, Jorda and Kuersteiner 2024).
+#' add significance bands around zero (Inoue, Jorda and Kuersteiner 2026,
+#' Section 6).
 #' They show how far the estimates would spread if the shock had no effect
 #' at any horizon; if the response lies outside its band at one or more
 #' horizons, this hypothesis is rejected at level `1 - level`. Their standard
@@ -137,9 +139,9 @@
 #' Newey-West with this bandwidth understates the standard error, and the
 #' test rejects too often: with 100 observations and horizons 0 to 8, about
 #' 10% of the time at a nominal 5% in the simulations of Inoue, Jorda and
-#' Kuersteiner (2024, Figure 5), and below 5% with 500 observations. They are
-#' available for time series with an observed shock, [recursive()] with
-#' `method = "controls"` or [iv()], without `state`.
+#' Kuersteiner (2026, Section 6.3 and Figure 5), and below 5% with 500
+#' observations. They are available for time series with an observed shock,
+#' [recursive()] with `method = "controls"` or [iv()], without `state`.
 #'
 #' @section Functions with the same name:
 #' lpSolve and mgcv have a function `lp()` for linear programming, and
@@ -211,19 +213,20 @@
 #' Dunn, O. J. (1961). Multiple Comparisons Among Means. *Journal of the
 #' American Statistical Association* 56(293), 52-64.
 #'
-#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2024). Inference for Local
-#' Projections. *Econometrics Journal*.
+#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Projections. *Econometrics Journal* 29(1), 2-26.
+#' \doi{10.1093/ectj/utaf004}
 #'
 #' Jorda, O. and Taylor, A. M. (2025). Local Projections. *Journal of
 #' Economic Literature* 63(1), 59-110.
 #'
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
 #' Confidence Bands: Theory, Implementation, and an Application to SVARs.
-#' *Journal of Applied Econometrics* 34(1), 1-17.
+#' *Journal of Applied Econometrics* 34(1), 1-17. \doi{10.1002/jae.2656}
 #'
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
-#' 1789-1823.
+#' 1789-1823. \doi{10.3982/ECTA18756}
 #'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
@@ -440,8 +443,8 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   if (stored_bytes > influence_max_bytes) influence <- drop_influence(influence)
 
   irf <- bind_columns(irf)
-  # The bandwidth of the significance bands is the largest horizon, as in
-  # Inoue, Jorda and Kuersteiner (2024), whatever `vcov`.
+  # The bandwidth of the significance bands is the largest horizon, as in the
+  # replication code of Inoue, Jorda and Kuersteiner (2026), whatever `vcov`.
   sig <- null_se(null_pieces, spec@horizons)
   irf$sig.se <- ifelse(!is.na(sig) & !is.na(irf$std.error) &
                          irf$std.error == 0, 0, sig)

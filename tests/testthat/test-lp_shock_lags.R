@@ -95,9 +95,9 @@ test_that("heteroskedasticity-robust errors without lags of the shock warn", {
 })
 
 
-# Inoue, Jorda and Kuersteiner (2024), Section 6.2 -------------------------------
+# Shelter example on the data of Inoue, Jorda and Kuersteiner (2026) ----------
 
-test_that("lp() reproduces the responses of Inoue, Jorda and Kuersteiner (2024)", {
+test_that("lp() reproduces the responses of the transcription of Figure4.do", {
   shelter <- readRDS(test_path("fixtures", "sigband_shelter.rds"))
   ref <- readRDS(test_path("fixtures", "sigband_reference.rds"))
   opts <- lp_options(shock_lags = FALSE, nw_lag = ref$nw_lag)

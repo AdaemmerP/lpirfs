@@ -18,15 +18,16 @@
 #'   [state()], the regimes to show, by their `labels`, and `difference` if
 #'   it was estimated; all if `NULL`.
 #' @param significance If `TRUE`, add dashed significance bands around zero
-#'   for the largest level, as in Inoue, Jorda and Kuersteiner (2024,
+#'   for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
 #'   Figure 4); see the section in [lp()].
 #' @param ... Not used.
 #'
 #' @return A ggplot object, which can be changed further with ggplot2.
 #'   `plot()` draws it and returns it invisibly.
 #' @references
-#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2024). Inference for Local
-#' Projections. *Econometrics Journal*.
+#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Projections. *Econometrics Journal* 29(1), 2-26.
+#' \doi{10.1093/ectj/utaf004}
 #'
 #' Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
 #' Figures and Presentations That Are Friendly to Colorblind People.
@@ -141,7 +142,7 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
   caption <- paste(if (sp@bands == "supt") "Sup-t bands:" else
     "Pointwise bands:", bands)
   # Significance bands around zero at the largest level, dashed as in Inoue,
-  # Jorda and Kuersteiner (2024, Figure 4).
+  # Jorda and Kuersteiner (2026, Figure 4).
   sig_lines <- NULL
   if (significance) {
     sig_lines <- lapply(c("sig.low", "sig.high"), function(v) {

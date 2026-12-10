@@ -23,8 +23,8 @@ lags, and uses it for all horizons. Use it in the \code{lags} argument of
 }
 \details{
 Inference after choosing the lag length from the data is not
-robust to that choice (Montiel Olea and Plagborg-Møller 2021). A generous
-fixed number of lags is the safer choice.
+robust to that choice (Montiel Olea and Plagborg-Møller 2021, Section 6).
+A generous fixed number of lags is the safer choice.
 }
 \examples{
 select_lags("BIC", max = 8)
@@ -43,5 +43,5 @@ Selection in Small Samples." \emph{Biometrika}, 76(2), 297-307.
 
 Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
 Inference Is Simpler and More Robust Than You Think." \emph{Econometrica},
-89(4), 1789-1823.
+89(4), 1789-1823. \doi{10.3982/ECTA18756}
 }

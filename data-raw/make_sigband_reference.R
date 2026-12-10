@@ -1,6 +1,6 @@
 # Reference values for the significance bands of Inoue, Jorda and Kuersteiner
-# (2024, Section 6), application of Section 6.2: response of shelter PCE
-# prices to a Bauer and Swanson (2023) monetary policy shock.
+# (2026, Section 6.1) on the data of the authors' replication files: response
+# of shelter PCE prices to a Bauer and Swanson (2023) monetary policy shock.
 #
 # Source: replication code of the authors, github.com/ojorda/Econometrics-Journal
 # (CC0), "Replication Code.zip": Figure4.do and sigband_shelterinf.dta. The
@@ -8,16 +8,14 @@
 # The transcription is an additional check; the reference that does not come
 # from lpirfs is sandwich::NeweyWest() in the tests.
 #
-# Specification as described in the text of Section 6.2: the long difference
-# 100 (y[t+h] - y[t-1]) of the log shelter PCE price index on 12 lags of
-# shelter inflation, the unemployment rate and the federal funds rate, with
-# the shock in t, horizons 0 to 48, Newey-West with 48 lags. Figure4.do as
-# published uses housing completions, smoothed, as the outcome and two more
-# controls; the text of the paper is followed here. The point estimates of
-# this specification agree with Figure 4 of the paper. The analytic
-# significance bands of Figure 4 come close to those of the specification
-# with the two further controls of Figure4.do (12 lags of the growth rates of
-# housing starts and completions), which are therefore kept as variants.
+# Base specification: the long difference 100 (y[t+h] - y[t-1]) of the log
+# shelter PCE price index (lpcepi_house in Figure4.do) on 12 lags of shelter
+# inflation, the unemployment rate and the federal funds rate, with the shock
+# in t, horizons 0 to 48, Newey-West with 48 lags. Figure4.do, and Figure 4
+# of the paper, use housing completions, smoothed, as the outcome; the
+# shelter outcome is kept here as an example on the same data. The variants
+# "script_controls*" add the further controls of Figure4.do (12 lags of the
+# growth rates of housing starts and completions).
 #
 # Run from the package root:
 #
@@ -119,9 +117,9 @@ lag_block <- function(vars) {
   do.call(cbind, out)
 }
 
-text_controls   <- c("d_shelter", "urate", "stir")
-script_controls <- c(text_controls, "d_starts", "d_completions")
-controls_lags <- cbind(1, lag_block(c(text_controls, "shock")))
+base_controls   <- c("d_shelter", "urate", "stir")
+script_controls <- c(base_controls, "d_starts", "d_completions")
+controls_lags <- cbind(1, lag_block(c(base_controls, "shock")))
 
 # 100 (y[t+h] - y[t-1])
 lhs <- function(h) lead(shelter$shelter, h) - lagm(shelter$shelter, 1)
@@ -216,9 +214,9 @@ variant <- function(authors, controls, shock_lags) {
 }
 
 reference <- list(
-  authors           = variant(TRUE,  text_controls, FALSE),
-  horizon           = variant(FALSE, text_controls, FALSE),
-  horizon_shocklags = variant(FALSE, text_controls, TRUE),
+  authors           = variant(TRUE,  base_controls, FALSE),
+  horizon           = variant(FALSE, base_controls, FALSE),
+  horizon_shocklags = variant(FALSE, base_controls, TRUE),
   script_controls   = variant(TRUE,  script_controls, FALSE),
   script_controls_horizon = variant(FALSE, script_controls, FALSE),
   script_controls_horizon_shocklags = variant(FALSE, script_controls, TRUE)
@@ -250,8 +248,9 @@ local({
 saveRDS(shelter, "tests/testthat/fixtures/sigband_shelter.rds", version = 2)
 saveRDS(
   list(
-    source = paste("Inoue, Jorda and Kuersteiner (2024), Section 6.2;",
-                   "Figure4.do, github.com/ojorda/Econometrics-Journal"),
+    source = paste("Inoue, Jorda and Kuersteiner (2026), Section 6.1;",
+                   "Figure4.do with the shelter outcome,",
+                   "github.com/ojorda/Econometrics-Journal"),
     horizons = H, lags = lags, nw_lag = H, alpha = alpha,
     variants = reference
   ),
