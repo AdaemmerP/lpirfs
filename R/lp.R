@@ -283,6 +283,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
       tg <- des$targets
       scale <- if (type == "recursive_jorda") rep(1, nrow(tg)) else
         unname(size[tg$shock])
+  check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
       est <- fit$estimate * scale
       se  <- sqrt(apply(V, 3, diag)) * scale
       se  <- matrix(se, nrow(est), ncol(est))

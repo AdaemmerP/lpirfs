@@ -306,6 +306,16 @@ test_that("lp() explains problems with panel data", {
   })
 })
 
+test_that("lp() names the package whose panel() masks lpirfs::panel()", {
+  panel <- fixest::panel
+  expect_snapshot(error = TRUE, {
+    lp(sim_panel, outcome = y, shock = x, lags = 1, panel = panel(id, year))
+  })
+  fit <- lp(sim_panel, outcome = y, shock = x, lags = 1, horizons = 2,
+            panel = lpirfs::panel(id, year))
+  expect_true(S7::S7_inherits(fit, lp_result))
+})
+
 test_that("regressors absorbed by the fixed effects are dropped", {
   d <- sim_panel
   d$trend <- d$year - 1960
