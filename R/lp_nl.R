@@ -458,12 +458,10 @@ lp_nl <- function(endog_data,
 
   # Matrices to store OLS parameters for regime 1 & 2
   b1_s1      <- matrix(NaN, specs$endog, specs$endog)
-  b1_low_s1  <- matrix(NaN, specs$endog, specs$endog)
-  b1_up_s1   <- matrix(NaN, specs$endog, specs$endog)
+  b1_hw_s1   <- rep(NaN, specs$endog)
 
   b1_s2      <- matrix(NaN, specs$endog, specs$endog)
-  b1_low_s2  <- matrix(NaN, specs$endog, specs$endog)
-  b1_up_s2   <- matrix(NaN, specs$endog, specs$endog)
+  b1_hw_s2   <- rep(NaN, specs$endog)
 
   # Define coefficient position to extract regime_1 and regime_2 parameters in loop
   start_nl_s1   <- 2
@@ -521,17 +519,21 @@ lp_nl <- function(endog_data,
 
            # Get standard errors and point estimates
            get_ols_vals <- lpirfs::get_std_err(yy, xx, lag_nw, k, specs)
-           std_err <- get_ols_vals[[1]]
            b       <- get_ols_vals[[2]]
+           b_cov   <- get_ols_vals[[3]]
 
            # Extract coefficients
            b1_s1[k, ]       <-   b[samp_nl_s1]
-           b1_low_s1[k, ]   <-   b[samp_nl_s1] - std_err[samp_nl_s1]
-           b1_up_s1[k, ]    <-   b[samp_nl_s1] + std_err[samp_nl_s1]
-
            b1_s2[k, ]       <-   b[samp_nl_s2]
-           b1_low_s2[k, ]   <-   b[samp_nl_s2] - std_err[samp_nl_s2]
-           b1_up_s2[k, ]    <-   b[samp_nl_s2] + std_err[samp_nl_s2]
+
+           # The response is the linear combination b1_s1[k, ] %*% d[, s] (regime 1)
+           # or b1_s2[k, ] %*% d[, s] (regime 2). Its band uses the variance d' V d
+           # with the covariance V of the coefficients on the first lags of the
+           # regime (Jorda, 2005).
+           b1_cov_s1        <-   b_cov[samp_nl_s1, samp_nl_s1]
+           b1_cov_s2        <-   b_cov[samp_nl_s2, samp_nl_s2]
+           b1_hw_s1[k]      <-   specs$confint*sqrt(drop(t(d[, s]) %*% b1_cov_s1 %*% d[, s]))
+           b1_hw_s2[k]      <-   specs$confint*sqrt(drop(t(d[, s]) %*% b1_cov_s2 %*% d[, s]))
 
            # Get diagnostocs for summary
            get_diagnost              <- lpirfs::ols_diagnost(yy[, k], xx)
@@ -544,12 +546,12 @@ lp_nl <- function(endog_data,
 
           # Estimate local projections
            irf_temp_s1_mean[, h + 1] <- t(b1_s1        %*%  d[ , s])
-           irf_temp_s1_low[,  h + 1] <- t(b1_low_s1    %*%  d[ , s])
-           irf_temp_s1_up[,   h + 1] <- t(b1_up_s1     %*%  d[ , s])
+           irf_temp_s1_low[,  h + 1] <- irf_temp_s1_mean[, h + 1] - b1_hw_s1
+           irf_temp_s1_up[,   h + 1] <- irf_temp_s1_mean[, h + 1] + b1_hw_s1
 
            irf_temp_s2_mean[, h + 1] <- t(b1_s2        %*%  d[ , s])
-           irf_temp_s2_low[,  h + 1] <- t(b1_low_s2    %*%  d[ , s])
-           irf_temp_s2_up[,   h + 1] <- t(b1_up_s2     %*%  d[ , s])
+           irf_temp_s2_low[,  h + 1] <- irf_temp_s2_mean[, h + 1] - b1_hw_s2
+           irf_temp_s2_up[,   h + 1] <- irf_temp_s2_mean[, h + 1] + b1_hw_s2
 
            # Give rownames
            rownames(diagnost_each_k) <- paste("h", h, ":", specs$column_names, sep ="")
@@ -652,8 +654,8 @@ lp_nl <- function(endog_data,
 
               # Get standard errors and point estimates. Set k = 1 because endogenous variable is numeric vector
               get_ols_vals <- lpirfs::get_std_err(yy, xx, lag_nw, 1, specs)
-              std_err <- get_ols_vals[[1]]
               b       <- get_ols_vals[[2]]
+              b_cov   <- get_ols_vals[[3]]
 
              # Set start and values of parameters for regime 2
               start_nl_s2     <- 2 + specs$endog*lag_choice
@@ -662,12 +664,13 @@ lp_nl <- function(endog_data,
 
              # Fill paramater matrices
               b1_s1[k, ]      <-   b[samp_nl_s1]
-              b1_low_s1[k, ]  <-   b[samp_nl_s1] - std_err[samp_nl_s1]
-              b1_up_s1[k, ]   <-   b[samp_nl_s1] + std_err[samp_nl_s1]
-
               b1_s2[k, ]      <-   b[samp_nl_s2]
-              b1_low_s2[k, ]  <-   b[samp_nl_s2] - std_err[samp_nl_s2]
-              b1_up_s2[k, ]   <-   b[samp_nl_s2] + std_err[samp_nl_s2]
+
+              # Bands from the variance d' V d of the linear combination (Jorda, 2005)
+              b1_cov_s1       <-   b_cov[samp_nl_s1, samp_nl_s1]
+              b1_cov_s2       <-   b_cov[samp_nl_s2, samp_nl_s2]
+              b1_hw_s1[k]     <-   specs$confint*sqrt(drop(t(d[, s]) %*% b1_cov_s1 %*% d[, s]))
+              b1_hw_s2[k]     <-   specs$confint*sqrt(drop(t(d[, s]) %*% b1_cov_s2 %*% d[, s]))
 
 
 
@@ -685,12 +688,12 @@ lp_nl <- function(endog_data,
 
              # Estimate local projections
               irf_temp_s1_mean[, h + 1] <- t(b1_s1        %*%  d[ , s])
-              irf_temp_s1_low[,  h + 1] <- t(b1_low_s1    %*%  d[ , s])
-              irf_temp_s1_up[,   h + 1] <- t(b1_up_s1     %*%  d[ , s])
+              irf_temp_s1_low[,  h + 1] <- irf_temp_s1_mean[, h + 1] - b1_hw_s1
+              irf_temp_s1_up[,   h + 1] <- irf_temp_s1_mean[, h + 1] + b1_hw_s1
 
               irf_temp_s2_mean[, h + 1] <- t(b1_s2        %*%  d[ , s])
-              irf_temp_s2_low[,  h + 1] <- t(b1_low_s2    %*%  d[ , s])
-              irf_temp_s2_up[,   h + 1] <- t(b1_up_s2     %*%  d[ , s])
+              irf_temp_s2_low[,  h + 1] <- irf_temp_s2_mean[, h + 1] - b1_hw_s2
+              irf_temp_s2_up[,   h + 1] <- irf_temp_s2_mean[, h + 1] + b1_hw_s2
 
               # Save full summary matrix in list for each horizon
               diagnost_ols_each_h[[h]]        <- diagnost_each_k
