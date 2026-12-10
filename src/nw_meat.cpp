@@ -1,4 +1,5 @@
 #include <RcppArmadillo.h>
+#include <R_ext/BLAS.h>
 #include <algorithm>
 
 // Bartlett-weighted long-run covariance of the rows of Psi (n x q), ordered
@@ -25,4 +26,30 @@ arma::mat nw_meat(const arma::mat& Psi, int L) {
     S += w * (G + G.t());
   }
   return S;
+}
+
+// Diagonal of nw_meat(Psi, L): the long-run variance of each column. Used
+// for the standard errors under the null of significance bands, where only
+// the variances of many columns are needed.
+// [[Rcpp::export]]
+arma::vec nw_diag(const arma::mat& Psi, int L) {
+  if (L < 0) {
+    Rcpp::stop("The bandwidth L must be non-negative.");
+  }
+  const arma::uword n = Psi.n_rows;
+  const arma::uword lmax = std::min<arma::uword>(L, n > 0 ? n - 1 : 0);
+  const int one = 1;
+  arma::vec s(Psi.n_cols);
+  for (arma::uword j = 0; j < Psi.n_cols; ++j) {
+    const double* x = Psi.colptr(j);
+    int len = static_cast<int>(n);
+    double v = F77_CALL(ddot)(&len, x, &one, x, &one);
+    for (arma::uword l = 1; l <= lmax; ++l) {
+      len = static_cast<int>(n - l);
+      const double g = F77_CALL(ddot)(&len, x + l, &one, x, &one);
+      v += 2.0 * (1.0 - static_cast<double>(l) / (L + 1.0)) * g;
+    }
+    s[j] = v;
+  }
+  return s;
 }

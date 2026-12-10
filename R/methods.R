@@ -13,19 +13,23 @@
 #'
 #' * `tidy()` returns one row per outcome, shock, state and horizon with the
 #'   estimate, its standard error and the band for each confidence level.
+#'   With `significance = TRUE` it adds the significance band around zero,
+#'   `sig.low` and `sig.high` (see the section in [lp()]).
 #' * `glance()` returns one row per regression with its diagnostics.
 #' * `coef()` returns the estimated responses as a named vector, `confint()`
-#'   their bands for any level and `nobs()` the number of observations per
-#'   horizon.
+#'   their bands for any level, `vcov()` their joint covariance across
+#'   horizons, outcomes and shocks, and `nobs()` the number of observations
+#'   per horizon.
 #' * `summary()` prints the responses to each shock with standard errors.
 #' * `x$irf`, `x$diagnostics`, `x$coefficients`, `x$nobs` and
 #'   `x$shock_matrix` give the same results as `tidy(x)`, `glance(x)`,
 #'   `coef(x)` and `nobs(x)`, and the shock matrix of
 #'   `recursive(method = "jorda")`.
 #'
-#' The responses are estimated separately at each horizon. Their estimates
-#' are correlated across horizons, so a band for the whole response needs
-#' more than the pointwise bands shown here.
+#' The bands of `tidy()` and `confint()` follow `bands` of [lp()]: pointwise
+#' or simultaneous (sup-t). For a level that `lp()` did not compute, the
+#' sup-t critical values are computed again from the stored influence
+#' functions.
 #'
 #' @param x,object The result of [lp()].
 #' @param conf.level Confidence levels of the bands. `NULL` uses the largest
@@ -34,12 +38,15 @@
 #'   missing.
 #' @param level Confidence level for `confint()`; `NULL` uses the largest
 #'   level of `lp()`'s `level`.
+#' @param significance If `TRUE`, add the significance bands around zero for
+#'   each level.
 #' @param row.names,optional Not used.
 #' @param ... Not used.
 #'
 #' @return `tidy()`, `glance()` and `as.data.frame()` return data frames,
 #'   `coef()` a named vector, `confint()` a matrix with the lower and upper
-#'   bounds and `nobs()` an integer vector named by horizon.
+#'   bounds, `vcov()` a matrix with the names of `coef()` and `nobs()` an
+#'   integer vector named by horizon.
 #' @name lp_methods
 #' @examples
 #' fit <- lp(
@@ -56,22 +63,32 @@
 #' glance(fit)
 #' head(coef(fit))
 #' head(confint(fit, level = 0.95))
+#' vcov(fit)[1:3, 1:3]
+#' tidy(fit, significance = TRUE)
 #' nobs(fit)
 #' summary(fit)
 NULL
 
 S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
-                                                 ...) {
+                                                 significance = FALSE, ...) {
   levels <- conf_levels(x, conf.level)
+  check_flag(significance)
+  if (significance) check_significance(x)
   irf <- x@irf
   out <- lapply(levels, function(l) {
-    z <- z_value(l)
-    data.frame(
+    half <- band_halfwidth(x, l)
+    d <- data.frame(
       irf[c("outcome", "shock", "state", "h", "estimate", "std.error")],
-      conf.low   = irf$estimate - z * irf$std.error,
-      conf.high  = irf$estimate + z * irf$std.error,
+      conf.low   = irf$estimate - half,
+      conf.high  = irf$estimate + half,
       conf.level = l
     )
+    if (significance) {
+      sig <- significance_critical(irf, l) * irf$sig.se
+      d$sig.low  <- -sig
+      d$sig.high <- sig
+    }
+    d
   })
   out <- do.call(rbind, out)
   rownames(out) <- NULL
@@ -100,15 +117,18 @@ S7::`method<-`(confint, lp_result, value = function(object, parm,
     cli_abort("{.arg level} must be a single confidence level.")
   }
   irf <- object@irf
-  z <- z_value(level)
-  out <- cbind(irf$estimate - z * irf$std.error,
-               irf$estimate + z * irf$std.error)
+  half <- band_halfwidth(object, level)
+  out <- cbind(irf$estimate - half, irf$estimate + half)
   a <- (1 - level) / 2
   dimnames(out) <- list(irf_names(irf),
                         paste(format(100 * c(a, 1 - a), trim = TRUE,
                                      scientific = FALSE, digits = 3), "%"))
   if (!missing(parm)) out <- out[parm, , drop = FALSE]
   out
+})
+
+S7::`method<-`(vcov, lp_result, value = function(object, ...) {
+  joint_vcov(object)
 })
 
 S7::`method<-`(nobs, lp_result, value = function(object, ...) {
@@ -138,6 +158,27 @@ S7::`method<-`(.DollarNames, lp_result, value = function(x,
 })
 
 dollar_names <- c("irf", "diagnostics", "coefficients", "nobs", "shock_matrix")
+
+# Significance bands need a response that is a single coefficient of a
+# linear model; see significance_available().
+check_significance <- function(x, call = rlang::caller_env()) {
+  if (significance_available(x@spec)) return(invisible())
+  sp <- x@spec
+  why <- if (!is.null(sp@panel)) {
+    "panels"
+  } else if (!is.null(sp@state)) {
+    "{.fn state}"
+  } else {
+    "{.code recursive(method = \"jorda\")}"
+  }
+  cli_abort(c(
+    paste0("Significance bands are not available for ", why, "."),
+    "i" = "They are available for time series with an observed shock,
+           {.code recursive(method = \"controls\")} or {.fn iv}, without
+           {.fn state}.",
+    "i" = "Use {.code significance = FALSE}."
+  ), call = call)
+}
 
 conf_levels <- function(x, conf.level, call = rlang::caller_env()) {
   if (is.null(conf.level)) return(max(x@spec@level))
@@ -180,6 +221,7 @@ header_lines <- function(x) {
   }
   if (!sp@options@shock_lags) lags <- paste(lags, "(none of the shock)")
   bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
+  if (sp@bands == "supt") bands <- paste(bands, "(sup-t)")
   lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
                             lags, vcov_label(sp@vcov), bands))
 

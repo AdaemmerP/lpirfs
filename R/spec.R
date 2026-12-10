@@ -8,7 +8,7 @@ vcov_choices_panel <- c("HC0", "HC1", "NW", "iid", "cluster", "twoway", "DK")
 resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                          horizons, identify, state, panel, transform,
                          shock_size, vcov, level, options,
-                         call = rlang::caller_env()) {
+                         bands = "pointwise", call = rlang::caller_env()) {
 
   # Arguments without the data -------------------------------------------------
 
@@ -32,6 +32,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   transform  <- rlang::arg_match(transform, c("level", "long_diff", "cumulative"),
                                  error_call = call)
   shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
+  bands      <- rlang::arg_match(bands, c("pointwise", "supt"), error_call = call)
   horizons   <- check_whole(horizons, call = call)
   level      <- check_level(level, call)
 
@@ -293,6 +294,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     vcov            = vcov,
     estimator       = lp_ols(),
     level           = level,
+    bands           = bands,
     options         = options
   )
 

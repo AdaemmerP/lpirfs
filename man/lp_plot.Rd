@@ -13,6 +13,10 @@ and shocks to show; all if \code{NULL}. Useful for large systems.}
 \code{\link[=state]{state()}}, the regimes to show, by their \code{labels}, and \code{difference} if
 it was estimated; all if \code{NULL}.}
 
+\item{significance}{If \code{TRUE}, add dashed significance bands around zero
+for the largest level, as in Inoue, Jorda and Kuersteiner (2024,
+Figure 4); see the section in \code{\link[=lp]{lp()}}.}
+
 \item{...}{Not used.}
 }
 \value{
@@ -27,8 +31,9 @@ darker. With \code{\link[=state]{state()}}, each regime has its own colour, name
 variable, orange for high values and grey for the difference. The colours
 carry no meaning such as good or bad times and remain distinguishable with
 colour vision deficiencies (Okabe and Ito 2008); they can be changed with
-\code{\link[ggplot2:scale_manual]{ggplot2::scale_colour_manual()}} as in the examples. \code{plot()} draws the
-same figure.
+\code{\link[ggplot2:scale_manual]{ggplot2::scale_colour_manual()}} as in the examples. The bands are
+pointwise or simultaneous (sup-t), as chosen in \code{\link[=lp]{lp()}}; the caption says
+which. \code{plot()} draws the same figure.
 }
 \examples{
 fit <- lp(
@@ -67,6 +72,9 @@ autoplot(fit) +
   )
 }
 \references{
+Inoue, A., Jorda, O. and Kuersteiner, G. M. (2024). Inference for Local
+Projections. \emph{Econometrics Journal}.
+
 Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
 Figures and Presentations That Are Friendly to Colorblind People.
 \url{https://jfly.uni-koeln.de/color/}

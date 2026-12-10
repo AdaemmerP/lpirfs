@@ -19,6 +19,7 @@ lp(
   shock_size = c("unit", "sd"),
   vcov = NULL,
   level = c(0.68, 0.9),
+  bands = c("pointwise", "supt"),
   options = lp_options()
 )
 }
@@ -73,6 +74,10 @@ variable for an observed shock, of the orthogonalised innovation with
 
 \item{level}{The confidence levels of the bands, numbers between 0 and 1.}
 
+\item{bands}{\code{"pointwise"} for bands that hold at each horizon, \code{"supt"}
+for simultaneous bands that hold at all horizons of a response
+together; see the section on bands.}
+
 \item{options}{Further settings from \code{\link[=lp_options]{lp_options()}}.}
 }
 \value{
@@ -80,7 +85,8 @@ An object with the impulse responses. Use \link[generics:tidy]{tidy()}
 for a data frame with estimates, standard errors and bands,
 \link[ggplot2:autoplot]{autoplot()} or \code{plot()} for figures, \code{summary()}
 for tables and \link[generics:glance]{glance()} for the diagnostics of each
-regression. \code{coef()}, \code{confint()} and \code{nobs()} work as for other models.
+regression. \code{coef()}, \code{confint()}, \code{vcov()} and \code{nobs()} work as for
+other models.
 }
 \description{
 \code{lp()} estimates impulse responses by local projections (Jorda 2005): for
@@ -201,6 +207,45 @@ the number of clusters \code{G} (for \code{"twoway"} the smaller of the two) and
 count fixed effects nested in a cluster as one parameter. \code{"NW"} and \code{"DK"} have no correction.
 }
 
+\section{Bands}{
+
+With \code{bands = "pointwise"}, the band at each horizon covers the response
+at that horizon with probability \code{level}: estimate +- z * std.error. With
+\code{bands = "supt"}, the bands are simultaneous: for each outcome, shock and
+state, the band covers the response at all horizons together with
+probability \code{level} (Montiel Olea and Plagborg-Moller 2019). They use one
+critical value for all horizons, the quantile of the largest absolute
+value of a normal vector with the correlation of the estimates across
+horizons, from 10,000 draws. The draws use a fixed seed of their own, so
+the bands are reproducible and the random numbers of the session are left
+unchanged. Responses that are set rather than estimated, such as the
+impact response of a shock on itself with \code{\link[=recursive]{recursive()}}, do not count.
+
+The correlation comes from the influence functions of all horizons,
+aligned by the date of the shock, with Newey-West and bandwidth
+\code{horizons} (Inoue, Jorda and Kuersteiner 2024): the estimates of
+different horizons share the shocks between their dates. In a panel the
+influence functions are summed per cluster for \code{"cluster"}, per period
+with Newey-West for \code{"DK"}, and per unit with Newey-West for the others;
+\code{"twoway"} clusters them by unit and period. \code{vcov()} returns the joint
+covariance of all responses: this correlation, scaled by the standard
+errors, so that its diagonal is \code{std.error^2}.
+}
+
+\section{Significance bands}{
+
+\code{tidy(fit, significance = TRUE)} and \code{autoplot(fit, significance = TRUE)}
+add significance bands around zero (Inoue, Jorda and Kuersteiner 2024).
+They show how far the estimates would spread if the shock had no effect
+at any horizon; if the response lies outside its band at one or more
+horizons, this hypothesis is rejected at level \code{1 - level}. Their standard
+error \code{sig.se} is that of the estimate under the hypothesis, with
+Newey-West and bandwidth \code{horizons}, and the critical value divides
+\code{1 - level} among the horizons (Bonferroni; Dunn 1961). They are
+available for time series with an observed shock, \code{\link[=recursive]{recursive()}} with
+\code{method = "controls"} or \code{\link[=iv]{iv()}}, without \code{state}.
+}
+
 \section{Functions with the same name}{
 
 lpSolve and mgcv have a function \code{lp()} for linear programming, and
@@ -222,6 +267,18 @@ fit <- lp(
 fit
 tidy(fit)
 autoplot(fit)
+
+# Simultaneous bands, with significance bands around zero
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  bands = "supt"
+)
+autoplot(fit, significance = TRUE)
 
 # Only the monetary policy shock
 lp(
@@ -313,8 +370,18 @@ Statistics} 80(4), 549-560.
 Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. \emph{American Economic Review} 95(1), 161-182.
 
+Dunn, O. J. (1961). Multiple Comparisons Among Means. \emph{Journal of the
+American Statistical Association} 56(293), 52-64.
+
+Inoue, A., Jorda, O. and Kuersteiner, G. M. (2024). Inference for Local
+Projections. \emph{Econometrics Journal}.
+
 Jorda, O. and Taylor, A. M. (2025). Local Projections. \emph{Journal of
 Economic Literature} 63(1), 59-110.
+
+Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
+Confidence Bands: Theory, Implementation, and an Application to SVARs.
+\emph{Journal of Applied Econometrics} 34(1), 1-17.
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),
