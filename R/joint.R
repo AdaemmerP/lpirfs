@@ -168,15 +168,18 @@ supt_critical <- function(x, levels, call = rlang::caller_env()) {
   )
 }
 
-# Draws V = Z R^{1/2} with the root from the eigendecomposition, which exists
-# for a singular R as well. If R has rank one, max_h |V_h| = |V_1| and the
-# critical value is the pointwise one.
+# Draws V = Z R^{1/2} with the symmetric root from the eigendecomposition,
+# which exists for a singular R as well. The symmetric root is unique, so the
+# draws do not depend on the signs of the eigenvectors that LAPACK returns.
+# If R has rank one, max_h |V_h| = |V_1| and the critical value is the
+# pointwise one.
 supt_value <- function(R, levels, Z) {
   e <- eigen(R, symmetric = TRUE)
   lambda <- pmax(e$values, 0)
   if (lambda[2] <= 1e-10 * lambda[1]) return(z_value(levels))
   k <- ncol(R)
-  V <- abs(Z[, seq_len(k), drop = FALSE] %*% (sqrt(lambda) * t(e$vectors)))
+  root <- e$vectors %*% (sqrt(lambda) * t(e$vectors))
+  V <- abs(Z[, seq_len(k), drop = FALSE] %*% root)
   m <- V[cbind(seq_len(nrow(V)), max.col(V, ties.method = "first"))]
   stats::quantile(m, levels, names = FALSE)
 }
