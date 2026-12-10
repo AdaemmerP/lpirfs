@@ -1,5 +1,9 @@
-# lpirfs 0.2.5.9000
-* The development version contains a faster implementation of the HP-filter. The function is called 'hp_filter_fast()'. 
+# lpirfs 0.2.6
+
+* Fixed the confidence bands of `lp_lin()` and `lp_nl()`, which ignored the 
+covariances between the coefficients. Depending on the signs in the Cholesky 
+shock matrix, the bands could be too wide or too narrow. They now use the variance 
+of the linear combination, as in Jordà (2005). All point estimates and the bands of the last variable in the ordering are unchanged.
 
 # lpirfs 0.2.5
 
