@@ -259,6 +259,14 @@ test_that("autoplot() draws the selected responses", {
     inherits(l$geom, "GeomRibbon")
   }, logical(1))), 2)
 
+  # Vertical grid lines at every whole horizon, none across
+  b <- ggplot2::ggplot_build(autoplot(fit))
+  x_minor <- b$layout$panel_params[[1]]$x$minor_breaks
+  expect_true(all(0:max(b$plot$data$h) %in% x_minor))
+  expect_true(all(x_minor[!is.na(x_minor)] == round(x_minor[!is.na(x_minor)])))
+  expect_s3_class(ggplot2::calc_element("panel.grid.major.y", b$plot$theme),
+                  "element_blank")
+
   expect_snapshot(error = TRUE, {
     autoplot(fit, outcome = GDP)
     autoplot(fit, shock = starts_with("x"))

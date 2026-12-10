@@ -3,7 +3,12 @@
 #' `autoplot()` draws the responses with one panel per outcome (rows) and
 #' shock (columns) and a band for each confidence level, the narrower bands
 #' darker. With [state()], each regime has its own colour, named by the
-#' `labels` of [state()]. `plot()` draws the same figure.
+#' `labels` of [state()]: blue for the regime of low values of the state
+#' variable, orange for high values and grey for the difference. The colours
+#' carry no meaning such as good or bad times and remain distinguishable with
+#' colour vision deficiencies (Okabe and Ito 2008); they can be changed with
+#' [ggplot2::scale_colour_manual()] as in the examples. `plot()` draws the
+#' same figure.
 #'
 #' @param object,x The result of [lp()].
 #' @param outcome,shock <[`tidy-select`][tidyselect::language]> The outcomes
@@ -15,21 +20,47 @@
 #'
 #' @return A ggplot object, which can be changed further with ggplot2.
 #'   `plot()` draws it and returns it invisibly.
+#' @references
+#' Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
+#' Figures and Presentations That Are Friendly to Colorblind People.
+#' <https://jfly.uni-koeln.de/color/>
+#'
 #' @name lp_plot
 #' @examples
-#' fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-#'           lags = 4, horizons = 12, identify = recursive())
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive()
+#' )
 #' autoplot(fit)
 #' autoplot(fit, outcome = c(GDP_gap, FF), shock = FF)
 #'
 #' # Two regimes, after Ramey and Zubairy (2018)
-#' fit <- lp(ag_data[-(1:6), ], outcome = c(Gov, GDP),
-#'           shock = Gov_shock_mean, lags = 4, controls = GDP_MA,
-#'           horizons = 20,
-#'           state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
-#'                         labels = c("recession", "expansion")))
+#' fit <- lp(
+#'   ag_data[-(1:6), ],
+#'   outcome = c(Gov, GDP),
+#'   shock = Gov_shock_mean,
+#'   lags = 4,
+#'   controls = GDP_MA,
+#'   horizons = 20,
+#'   state = state(
+#'     GDP_MA - 0.8,
+#'     transition = "logistic",
+#'     gamma = 3,
+#'     labels = c("recession", "expansion")
+#'   )
+#' )
 #' autoplot(fit)
 #' autoplot(fit, outcome = GDP, state = recession)
+#'
+#' # Own colours for the regimes, for lines and bands
+#' autoplot(fit) +
+#'   ggplot2::scale_colour_manual(
+#'     values = c(recession = "firebrick", expansion = "steelblue"),
+#'     aesthetics = c("colour", "fill")
+#'   )
 NULL
 
 S7::`method<-`(autoplot, lp_result, value = function(object,
@@ -87,9 +118,10 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
     ggplot2::geom_line(ggplot2::aes(colour = .data$state), linewidth = 0.6)
   }
   # Colours follow all regimes of the model, so that a regime keeps its
-  # colour when only some are shown.
+  # colour when only some are shown. Blue, orange and grey of Okabe and Ito
+  # (2008): neutral and distinguishable with colour vision deficiencies.
   colours <- if (!is.null(regimes)) {
-    stats::setNames(c("#2b6cb0", "#c53030", "#4a5568")[seq_along(regimes)],
+    stats::setNames(c("#0072B2", "#E69F00", "#4D4D4D")[seq_along(regimes)],
                     regimes)
   }
 
@@ -106,11 +138,16 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
       )
     ) +
     ggplot2::scale_x_continuous(breaks = horizon_breaks,
+                                minor_breaks = horizon_grid,
                                 expand = ggplot2::expansion(mult = 0.02)) +
     ggplot2::labs(x = "Horizon", y = "Response",
                   caption = paste("Pointwise bands:", bands)) +
     ggplot2::theme_bw() +
-    ggplot2::theme(panel.spacing.x = ggplot2::unit(1, "lines"))
+    # Responses exist only at whole horizons: vertical grid lines there, none
+    # across, where the zero line is the reference.
+    ggplot2::theme(panel.spacing.x = ggplot2::unit(1, "lines"),
+                   panel.grid.major.y = ggplot2::element_blank(),
+                   panel.grid.minor.y = ggplot2::element_blank())
   if (!is.null(regimes)) {
     p <- p +
       ggplot2::scale_colour_manual(values = colours, aesthetics = c("colour",
@@ -131,6 +168,10 @@ S7::`method<-`(plot, lp_result, value = function(x, ...) {
 horizon_breaks <- function(limits) {
   b <- pretty(limits)
   b[b == round(b)]
+}
+
+horizon_grid <- function(limits) {
+  seq(ceiling(limits[1]), floor(limits[2]))
 }
 
 # Names chosen with tidyselect among `choices`; NULL keeps all.
