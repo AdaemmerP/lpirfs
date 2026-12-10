@@ -11,22 +11,22 @@ hp_cycle_onesided(x, lambda)
 }
 \arguments{
 \item{x}{A numeric vector. Missing values at the start and the end are
-kept as `NA`; missing values in between are not allowed.}
+kept as \code{NA}; missing values in between are not allowed.}
 
 \item{lambda}{The smoothing parameter, a positive number. There is no
 default because it depends on the frequency of the data.}
 }
 \value{
-A numeric vector of the same length as `x`.
+A numeric vector of the same length as \code{x}.
 }
 \description{
-Returns the cyclical component of `x`, for use as a state variable in
-[state()]. `hp_cycle()` uses the two-sided filter, which draws on future
-values; `hp_cycle_onesided()` uses only values up to each period.
+Returns the cyclical component of \code{x}, for use as a state variable in
+\code{\link[=state]{state()}}. \code{hp_cycle()} uses the two-sided filter, which draws on future
+values; \code{hp_cycle_onesided()} uses only values up to each period.
 }
 \details{
-`hp_cycle_onesided()` filters the data up to each period `t` and
-  keeps the cycle at `t`; the first two periods are `NA`.
+\code{hp_cycle_onesided()} filters the data up to each period \code{t} and
+keeps the cycle at \code{t}; the first two periods are \code{NA}.
 }
 \examples{
 cycle <- hp_cycle(ag_data$GDP, lambda = 1600)
@@ -36,13 +36,13 @@ lines(cycle_rt, lty = 2)
 }
 \references{
 Hodrick, R.J., and Prescott, E. C. (1997). "Postwar U.S. Business Cycles:
-An Empirical Investigation." *Journal of Money, Credit and Banking*, 29(1),
+An Empirical Investigation." \emph{Journal of Money, Credit and Banking}, 29(1),
 1-16.
 
 Ravn, M.O., Uhlig, H. (2002). "On Adjusting the Hodrick-Prescott Filter for
-the Frequency of Observations." *Review of Economics and Statistics*, 84(2),
+the Frequency of Observations." \emph{Review of Economics and Statistics}, 84(2),
 371-376.
 }
 \seealso{
-[hamilton_cycle()], [hp_filter()]
+\code{\link[=hamilton_cycle]{hamilton_cycle()}}, \code{\link[=hp_filter]{hp_filter()}}
 }

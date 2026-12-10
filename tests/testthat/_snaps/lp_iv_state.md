@@ -21,3 +21,21 @@
       Observations: 234 (h = 0) to 214 (h = 20)
       Use summary(), tidy() or autoplot() to inspect the results.
 
+# autoplot() draws each regime in its own colour
+
+    Code
+      autoplot(fit, state = boom)
+    Condition
+      Error in `autoplot()`:
+      ! Can't select `state`.
+      i Choose among "recession", "expansion", and "difference".
+      Caused by error:
+      ! Can't select columns that don't exist.
+      x Column `boom` doesn't exist.
+    Code
+      autoplot(lin, state = high)
+    Condition
+      Error in `autoplot()`:
+      ! `state` can only be chosen for a model with `state()`.
+      i Leave `state` as `NULL`.
+

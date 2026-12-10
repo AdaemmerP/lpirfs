@@ -1,3 +1,66 @@
+# lpirfs 1.0.0
+
+## Breaking changes
+
+* `lp_lin()`, `lp_lin_iv()`, `lp_nl()`, `lp_nl_iv()`, `lp_lin_panel()`,
+  `lp_nl_panel()`, `plot_lin()` and `plot_nl()` have been removed and replaced
+  by `lp()`. Calling them gives an error that shows the equivalent `lp()` call.
+  See `vignette("migration", package = "lpirfs")`. To reproduce results from
+  earlier versions, install lpirfs 0.2.5 with `pak::pak("lpirfs@0.2.5")`.
+  In 1.0.x, a startup message points to `lp()` and the migration guide.
+* No longer available: prewhitening, different lag lengths per variable, lag
+  selection per regression, GMM, random effects and other panel models besides
+  fixed effects, `vcovBK` and `vcovG`.
+* Internal helper functions are no longer exported. `get_robust_cov_panel()`
+  and `get_robust_vcxt_panel()` have been removed.
+* dplyr, foreach, doParallel, gridExtra, plm, lmtest and sandwich are no
+  longer imported.
+
+## Bug fixes
+
+* In versions up to 0.2.5, the confidence bands of `lp_lin()` and `lp_nl()`
+  were computed incorrectly for all shocks except the last variable in the
+  Cholesky ordering. The standard errors of the individual coefficients were
+  aggregated without accounting for their covariances. Depending on the signs
+  in the Cholesky shock matrix, the bands could be too wide or too narrow.
+  `lp()` computes them as in Jordà (2005), using the variance of the linear
+  combination `d' V d`. Point estimates were not affected, and neither were
+  `lp_lin_iv()`, `lp_nl_iv()`, `lp_lin_panel()` and `lp_nl_panel()`. We
+  recommend recomputing results from `lp_lin()` and `lp_nl()` with `lp()`.
+* In versions up to 0.2.5, `lp_lin_panel()` and `lp_nl_panel()` formed leads
+  and lags by row position within each unit. If periods were missing as rows
+  (rather than present with `NA`), leads and lags were misaligned. Results
+  are unaffected for data with one row per unit and period, which includes
+  the documented examples and samples restricted via `data_sample`. For a
+  time variable in whole numbers,
+  `any(tapply(data$year, data$id, function(t) any(diff(sort(t)) != 1)))`
+  returns `FALSE` if the data were not affected. `lp()` matches observations
+  on the time variable and stops if a unit has missing periods.
+* `lp_nl_panel()` did not pass `robust_cluster`, `robust_type`,
+  `robust_method` and `robust_maxlag` on to plm, so plm's defaults were used
+  (for `vcovHC`, clustering by unit). Point estimates were not affected.
+
+## New features
+
+* New unified interface `lp()` for time series and panel data, linear and
+  state-dependent models, observed shocks, recursive identification
+  (`identify = recursive()`) and instrumental variables (`identify = iv()`).
+  A typical call needs only the data, the outcome(s), the shock and the
+  number of lags.
+* New estimation core: milliseconds instead of seconds for typical time
+  series applications. Inference is based on influence functions, for time
+  series and panel data alike.
+* Lag-augmented local projections with heteroskedasticity-robust standard
+  errors (Montiel Olea and Plagborg-Møller, 2021) are the default in `lp()`
+  where the theory covers them; Newey-West standard errors otherwise.
+* Panel models with fixed effects, clustered and Driscoll-Kraay standard
+  errors.
+* `tidy()`, `glance()` and `autoplot()` are available directly after
+  `library(lpirfs)`.
+* New pkgdown site with articles on the motivation for 1.0.0 and on migrating
+  from earlier versions.
+* New simulated panel data set for examples.
+
 # lpirfs 0.2.5.9000
 * The development version contains a faster implementation of the HP-filter. The function is called 'hp_filter_fast()'. 
 

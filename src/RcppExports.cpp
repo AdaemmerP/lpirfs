@@ -12,23 +12,6 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// get_vals_lagcrit
-NumericVector get_vals_lagcrit(List y, List x, int lag_crit, int h, int k, int max_lags, int n_obs);
-RcppExport SEXP _lpirfs_get_vals_lagcrit(SEXP ySEXP, SEXP xSEXP, SEXP lag_critSEXP, SEXP hSEXP, SEXP kSEXP, SEXP max_lagsSEXP, SEXP n_obsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< List >::type y(ySEXP);
-    Rcpp::traits::input_parameter< List >::type x(xSEXP);
-    Rcpp::traits::input_parameter< int >::type lag_crit(lag_critSEXP);
-    Rcpp::traits::input_parameter< int >::type h(hSEXP);
-    Rcpp::traits::input_parameter< int >::type k(kSEXP);
-    Rcpp::traits::input_parameter< int >::type max_lags(max_lagsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_obs(n_obsSEXP);
-    rcpp_result_gen = Rcpp::wrap(get_vals_lagcrit(y, x, lag_crit, h, k, max_lags, n_obs));
-    return rcpp_result_gen;
-END_RCPP
-}
 // hp_trend_cpp
 Eigen::VectorXd hp_trend_cpp(const Eigen::Map<Eigen::VectorXd> y, double lambda);
 RcppExport SEXP _lpirfs_hp_trend_cpp(SEXP ySEXP, SEXP lambdaSEXP) {
@@ -38,47 +21,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
     Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
     rcpp_result_gen = Rcpp::wrap(hp_trend_cpp(y, lambda));
-    return rcpp_result_gen;
-END_RCPP
-}
-// newey_west
-List newey_west(NumericVector y, NumericMatrix x, int h);
-RcppExport SEXP _lpirfs_newey_west(SEXP ySEXP, SEXP xSEXP, SEXP hSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
-    Rcpp::traits::input_parameter< int >::type h(hSEXP);
-    rcpp_result_gen = Rcpp::wrap(newey_west(y, x, h));
-    return rcpp_result_gen;
-END_RCPP
-}
-// newey_west_pw
-List newey_west_pw(NumericMatrix hhat_mat, NumericMatrix xpxi_mat, NumericMatrix D_mat, int h);
-RcppExport SEXP _lpirfs_newey_west_pw(SEXP hhat_matSEXP, SEXP xpxi_matSEXP, SEXP D_matSEXP, SEXP hSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type hhat_mat(hhat_matSEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type xpxi_mat(xpxi_matSEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type D_mat(D_matSEXP);
-    Rcpp::traits::input_parameter< int >::type h(hSEXP);
-    rcpp_result_gen = Rcpp::wrap(newey_west_pw(hhat_mat, xpxi_mat, D_mat, h));
-    return rcpp_result_gen;
-END_RCPP
-}
-// newey_west_tsls
-List newey_west_tsls(NumericVector y, NumericMatrix x, NumericMatrix z, int h);
-RcppExport SEXP _lpirfs_newey_west_tsls(SEXP ySEXP, SEXP xSEXP, SEXP zSEXP, SEXP hSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type z(zSEXP);
-    Rcpp::traits::input_parameter< int >::type h(hSEXP);
-    rcpp_result_gen = Rcpp::wrap(newey_west_tsls(y, x, z, h));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -94,39 +36,10 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// ols_diagnost
-List ols_diagnost(NumericVector y, NumericMatrix x);
-RcppExport SEXP _lpirfs_ols_diagnost(SEXP ySEXP, SEXP xSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(ols_diagnost(y, x));
-    return rcpp_result_gen;
-END_RCPP
-}
-// var_one
-List var_one(NumericMatrix VAR_Data);
-RcppExport SEXP _lpirfs_var_one(SEXP VAR_DataSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type VAR_Data(VAR_DataSEXP);
-    rcpp_result_gen = Rcpp::wrap(var_one(VAR_Data));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_lpirfs_get_vals_lagcrit", (DL_FUNC) &_lpirfs_get_vals_lagcrit, 7},
     {"_lpirfs_hp_trend_cpp", (DL_FUNC) &_lpirfs_hp_trend_cpp, 2},
-    {"_lpirfs_newey_west", (DL_FUNC) &_lpirfs_newey_west, 3},
-    {"_lpirfs_newey_west_pw", (DL_FUNC) &_lpirfs_newey_west_pw, 4},
-    {"_lpirfs_newey_west_tsls", (DL_FUNC) &_lpirfs_newey_west_tsls, 4},
     {"_lpirfs_nw_meat", (DL_FUNC) &_lpirfs_nw_meat, 2},
-    {"_lpirfs_ols_diagnost", (DL_FUNC) &_lpirfs_ols_diagnost, 2},
-    {"_lpirfs_var_one", (DL_FUNC) &_lpirfs_var_one, 1},
     {NULL, NULL, 0}
 };
 

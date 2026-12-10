@@ -7,14 +7,14 @@
 \format{
 A tibble with 248 quarterly observations (rows) and 7 variables (columns):
 \describe{
-  \item{Year}{Year of observation.}
-  \item{Quarter}{Quarter of observation.}
-  \item{Gov}{Logs of real government (federal, state, and local) purchases (consumption and investment).}
-  \item{Tax}{Logs of real government receipts of direct and indirect taxes net of transfers to businesses
- and individuals.}
-  \item{GDP}{Logs of real gross domestic product.}
-  \item{GDP_MA}{7-quarter moving average growth rate of GDP.}
-  \item{Gov_shock_mean}{Identified government spending shock. For details see Supplementary Appendix of Ramey and Zubairy (2018).}
+\item{Year}{Year of observation.}
+\item{Quarter}{Quarter of observation.}
+\item{Gov}{Logs of real government (federal, state, and local) purchases (consumption and investment).}
+\item{Tax}{Logs of real government receipts of direct and indirect taxes net of transfers to businesses
+and individuals.}
+\item{GDP}{Logs of real gross domestic product.}
+\item{GDP_MA}{7-quarter moving average growth rate of GDP.}
+\item{Gov_shock_mean}{Identified government spending shock. For details see Supplementary Appendix of Ramey and Zubairy (2018).}
 }
 Sample: 1948:IV - 2008:IV
 }
@@ -26,8 +26,8 @@ ag_data
 }
 \description{
 A tibble, containing data to estimate fiscal multipliers.
-             This data was originally used by Auerbach and Gorodnichenko (2012).
-             Sarah and Zubairy (2018) use this data to re-evaluate their results with local projections.
+This data was originally used by Auerbach and Gorodnichenko (2012).
+Sarah and Zubairy (2018) use this data to re-evaluate their results with local projections.
 }
 \references{
 Auerbach, A. J., and  Gorodnichenko Y. (2012). "Measuring the Output Responses to Fiscal Policy."

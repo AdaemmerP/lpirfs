@@ -22,9 +22,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # The parallel workers of the lp_*() functions load the installed
-          # package, so it is installed next to the instrumented copy.
-          extra-packages: any::covr, any::xml2, local::.
+          extra-packages: any::covr, any::xml2
           needs: coverage
 
       - name: Test coverage

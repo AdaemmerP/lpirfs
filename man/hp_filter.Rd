@@ -16,8 +16,8 @@ Typical values are 1600 for quarterly data and, following Ravn and
 Uhlig (2002), 6.25 for annual and 129600 for monthly data.}
 }
 \value{
-A list with two one-column matrices: `cycle`, the cyclical
-  component, and `trend`, the trend component. `cycle + trend` equals `x`.
+A list with two one-column matrices: \code{cycle}, the cyclical
+component, and \code{trend}, the trend component. \code{cycle + trend} equals \code{x}.
 }
 \description{
 Splits a time series into a trend and a cyclical component with the filter

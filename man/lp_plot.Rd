@@ -4,25 +4,39 @@
 \alias{lp_plot}
 \title{Plot the impulse responses of lp()}
 \arguments{
-\item{object, x}{The result of [lp()].}
+\item{object, x}{The result of \code{\link[=lp]{lp()}}.}
 
-\item{outcome, shock}{<[`tidy-select`][tidyselect::language]> The outcomes
-and shocks to show; all if `NULL`. Useful for large systems.}
+\item{outcome, shock}{<\code{\link[tidyselect:language]{tidy-select}}> The outcomes
+and shocks to show; all if \code{NULL}. Useful for large systems.}
+
+\item{state}{<\code{\link[tidyselect:language]{tidy-select}}> For a model with
+\code{\link[=state]{state()}}, the regimes to show, by their \code{labels}, and \code{difference} if
+it was estimated; all if \code{NULL}.}
 
 \item{...}{Not used.}
 }
 \value{
 A ggplot object, which can be changed further with ggplot2.
-  `plot()` draws it and returns it invisibly.
+\code{plot()} draws it and returns it invisibly.
 }
 \description{
-`autoplot()` draws the responses with one panel per outcome (rows) and
+\code{autoplot()} draws the responses with one panel per outcome (rows) and
 shock (columns) and a band for each confidence level, the narrower bands
-darker. `plot()` draws the same figure.
+darker. With \code{\link[=state]{state()}}, each regime has its own colour, named by the
+\code{labels} of \code{\link[=state]{state()}}. \code{plot()} draws the same figure.
 }
 \examples{
 fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
           lags = 4, horizons = 12, identify = recursive())
 autoplot(fit)
 autoplot(fit, outcome = c(GDP_gap, FF), shock = FF)
+
+# Two regimes, after Ramey and Zubairy (2018)
+fit <- lp(ag_data[-(1:6), ], outcome = c(Gov, GDP),
+          shock = Gov_shock_mean, lags = 4, controls = GDP_MA,
+          horizons = 20,
+          state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
+                        labels = c("recession", "expansion")))
+autoplot(fit)
+autoplot(fit, outcome = GDP, state = recession)
 }
