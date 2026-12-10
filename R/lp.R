@@ -63,6 +63,22 @@
 #' With few periods, unit fixed effects together with lags of the outcome
 #' bias the estimates (Nickell 1981).
 #'
+#' @section Transformations:
+#' With `lags >= 1`, `transform = "long_diff"` gives the same responses and
+#' standard errors as `"level"`: `y[t - 1]` is one of the regressors, so
+#' subtracting it from the outcome changes only its own coefficient. The two
+#' differ only with `lags = 0`. For the long difference regressed on lags of
+#' the first difference (Jorda and Taylor 2024), use the first difference
+#' `dy` as outcome with `transform = "cumulative"`: the outcome
+#' `dy[t] + ... + dy[t + h]` is `y[t + h] - y[t - 1]`, and the lags of the
+#' outcome are lags of `dy`.
+#'
+#' @section Coefficients and binary outcomes:
+#' The result contains the responses, not the coefficients of the lags and
+#' controls. To see these for one horizon, estimate the regression of that
+#' horizon with [lm()][stats::lm], as in the examples. With a binary outcome,
+#' `lp()` estimates a linear probability model.
+#'
 #' @section Standard errors:
 #' With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 #' (`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
@@ -81,6 +97,13 @@
 #' effects as parameters; clustered errors use the factor `G / (G - 1)` with
 #' the number of clusters `G` (for `"twoway"` the smaller of the two) and
 #' count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
+#'
+#' @section Functions with the same name:
+#' lpSolve and mgcv have a function `lp()` for linear programming, and
+#' fixest has a function `panel()`. The package attached last masks the
+#' function of the other; `lpirfs::lp()` and `lpirfs::panel()` always call
+#' those of lpirfs. `lp()` stops with a message if `panel()` in its call
+#' comes from another package.
 #'
 #' @param data A data frame with the variables in columns and the periods in
 #'   rows, in time order and without gaps. Tibbles and data.tables work as
@@ -109,7 +132,7 @@
 #'   fixed effects.
 #' @param transform The outcome at horizon `h`: `"level"` is `y[t + h]`,
 #'   `"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
-#'   `y[t] + ... + y[t + h]`.
+#'   `y[t] + ... + y[t + h]`; see the section on transformations.
 #' @param shock_size `"unit"` for a shock that moves the shock variable by
 #'   one unit, `"sd"` for a shock of one standard deviation: of the shock
 #'   variable for an observed shock, of the orthogonalised innovation with
@@ -141,6 +164,9 @@
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 #' 1789-1823.
+#'
+#' Jorda, O. and Taylor, A. M. (2024). Local Projections. NBER Working
+#' Paper 32822.
 #'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
@@ -218,17 +244,38 @@
 #'   identify = iv(Gov_shock_mean)
 #' )
 #'
-#' # Panel with unit and time fixed effects, long differences and
-#' # Driscoll-Kraay standard errors
+#' # Panel with unit and time fixed effects and Driscoll-Kraay standard
+#' # errors
 #' lp(
 #'   sim_panel,
 #'   outcome = y,
 #'   shock = x,
 #'   lags = 2,
 #'   panel = panel(id, year, fe = "twoways"),
-#'   transform = "long_diff",
 #'   vcov = "DK"
 #' )
+#'
+#' # The coefficients of all regressors at horizon 4, with lm(); the
+#' # coefficient of FF is the response at h = 4
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = GDP_gap,
+#'   shock = FF,
+#'   lags = 2,
+#'   horizons = 4
+#' )
+#' coef(fit)
+#' ir <- interest_rules_var_data
+#' t <- 3:(nrow(ir) - 4)
+#' reg <- data.frame(
+#'   GDP_gap_h4 = ir$GDP_gap[t + 4],
+#'   FF = ir$FF[t],
+#'   GDP_gap_1 = ir$GDP_gap[t - 1],
+#'   FF_1 = ir$FF[t - 1],
+#'   GDP_gap_2 = ir$GDP_gap[t - 2],
+#'   FF_2 = ir$FF[t - 2]
+#' )
+#' coef(lm(GDP_gap_h4 ~ ., data = reg))
 lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                contemporaneous = NULL, horizons = 20, identify = NULL,
                state = NULL, panel = NULL,
@@ -236,6 +283,7 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                shock_size = c("unit", "sd"), vcov = NULL,
                level = c(0.68, 0.90), options = lp_options()) {
   call <- match.call()
+  check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
   spec <- resolve_spec(data, rlang::enquo(outcome), rlang::enquo(shock), lags,
                        rlang::enquo(controls), rlang::enquo(contemporaneous),
                        horizons, identify, state, panel, transform,
@@ -283,7 +331,6 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
       tg <- des$targets
       scale <- if (type == "recursive_jorda") rep(1, nrow(tg)) else
         unname(size[tg$shock])
-  check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
       est <- fit$estimate * scale
       se  <- sqrt(apply(V, 3, diag)) * scale
       se  <- matrix(se, nrow(est), ncol(est))
