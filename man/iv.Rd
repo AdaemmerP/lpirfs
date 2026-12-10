@@ -20,6 +20,14 @@ names its instruments. Use it in the \code{identify} argument of \code{lp()}.
 }
 \examples{
 iv(Gov_shock_mean)
+
+lp(
+  ag_data,
+  outcome = GDP,
+  shock = Gov,
+  lags = 4,
+  identify = iv(Gov_shock_mean)
+)
 }
 \references{
 Stock, J. H., and Watson, M. W. (2018). "Identification and Estimation of

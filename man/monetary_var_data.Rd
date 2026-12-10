@@ -27,6 +27,20 @@ monetary_var_data
 \description{
 A tibble, containing data to estimate a standard monetary VAR.
 }
+\examples{
+head(monetary_var_data)
+
+# The response to a monetary policy shock, ordered after the
+# slow-moving variables
+lp(
+  monetary_var_data,
+  outcome = c(EM, P, FF),
+  shock = FF,
+  lags = 12,
+  horizons = 24,
+  identify = recursive(order = c(EM, P, POCM, FF, NBRX, M2))
+)
+}
 \references{
 Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local Projections."
 \emph{American Economic Review}, 95 (1): 161-182.

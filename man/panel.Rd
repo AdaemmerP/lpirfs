@@ -29,8 +29,19 @@ projections. Use it in the \code{panel} argument of \code{lp()}.
 The fixed effects are partialled out with \code{\link[fixest:demean]{fixest::demean()}},
 which uses several threads by default; \code{\link[fixest:setFixest_nthreads]{fixest::setFixest_nthreads()}}
 sets their number.
+
+fixest also has a function \code{panel()}. If fixest is attached after
+lpirfs, its \code{panel()} masks this one; write \code{lpirfs::panel()} then.
 }
 \examples{
 panel(id, year)
 panel(id, year, fe = "twoways")
+
+lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  panel = panel(id, year, fe = "twoways")
+)
 }

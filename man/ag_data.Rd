@@ -27,7 +27,19 @@ ag_data
 \description{
 A tibble, containing data to estimate fiscal multipliers.
 This data was originally used by Auerbach and Gorodnichenko (2012).
-Sarah and Zubairy (2018) use this data to re-evaluate their results with local projections.
+Ramey and Zubairy (2018) use this data to re-evaluate their results with local projections.
+}
+\examples{
+head(ag_data)
+
+# Government spending shock, after Ramey and Zubairy (2018)
+lp(
+  ag_data[-(1:6), ],
+  outcome = c(Gov, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  horizons = 12
+)
 }
 \references{
 Auerbach, A. J., and  Gorodnichenko Y. (2012). "Measuring the Output Responses to Fiscal Policy."

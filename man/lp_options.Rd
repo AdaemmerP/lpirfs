@@ -36,5 +36,20 @@ An object with the options, for the \code{options} argument of \code{lp()}.
 Settings that most estimations leave at their defaults.
 }
 \examples{
-lp_options(deterministic = "trend", sample = "fixed")
+lp_options(
+  deterministic = "trend",
+  sample = "fixed"
+)
+
+lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  options = lp_options(
+    deterministic = "trend",
+    sample = "fixed"
+  )
+)
 }

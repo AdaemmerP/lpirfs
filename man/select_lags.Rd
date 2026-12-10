@@ -28,6 +28,14 @@ fixed number of lags is the safer choice.
 }
 \examples{
 select_lags("BIC", max = 8)
+
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = select_lags("BIC", max = 8),
+  horizons = 12,
+  identify = recursive()
+)
 }
 \references{
 Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and Time Series Model

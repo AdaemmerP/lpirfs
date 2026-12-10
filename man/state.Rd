@@ -53,8 +53,33 @@ projections identify the response to small shocks only (Gonçalves,
 Herrera, Kilian and Pesavento 2024).
 }
 \examples{
-state(GDP_MA - 0.8, transition = "logistic", gamma = 3)
-state(recession, labels = c("expansion", "recession"), difference = TRUE)
+state(
+  GDP_MA - 0.8,
+  transition = "logistic",
+  gamma = 3
+)
+
+# A dummy, with the difference between the regimes
+state(
+  recession,
+  labels = c("expansion", "recession"),
+  difference = TRUE
+)
+
+lp(
+  ag_data[-(1:6), ],
+  outcome = GDP,
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = GDP_MA,
+  horizons = 12,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    difference = TRUE
+  )
+)
 }
 \references{
 Auerbach, A. J., and Gorodnichenko, Y. (2012). "Measuring the Output
