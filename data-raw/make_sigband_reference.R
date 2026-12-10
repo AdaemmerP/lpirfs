@@ -40,11 +40,20 @@
 #                         controls, which lp() always includes
 #       script_controls   as "authors", with the further controls of
 #                         Figure4.do
+#       script_controls_horizon
+#                         as "horizon", with the further controls of
+#                         Figure4.do
 #       script_controls_horizon_shocklags
 #                         as "horizon_shocklags", with the further controls
 #                         of Figure4.do
 #     Standard errors use the factor n / (n - k) of Stata's newey (k = 1 for
 #     the regression of eta on a constant).
+#
+# lp() partials out and takes the second moment of the shock on the sample
+# of each horizon. Its estimates and Newey-West standard errors are those of
+# every variant; its standard errors under the null are those of the
+# variants per horizon. In "authors" and "script_controls" they differ by
+# the sample of h = 0 that Figure4.do uses for the shock.
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 1 || !file.exists(args[1])) {
@@ -211,6 +220,7 @@ reference <- list(
   horizon           = variant(FALSE, text_controls, FALSE),
   horizon_shocklags = variant(FALSE, text_controls, TRUE),
   script_controls   = variant(TRUE,  script_controls, FALSE),
+  script_controls_horizon = variant(FALSE, script_controls, FALSE),
   script_controls_horizon_shocklags = variant(FALSE, script_controls, TRUE)
 )
 variants <- names(reference)

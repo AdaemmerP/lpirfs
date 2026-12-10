@@ -241,7 +241,11 @@ at any horizon; if the response lies outside its band at one or more
 horizons, this hypothesis is rejected at level \code{1 - level}. Their standard
 error \code{sig.se} is that of the estimate under the hypothesis, with
 Newey-West and bandwidth \code{horizons}, and the critical value divides
-\code{1 - level} among the horizons (Bonferroni; Dunn 1961). They are
+\code{1 - level} among the horizons (Bonferroni; Dunn 1961). In short samples
+Newey-West with this bandwidth understates the standard error, and the
+test rejects too often: with 100 observations and horizons 0 to 8, about
+10\% of the time at a nominal 5\% in the simulations of Inoue, Jorda and
+Kuersteiner (2024, Figure 5), and below 5\% with 500 observations. They are
 available for time series with an observed shock, \code{\link[=recursive]{recursive()}} with
 \code{method = "controls"} or \code{\link[=iv]{iv()}}, without \code{state}.
 }

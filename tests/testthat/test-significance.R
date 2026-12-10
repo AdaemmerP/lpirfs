@@ -114,13 +114,20 @@ test_that("significance bands reproduce the transcription of Figure4.do", {
        transform = "cumulative", vcov = "NW",
        options = lp_options(shock_lags = shock_lags, nw_lag = H))
   }
+  # Figure4.do takes the second moment of the shock from the sample of
+  # h = 0 in "authors" and "script_controls"; lp() uses the sample of each
+  # horizon, so their standard errors under the null are not compared.
   cases <- list(
-    horizon                           = run(FALSE, FALSE),
-    horizon_shocklags                 = run(FALSE, TRUE),
-    script_controls_horizon_shocklags = run(TRUE, TRUE)
+    authors                           = list(FALSE, FALSE, FALSE),
+    horizon                           = list(FALSE, FALSE, TRUE),
+    horizon_shocklags                 = list(FALSE, TRUE, TRUE),
+    script_controls                   = list(TRUE, FALSE, FALSE),
+    script_controls_horizon           = list(TRUE, FALSE, TRUE),
+    script_controls_horizon_shocklags = list(TRUE, TRUE, TRUE)
   )
+  expect_setequal(names(cases), names(ref$variants))
   for (v in names(cases)) {
-    fit <- cases[[v]]
+    fit <- run(cases[[v]][[1]], cases[[v]][[2]])
     r <- ref$variants[[v]]
     irf <- fit@irf
     expect_equal(irf$estimate, r$estimate, tolerance = 1e-8)
@@ -130,6 +137,7 @@ test_that("significance bands reproduce the transcription of Figure4.do", {
     k <- nrow(lag_spec(fit@spec, "d_shelter", ref$lags)) + 1
     expect_equal(irf$std.error * sqrt(r$nobs / (r$nobs - k)), r$std.error,
                  tolerance = 1e-8)
+    if (!cases[[v]][[3]]) next
     # Here k = 1, the constant of the regression of eta.
     stata <- sqrt(r$n_eta / (r$n_eta - 1))
     expect_equal(irf$sig.se * stata, r$sig.se, tolerance = 1e-8)
