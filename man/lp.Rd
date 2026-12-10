@@ -179,36 +179,73 @@ count fixed effects nested in a cluster as one parameter. \code{"NW"} and \code{
 
 \examples{
 # All shocks, identified recursively in the order of the outcomes
-fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-          lags = 4, horizons = 12, identify = recursive())
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
 fit
 tidy(fit)
 autoplot(fit)
 
 # Only the monetary policy shock
-lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), shock = FF,
-   lags = 4, horizons = 12, identify = recursive())
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
 
 # The method of Jorda (2005) with the shock matrix of a VAR
-lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
-   lags = 4, horizons = 12, identify = recursive(method = "jorda"))
+lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda")
+)
 
 # Observed shock with two states, after Ramey and Zubairy (2018)
 rz <- ag_data[-(1:6), ]
-lp(rz, outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean,
-   lags = 4, controls = GDP_MA, horizons = 20,
-   state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
-                 labels = c("recession", "expansion")))
+lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = GDP_MA,
+  horizons = 20,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    labels = c("recession", "expansion")
+  )
+)
 
 # Government spending, instrumented by the identified shock
-lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
-   identify = iv(Gov_shock_mean))
+lp(
+  ag_data,
+  outcome = GDP,
+  shock = Gov,
+  lags = 4,
+  identify = iv(Gov_shock_mean)
+)
 
 # Panel with unit and time fixed effects, long differences and
 # Driscoll-Kraay standard errors
-lp(sim_panel, outcome = y, shock = x, lags = 2,
-   panel = panel(id, year, fe = "twoways"),
-   transform = "long_diff", vcov = "DK")
+lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  panel = panel(id, year, fe = "twoways"),
+  transform = "long_diff",
+  vcov = "DK"
+)
 }
 \references{
 Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
