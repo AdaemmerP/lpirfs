@@ -8,7 +8,7 @@ vcov_choices_panel <- c("HC0", "HC1", "NW", "iid", "cluster", "twoway", "DK")
 resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                          horizons, identify, state, panel, transform,
                          shock_size, vcov, level, options,
-                         call = rlang::caller_env()) {
+                         bands = "pointwise", call = rlang::caller_env()) {
 
   # Arguments without the data -------------------------------------------------
 
@@ -32,6 +32,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   transform  <- rlang::arg_match(transform, c("level", "long_diff", "cumulative"),
                                  error_call = call)
   shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
+  bands      <- rlang::arg_match(bands, c("pointwise", "supt"), error_call = call)
   horizons   <- check_whole(horizons, call = call)
   level      <- check_level(level, call)
 
@@ -176,6 +177,21 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
       "i" = "The shock matrix comes from a VAR, which needs lags."
     ), call = call)
   }
+  if (!options@shock_lags && startsWith(type, "recursive")) {
+    cli_abort(c(
+      "{.code shock_lags = FALSE} is only available for an observed shock and
+       {.fn iv}.",
+      "i" = "With {.fn recursive}, the lags of the variables of the ordering
+             are part of the identification."
+    ), call = call)
+  }
+  if (!options@shock_lags && identical(lags, 0L)) {
+    cli_abort(c(
+      "{.code shock_lags = FALSE} has no effect with {.code lags = 0}.",
+      "i" = "Set {.arg lags} to at least 1, or leave {.arg shock_lags} at
+             {.code TRUE}."
+    ), call = call)
+  }
   if (is_panel && startsWith(type, "recursive")) {
     cli_abort(c(
       "{.fn recursive} is not available for panels.",
@@ -278,6 +294,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     vcov            = vcov,
     estimator       = lp_ols(),
     level           = level,
+    bands           = bands,
     options         = options
   )
 
@@ -546,9 +563,12 @@ state_weights <- function(state, data, unit, sorted, call) {
 # instruments and to cumulative responses, a sum of level projections on the
 # same regressors. With states, the propagation of a shock can depend on
 # future states, which makes these products correlated up to lag h - 1.
-default_vcov <- function(type, lags, state, is_panel) {
+# HC1 where the regression is a lag-augmented local projection (Montiel Olea
+# and Plagborg-Moller 2021), which needs the lags of the shock.
+default_vcov <- function(type, lags, state, is_panel, shock_lags = TRUE) {
   if (is_panel) return("cluster")
-  augmented <- S7::S7_inherits(lags, lp_lag_select) || lags >= 1
+  augmented <- (S7::S7_inherits(lags, lp_lag_select) || lags >= 1) &&
+    shock_lags
   if (type %in% c("observed", "recursive_controls", "iv") && augmented &&
       is.null(state)) {
     return("HC1")
@@ -559,7 +579,7 @@ default_vcov <- function(type, lags, state, is_panel) {
 resolve_vcov <- function(vcov, type, lags, state, is_panel,
                          options, cluster, call) {
   if (is.null(vcov)) {
-    vcov <- default_vcov(type, lags, state, is_panel)
+    vcov <- default_vcov(type, lags, state, is_panel, options@shock_lags)
   } else {
     if (!is.character(vcov) || length(vcov) != 1) {
       cli_abort("{.arg vcov} must be a single string or {.code NULL}.",
@@ -573,6 +593,13 @@ resolve_vcov <- function(vcov, type, lags, state, is_panel,
     }
     choices <- if (is_panel) vcov_choices_panel else vcov_choices_ts
     vcov <- rlang::arg_match(vcov, choices, error_call = call)
+    if (!is_panel && !options@shock_lags && vcov %in% c("HC0", "HC1", "iid")) {
+      cli::cli_warn(c(
+        "{.code vcov = \"{vcov}\"} assumes serially uncorrelated scores, which
+         lag augmentation provides only with the lags of the shock.",
+        "i" = "With {.code shock_lags = FALSE}, consider {.code vcov = \"NW\"}."
+      ), call = call)
+    }
   }
 
   if (!rlang::quo_is_null(options@cluster) && vcov != "cluster") {

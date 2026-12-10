@@ -13,7 +13,10 @@
 #' Plagborg-Moller (2021) when `lags` is at least the lag order of the
 #' underlying system; choose it generously. The response of an outcome does
 #' not depend on the other outcomes in the call. To have the lags of further
-#' variables in every equation, name them in `controls`.
+#' variables in every equation, name them in `controls`. To leave out the
+#' lags of an observed or instrumented shock, use
+#' `lp_options(shock_lags = FALSE)`; see [lp_options()] for when this is
+#' reasonable.
 #'
 #' @section Identification:
 #' * `identify = NULL`: the shock is observed and enters in `t`.
@@ -83,7 +86,8 @@
 #' With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 #' (`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
 #' Plagborg-Moller 2021): an observed shock, [recursive()] with
-#' `method = "controls"` or [iv()], with `lags >= 1` and without `state`.
+#' `method = "controls"` or [iv()], with `lags >= 1`, with the lags of the
+#' shock and without `state`.
 #' For [iv()] this requires that the instruments cannot be predicted from the
 #' lags in the regression. Otherwise `lp()` uses Newey-West (`"NW"`) with
 #' bandwidth `h` at horizon `h`, which [lp_options()] can change. With
@@ -97,6 +101,47 @@
 #' effects as parameters; clustered errors use the factor `G / (G - 1)` with
 #' the number of clusters `G` (for `"twoway"` the smaller of the two) and
 #' count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
+#'
+#' @section Bands:
+#' With `bands = "pointwise"`, the band at each horizon covers the response
+#' at that horizon with probability `level`: estimate +- z * std.error. With
+#' `bands = "supt"`, the bands are simultaneous: for each outcome, shock and
+#' state, the band covers the response at all horizons together with
+#' probability `level` (Montiel Olea and Plagborg-Moller 2019). They use one
+#' critical value for all horizons, the quantile of the largest absolute
+#' value of a normal vector with the correlation of the estimates across
+#' horizons, from 10,000 draws. The draws use a fixed seed of their own, so
+#' the bands are reproducible and the random numbers of the session are left
+#' unchanged. Responses that are set rather than estimated, such as the
+#' impact response of a shock on itself with [recursive()], do not count.
+#'
+#' The correlation comes from the influence functions of all horizons,
+#' aligned by the date of the shock: the covariance of the stacked system of
+#' all horizons (Inoue, Jorda and Kuersteiner 2026, Section 5.1), with
+#' Newey-West and bandwidth `horizons`, since the estimates of different
+#' horizons share the shocks between their dates. In a panel the
+#' influence functions are summed per cluster for `"cluster"`, per period
+#' with Newey-West for `"DK"`, and per unit with Newey-West for the others;
+#' `"twoway"` clusters them by unit and period. `vcov()` returns the joint
+#' covariance of all responses: this correlation, scaled by the standard
+#' errors, so that its diagonal is `std.error^2`.
+#'
+#' @section Significance bands:
+#' `tidy(fit, significance = TRUE)` and `autoplot(fit, significance = TRUE)`
+#' add significance bands around zero (Inoue, Jorda and Kuersteiner 2026,
+#' Section 6).
+#' They show how far the estimates would spread if the shock had no effect
+#' at any horizon; if the response lies outside its band at one or more
+#' horizons, this hypothesis is rejected at level `1 - level`. Their standard
+#' error `sig.se` is that of the estimate under the hypothesis, with
+#' Newey-West and bandwidth `horizons`, and the critical value divides
+#' `1 - level` among the horizons (Bonferroni; Dunn 1961). In short samples
+#' Newey-West with this bandwidth understates the standard error, and the
+#' test rejects too often: with 100 observations and horizons 0 to 8, about
+#' 10% of the time at a nominal 5% in the simulations of Inoue, Jorda and
+#' Kuersteiner (2026, Section 6.3 and Figure 5), and below 5% with 500
+#' observations. They are available for time series with an observed shock,
+#' [recursive()] with `method = "controls"` or [iv()], without `state`.
 #'
 #' @section Functions with the same name:
 #' lpSolve and mgcv have a function `lp()` for linear programming, and
@@ -141,13 +186,17 @@
 #'   `"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
 #'   `"twoway"` and `"DK"` (Driscoll-Kraay).
 #' @param level The confidence levels of the bands, numbers between 0 and 1.
+#' @param bands `"pointwise"` for bands that hold at each horizon, `"supt"`
+#'   for simultaneous bands that hold at all horizons of a response
+#'   together; see the section on bands.
 #' @param options Further settings from [lp_options()].
 #'
 #' @return An object with the impulse responses. Use [tidy()][generics::tidy]
 #'   for a data frame with estimates, standard errors and bands,
 #'   [autoplot()][ggplot2::autoplot] or `plot()` for figures, `summary()`
 #'   for tables and [glance()][generics::glance] for the diagnostics of each
-#'   regression. `coef()`, `confint()` and `nobs()` work as for other models.
+#'   regression. `coef()`, `confint()`, `vcov()` and `nobs()` work as for
+#'   other models.
 #'
 #' @references
 #' Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
@@ -161,12 +210,23 @@
 #' Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 #' Projections. *American Economic Review* 95(1), 161-182.
 #'
+#' Dunn, O. J. (1961). Multiple Comparisons Among Means. *Journal of the
+#' American Statistical Association* 56(293), 52-64.
+#'
+#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Projections. *Econometrics Journal* 29(1), 2-26.
+#' \doi{10.1093/ectj/utaf004}
+#'
 #' Jorda, O. and Taylor, A. M. (2025). Local Projections. *Journal of
 #' Economic Literature* 63(1), 59-110.
 #'
+#' Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
+#' Confidence Bands: Theory, Implementation, and an Application to SVARs.
+#' *Journal of Applied Econometrics* 34(1), 1-17. \doi{10.1002/jae.2656}
+#'
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
-#' 1789-1823.
+#' 1789-1823. \doi{10.3982/ECTA18756}
 #'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
@@ -198,6 +258,18 @@
 #' fit
 #' tidy(fit)
 #' autoplot(fit)
+#'
+#' # Simultaneous bands, with significance bands around zero
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive(),
+#'   bands = "supt"
+#' )
+#' autoplot(fit, significance = TRUE)
 #'
 #' # Only the monetary policy shock
 #' lp(
@@ -281,13 +353,14 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                state = NULL, panel = NULL,
                transform = c("level", "long_diff", "cumulative"),
                shock_size = c("unit", "sd"), vcov = NULL,
-               level = c(0.68, 0.90), options = lp_options()) {
+               level = c(0.68, 0.90), bands = c("pointwise", "supt"),
+               options = lp_options()) {
   call <- match.call()
   check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
   spec <- resolve_spec(data, rlang::enquo(outcome), rlang::enquo(shock), lags,
                        rlang::enquo(controls), rlang::enquo(contemporaneous),
                        horizons, identify, state, panel, transform,
-                       shock_size, vcov, level, options,
+                       shock_size, vcov, level, options, bands = bands,
                        call = rlang::current_env())
   estimate_lp(spec, call, error_call = rlang::current_env())
 }
@@ -299,11 +372,13 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   p <- if (S7::S7_inherits(spec@lags, lp_lag_select)) choose_lags(spec) else
     spec@lags
   d <- if (type == "recursive_jorda") shock_matrix(spec, p, error_call) else NULL
+  if (spec@bands == "supt") check_supt_storage(spec, p, error_call)
   frames <- design_frames(spec, p)
   rows <- if (spec@options@sample == "fixed") fixed_rows(spec, p, d, frames)
   size <- shock_scale(spec, p, rows)
+  significance <- significance_available(spec)
 
-  irf <- diag <- list()
+  irf <- diag <- null_pieces <- list()
   influence <- vector("list", spec@horizons + 1)
   names(influence) <- paste0("h", 0:spec@horizons)
   # With a fixed sample the demeaned regressors are the same at every horizon.
@@ -314,6 +389,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
     if (type == "recursive_jorda" && h == 0) {
       irf[[length(irf) + 1]] <- impact_rows(d, spec@outcome,
                                             regime_contrasts(spec))
+      null_pieces[[length(irf)]] <- list(
+        rows = length(irf[[length(irf)]]$estimate)
+      )
       next
     }
     infl_h <- list()
@@ -344,6 +422,11 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         std.error = as.vector(se),
         nobs      = rep(fit$n, length(est))
       )
+      null_pieces[[length(irf)]] <- if (significance) {
+        null_piece(fit, des$time, scale)
+      } else {
+        list(rows = length(est))
+      }
       diag[[length(diag) + 1]] <- diagnostic_rows(fit, des, type, h, spec)
       # psi is n x targets x outcomes; scale runs along the targets.
       psi <- fit$psi * rep(scale, each = dim(fit$psi)[1])
@@ -359,12 +442,60 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   }
   if (stored_bytes > influence_max_bytes) influence <- drop_influence(influence)
 
-  irf  <- sort_irf(bind_columns(irf), spec)
+  irf <- bind_columns(irf)
+  # The bandwidth of the significance bands is the largest horizon, as in the
+  # replication code of Inoue, Jorda and Kuersteiner (2026), whatever `vcov`.
+  sig <- null_se(null_pieces, spec@horizons)
+  irf$sig.se <- ifelse(!is.na(sig) & !is.na(irf$std.error) &
+                         irf$std.error == 0, 0, sig)
+  irf  <- sort_irf(irf[c(setdiff(names(irf), c("sig.se", "nobs")),
+                         "sig.se", "nobs")], spec)
   diag <- bind_columns(diag)
 
   attr(d, "nobs") <- NULL
-  lp_result(irf = irf, influence = influence, diagnostics = diag,
-            shock_matrix = d, lags = as.integer(p), spec = spec, call = call)
+  critical <- data.frame(outcome = character(0), shock = character(0),
+                         state = character(0), level = numeric(0),
+                         critical = numeric(0))
+  fit <- lp_result(irf = irf, influence = influence, diagnostics = diag,
+                   shock_matrix = d, critical = critical,
+                   lags = as.integer(p), spec = spec, call = call)
+  if (spec@bands == "supt") {
+    fit@critical <- supt_critical(fit, spec@level, error_call)
+  }
+  fit
+}
+
+vcov_name <- function(vcov) {
+  if (S7::S7_inherits(vcov, lp_vcov_hc)) return(vcov@type)
+  if (S7::S7_inherits(vcov, lp_vcov_iid)) return("iid")
+  if (S7::S7_inherits(vcov, lp_vcov_nw)) return("NW")
+  if (S7::S7_inherits(vcov, lp_vcov_dk)) return("DK")
+  if (vcov@type == "one") "cluster" else "twoway"
+}
+
+# Sup-t bands need the influence functions of all horizons. In a panel with
+# standard errors that sum them per observation, they are kept only up to
+# influence_max_bytes; the bound counts the rows of complete data.
+check_supt_storage <- function(spec, p, call) {
+  if (is.null(spec@panel) || S7::S7_inherits(spec@vcov, lp_vcov_dk) ||
+      (S7::S7_inherits(spec@vcov, lp_vcov_cluster) && spec@vcov@type == "one")) {
+    return(invisible())
+  }
+  periods <- tabulate(unit_codes(spec))
+  rows <- sum(vapply(0:spec@horizons, function(h) {
+    sum(pmax(periods - p - h, 0))
+  }, numeric(1)))
+  targets <- length(spec@shock) * ncol(regime_contrasts(spec))
+  bytes <- 8 * rows * targets * length(spec@outcome)
+  if (bytes > influence_max_bytes) {
+    cli_abort(c(
+      "{.code bands = \"supt\"} needs the influence functions of all
+       horizons, which would take more than 50 MB with
+       {.code vcov = \"{vcov_name(spec@vcov)}\"}.",
+      "i" = "Use {.code vcov = \"cluster\"} or {.code vcov = \"DK\"}, which
+             store them per cluster or period, or reduce {.arg horizons}."
+    ), call = call)
+  }
 }
 
 # Responses at h = 0 for the method of Jorda (2005): the shock matrix, taken

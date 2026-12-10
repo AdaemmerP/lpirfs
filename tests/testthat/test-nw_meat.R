@@ -40,3 +40,13 @@ test_that("nw_meat() on OLS influence functions equals sandwich::NeweyWest()", {
 test_that("nw_meat() rejects negative bandwidths", {
   expect_error(nw_meat(matrix(1, 3, 1), -1), "non-negative")
 })
+
+test_that("nw_diag() is the diagonal of nw_meat()", {
+  set.seed(3)
+  P <- matrix(rnorm(40 * 5), 40, 5)
+  for (L in c(0, 1, 7, 39, 60)) {
+    expect_equal(as.vector(nw_diag(P, L)), diag(nw_meat(P, L)),
+                 tolerance = 1e-12)
+  }
+  expect_error(nw_diag(P, -1), "non-negative")
+})

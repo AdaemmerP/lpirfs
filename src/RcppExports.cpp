@@ -36,10 +36,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// nw_diag
+arma::vec nw_diag(const arma::mat& Psi, int L);
+RcppExport SEXP _lpirfs_nw_diag(SEXP PsiSEXP, SEXP LSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type Psi(PsiSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    rcpp_result_gen = Rcpp::wrap(nw_diag(Psi, L));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lpirfs_hp_trend_cpp", (DL_FUNC) &_lpirfs_hp_trend_cpp, 2},
     {"_lpirfs_nw_meat", (DL_FUNC) &_lpirfs_nw_meat, 2},
+    {"_lpirfs_nw_diag", (DL_FUNC) &_lpirfs_nw_diag, 2},
     {NULL, NULL, 0}
 };
 

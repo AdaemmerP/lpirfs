@@ -7,8 +7,9 @@
 #' variable, orange for high values and grey for the difference. The colours
 #' carry no meaning such as good or bad times and remain distinguishable with
 #' colour vision deficiencies (Okabe and Ito 2008); they can be changed with
-#' [ggplot2::scale_colour_manual()] as in the examples. `plot()` draws the
-#' same figure.
+#' [ggplot2::scale_colour_manual()] as in the examples. The bands are
+#' pointwise or simultaneous (sup-t), as chosen in [lp()]; the caption says
+#' which. `plot()` draws the same figure.
 #'
 #' @param object,x The result of [lp()].
 #' @param outcome,shock <[`tidy-select`][tidyselect::language]> The outcomes
@@ -16,11 +17,18 @@
 #' @param state <[`tidy-select`][tidyselect::language]> For a model with
 #'   [state()], the regimes to show, by their `labels`, and `difference` if
 #'   it was estimated; all if `NULL`.
+#' @param significance If `TRUE`, add dashed significance bands around zero
+#'   for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
+#'   Figure 4); see the section in [lp()].
 #' @param ... Not used.
 #'
 #' @return A ggplot object, which can be changed further with ggplot2.
 #'   `plot()` draws it and returns it invisibly.
 #' @references
+#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Projections. *Econometrics Journal* 29(1), 2-26.
+#' \doi{10.1093/ectj/utaf004}
+#'
 #' Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
 #' Figures and Presentations That Are Friendly to Colorblind People.
 #' <https://jfly.uni-koeln.de/color/>
@@ -66,8 +74,12 @@ NULL
 S7::`method<-`(autoplot, lp_result, value = function(object,
                                                      outcome = NULL,
                                                      shock = NULL,
-                                                     state = NULL, ...) {
+                                                     state = NULL,
+                                                     significance = FALSE,
+                                                     ...) {
   sp <- object@spec
+  check_flag(significance)
+  if (significance) check_significance(object)
   outs <- select_names(rlang::enquo(outcome), sp@outcome, "outcome")
   shks <- select_names(rlang::enquo(shock), sp@shock, "shock")
   state <- rlang::enquo(state)
@@ -80,7 +92,7 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
   }
 
   levels <- sort(sp@level, decreasing = TRUE)
-  d <- tidy(object, conf.level = levels)
+  d <- tidy(object, conf.level = levels, significance = significance)
   d <- d[d$outcome %in% outs & d$shock %in% shks, , drop = FALSE]
   if (!is.null(regimes)) {
     sts <- select_names(state, regimes, "state")
@@ -127,9 +139,23 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
 
   bands <- paste0(format(100 * sort(levels), trim = TRUE), "%",
                   collapse = ", ")
+  caption <- paste(if (sp@bands == "supt") "Sup-t bands:" else
+    "Pointwise bands:", bands)
+  # Significance bands around zero at the largest level, dashed as in Inoue,
+  # Jorda and Kuersteiner (2026, Figure 4).
+  sig_lines <- NULL
+  if (significance) {
+    sig_lines <- lapply(c("sig.low", "sig.high"), function(v) {
+      ggplot2::geom_line(ggplot2::aes(y = .data[[v]]), colour = "grey20",
+                         linetype = "dashed", linewidth = 0.4)
+    })
+    caption <- paste0(caption, " | Significance bands (Bonferroni): ",
+                      format(100 * levels[1], trim = TRUE), "%")
+  }
   p <- ggplot2::ggplot(line, ggplot2::aes(x = .data$h, y = .data$estimate)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
     ribbons +
+    sig_lines +
     curve +
     ggplot2::facet_grid(
       outcome ~ shock, scales = "free_y",
@@ -140,8 +166,7 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
     ggplot2::scale_x_continuous(breaks = horizon_breaks,
                                 minor_breaks = horizon_grid,
                                 expand = ggplot2::expansion(mult = 0.02)) +
-    ggplot2::labs(x = "Horizon", y = "Response",
-                  caption = paste("Pointwise bands:", bands)) +
+    ggplot2::labs(x = "Horizon", y = "Response", caption = caption) +
     ggplot2::theme_bw() +
     # Responses exist only at whole horizons: vertical grid lines there, none
     # across, where the zero line is the reference.

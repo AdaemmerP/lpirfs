@@ -83,7 +83,8 @@ lp_options_class <- S7::new_class("lp_options_class",
     deterministic = S7::class_character,
     sample        = S7::class_character,
     nw_lag        = NULL | S7::class_integer,
-    cluster       = S7::class_any  # quosure, possibly of NULL
+    cluster       = S7::class_any, # quosure, possibly of NULL
+    shock_lags    = S7::class_logical
   )
 )
 
@@ -166,6 +167,7 @@ lp_spec <- S7::new_class("lp_spec",
     vcov            = lp_vcov,
     estimator       = lp_estimator,
     level           = S7::class_double,
+    bands           = S7::class_character,
     options         = lp_options_class
   )
 )
@@ -182,25 +184,28 @@ identification_type <- function(identify) {
 # Result ------------------------------------------------------------------------
 
 # Bands are not stored: they follow from estimate and std.error for any
-# level. The influence functions are kept per horizon and design, at the
-# level at which the variance estimator sums them, for inference across
-# horizons.
+# level, with the critical value of each family for sup-t bands. The
+# influence functions are kept per horizon and design, at the level at which
+# the variance estimator sums them, for inference across horizons. sig.se is
+# the standard error under the null of no effect, for significance bands.
 lp_result <- S7::new_class("lp_result",
   package    = "lpirfs",
   properties = list(
     irf          = S7::class_data.frame, # outcome, shock, state, h, estimate,
-                                         # std.error, nobs
+                                         # std.error, sig.se, nobs
     influence    = S7::class_list,
     diagnostics  = S7::class_data.frame, # outcome, shock, state, h, r.squared,
                                          # adj.r.squared, first_stage_F, nobs
     shock_matrix = NULL | S7::class_double,
+    critical     = S7::class_data.frame, # outcome, shock, state, level,
+                                         # critical; empty for pointwise bands
     lags         = S7::class_integer,    # lags used, after select_lags()
     spec         = lp_spec,
     call         = S7::class_call
   ),
   validator = function(self) {
     needed <- c("outcome", "shock", "state", "h", "estimate", "std.error",
-                "nobs")
+                "sig.se", "nobs")
     miss <- setdiff(needed, names(self@irf))
     if (length(miss) > 0) paste0("@irf is missing: ", paste(miss, collapse = ", "))
   }

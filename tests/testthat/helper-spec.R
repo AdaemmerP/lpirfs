@@ -3,11 +3,11 @@ make_spec <- function(data, outcome, shock = NULL, lags = 2L, controls = NULL,
                       contemporaneous = NULL, horizons = 4L, identify = NULL,
                       state = NULL, panel = NULL, transform = "level",
                       shock_size = "unit", vcov = NULL, level = 0.9,
-                      options = lp_options()) {
+                      options = lp_options(), bands = "pointwise") {
   resolve_spec(data, rlang::enquo(outcome), rlang::enquo(shock), lags,
                rlang::enquo(controls), rlang::enquo(contemporaneous),
                horizons, identify, state, panel, transform, shock_size, vcov,
-               level, options, call = quote(lp()))
+               level, options, bands = bands, call = quote(lp()))
 }
 
 ts_data <- function(n = 60, seed = 1) {

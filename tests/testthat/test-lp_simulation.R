@@ -2,12 +2,12 @@
 # errors have bands with correct coverage when the lags cover the lag order
 # of the system (Montiel Olea and Plagborg-Moller 2021). VAR(2) with three
 # variables, T = 200, recursive identification, 4 lags, 500 replications.
+# Sup-t bands cover the whole response with the given probability (Montiel
+# Olea and Plagborg-Moller 2019).
 
-test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
-  skip_on_cran()
-
+# The VAR(2) and its responses to unit orthogonalised shocks up to H.
+var2_model <- function(H) {
   K <- 3
-  H <- 8
   A1 <- matrix(c(0.5, 0.1, 0.0,
                  0.2, 0.4, 0.1,
                 -0.1, 0.2, 0.3), K, byrow = TRUE)
@@ -25,7 +25,7 @@ test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
     P <- P %*% companion
   }
 
-  sim_var <- function(n, burn = 100) {
+  sim <- function(n, burn = 100) {
     e <- matrix(stats::rnorm((n + burn) * K), ncol = K) %*% t(B)
     y <- matrix(0, n + burn, K)
     for (t in 3:(n + burn)) {
@@ -33,6 +33,16 @@ test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
     }
     stats::setNames(as.data.frame(y[-seq_len(burn), ]), c("y1", "y2", "y3"))
   }
+  list(true = true, sim = sim)
+}
+
+test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
+  skip_on_cran()
+
+  H <- 8
+  model <- var2_model(H)
+  true <- model$true
+  sim_var <- model$sim
 
   set.seed(20261209)
   vars <- c("y1", "y2", "y3")
@@ -91,4 +101,63 @@ test_that("state() recovers the difference between the regimes", {
 
   expect_true(mean(cover) > 0.8 && mean(cover) < 0.95)
   expect_lt(max(abs(colMeans(err)) / apply(err, 2, stats::sd)), 0.2)
+})
+
+test_that("sup-t bands cover the responses of a VAR(2) at all horizons", {
+  skip_on_cran()
+
+  H <- 8
+  model <- var2_model(H)
+  vars <- c("y1", "y2", "y3")
+  set.seed(20261211)
+  reps <- 500
+  cover <- NULL
+  for (r in seq_len(reps)) {
+    fit <- lp(model$sim(200), outcome = c(y1, y2, y3), lags = 4,
+              horizons = H, identify = recursive(), level = 0.9,
+              bands = "supt")
+    td <- tidy(fit)
+    tr <- model$true[cbind(match(td$outcome, vars), td$h + 1,
+                           match(td$shock, vars))]
+    inside <- td$conf.low <= tr & tr <= td$conf.high
+    # A family is covered if its band contains the response at all horizons.
+    cover <- rbind(cover, tapply(inside, paste(td$outcome, td$shock), all))
+  }
+  expect_true(mean(cover) > 0.85 && mean(cover) < 0.95)
+})
+
+# Monte Carlo of Inoue, Jorda and Kuersteiner (2026, Section 6.3 and
+# Figure 5; Figure5.do)
+# without an effect: y_t = 0.75 y_{t-1} + u_t, s_t = 0.5 s_{t-1} -
+# 0.25 y_{t-1} + z_t + v_t, the shock s instrumented by z. The null of no
+# effect at any of the horizons 0 to 8 is rejected when an estimate lies
+# outside its significance band at 95%. With T = 500 the authors report a
+# rejection rate of 0.038; with T = 100 the Newey-West step with 8 lags
+# gives about 0.10 in their simulation as well.
+test_that("significance bands reject no effect at most at their level", {
+  skip_on_cran()
+
+  sim <- function(n, burn = 500) {
+    m <- n + burn
+    z <- stats::rnorm(m)
+    u <- stats::rnorm(m)
+    v <- stats::rnorm(m)
+    y <- s <- numeric(m)
+    for (t in 2:m) {
+      y[t] <- 0.75 * y[t - 1] + u[t]
+      s[t] <- 0.5 * s[t - 1] - 0.25 * y[t - 1] + z[t] + v[t]
+    }
+    i <- -seq_len(burn)
+    data.frame(y = y[i], s = s[i], z = z[i])
+  }
+
+  set.seed(20261212)
+  reps <- 1000
+  reject <- vapply(seq_len(reps), function(r) {
+    fit <- lp(sim(500), outcome = y, shock = s, lags = 1, horizons = 8,
+              identify = iv(z), level = 0.95)
+    td <- tidy(fit, significance = TRUE)
+    any(td$estimate < td$sig.low | td$estimate > td$sig.high)
+  }, logical(1))
+  expect_lte(mean(reject), 0.05 + 3 * sqrt(0.05 * 0.95 / reps))
 })

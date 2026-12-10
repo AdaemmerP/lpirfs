@@ -43,6 +43,7 @@ Imports:
     stats,
     tidyselect (>= 1.2.0),
     utils,
+    withr (>= 2.5.0),
     Rcpp(>= 1.0.4.6)
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
@@ -54,8 +55,8 @@ Suggests:
     data.table,
     tibble,
     knitr,
+    mvtnorm,
     rmarkdown,
-    sandwich(>= 2.5-1),
-    withr
+    sandwich(>= 2.5-1)
 VignetteBuilder: knitr
 Config/testthat/edition: 3

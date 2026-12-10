@@ -19,7 +19,11 @@
 #
 # Every fit returns the targets as a q x k matrix `estimate` and the influence
 # functions as an n x q x k array `psi`, with psi_t = c' (X'X)^{-1} x_t u_t
-# for OLS, so that the variance estimators in inference.R only need psi.
+# for OLS, so that the variance estimators in inference.R only need psi. The
+# n x q matrix `G` holds the weights c' (X'X)^{-1} x_t themselves; for a
+# target on one regressor they are s_t / sum(s^2), with s the regressor net
+# of the others (Frisch-Waugh-Lovell). 2SLS adds `first_stage_resid`, the
+# first-stage residual of that regressor.
 
 # Above this many rows, X'X and its Cholesky factor replace the QR of X.
 chol_min_rows <- 20000
@@ -97,6 +101,7 @@ ols_result <- function(design, X, kept, coef, resid, W, A) {
   list(
     estimate = estimate,
     psi      = psi,
+    G        = G,
     vcov_iid = iid,
     n        = n,
     m        = rep(m, ncol(design$C)),
@@ -146,7 +151,9 @@ fit_2sls <- function(design) {
   coef  <- backsolve(R, crossprod(Q, design$Y))
   resid <- design$Y - X %*% coef
   A <- t(backsolve(R, kept$C, transpose = TRUE))
-  ols_result(design, X, kept, coef, resid, W = Q, A = A)
+  fit <- ols_result(design, X, kept, coef, resid, W = Q, A = A)
+  fit$first_stage_resid <- (X - Xh) %*% kept$C
+  fit
 }
 
 
@@ -202,6 +209,7 @@ fit_nested <- function(design) {
 
   estimate <- matrix(NA_real_, nt, k)
   psi   <- array(NA_real_, c(n, nt, k))
+  weights <- matrix(NA_real_, n, nt)
   # The shocks come from different nested regressions, so the classical
   # variance has no cross-shock terms; only the blocks of each shock are
   # filled.
@@ -219,6 +227,7 @@ fit_nested <- function(design) {
     G  <- t(backsolve(R[B, B, drop = FALSE], K, transpose = TRUE))
     estimate[tg, ] <- G %*% QtY[B, , drop = FALSE]
     W <- Q[, B, drop = FALSE] %*% t(G)
+    weights[, tg] <- W
     for (i in seq_len(k)) psi[, tg, i] <- W * U[, i]
     sigma[s] <- abs(R[j, j]) / sqrt(n - j + 1)
     stats[[s]] <- fit_stats(Y, U, j, tss = tss)
@@ -252,7 +261,8 @@ fit_nested <- function(design) {
   names(sigma) <- shock_names
   names(stats) <- shock_names
 
-  list(estimate = estimate, psi = psi, vcov_iid = iid, n = n,
+  colnames(weights) <- target_names
+  list(estimate = estimate, psi = psi, G = weights, vcov_iid = iid, n = n,
        m = rep(shock_cols, each = r), sigma = sigma, stats = stats)
 }
 

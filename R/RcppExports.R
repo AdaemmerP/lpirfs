@@ -9,3 +9,7 @@ nw_meat <- function(Psi, L) {
     .Call(`_lpirfs_nw_meat`, Psi, L)
 }
 
+nw_diag <- function(Psi, L) {
+    .Call(`_lpirfs_nw_diag`, Psi, L)
+}
+

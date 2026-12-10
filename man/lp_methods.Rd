@@ -15,6 +15,9 @@ missing.}
 \item{level}{Confidence level for \code{confint()}; \code{NULL} uses the largest
 level of \code{lp()}'s \code{level}.}
 
+\item{significance}{If \code{TRUE}, add the significance bands around zero for
+each level.}
+
 \item{row.names, optional}{Not used.}
 
 \item{...}{Not used.}
@@ -22,7 +25,8 @@ level of \code{lp()}'s \code{level}.}
 \value{
 \code{tidy()}, \code{glance()} and \code{as.data.frame()} return data frames,
 \code{coef()} a named vector, \code{confint()} a matrix with the lower and upper
-bounds and \code{nobs()} an integer vector named by horizon.
+bounds, \code{vcov()} a matrix with the names of \code{coef()} and \code{nobs()} an
+integer vector named by horizon.
 }
 \description{
 Methods for the result of \code{\link[=lp]{lp()}}.
@@ -31,10 +35,13 @@ Methods for the result of \code{\link[=lp]{lp()}}.
 \itemize{
 \item \code{tidy()} returns one row per outcome, shock, state and horizon with the
 estimate, its standard error and the band for each confidence level.
+With \code{significance = TRUE} it adds the significance band around zero,
+\code{sig.low} and \code{sig.high} (see the section in \code{\link[=lp]{lp()}}).
 \item \code{glance()} returns one row per regression with its diagnostics.
 \item \code{coef()} returns the estimated responses as a named vector, \code{confint()}
-their bands for any level and \code{nobs()} the number of observations per
-horizon.
+their bands for any level, \code{vcov()} their joint covariance across
+horizons, outcomes and shocks, and \code{nobs()} the number of observations
+per horizon.
 \item \code{summary()} prints the responses to each shock with standard errors.
 \item \code{x$irf}, \code{x$diagnostics}, \code{x$coefficients}, \code{x$nobs} and
 \code{x$shock_matrix} give the same results as \code{tidy(x)}, \code{glance(x)},
@@ -42,9 +49,10 @@ horizon.
 \code{recursive(method = "jorda")}.
 }
 
-The responses are estimated separately at each horizon. Their estimates
-are correlated across horizons, so a band for the whole response needs
-more than the pointwise bands shown here.
+The bands of \code{tidy()} and \code{confint()} follow \code{bands} of \code{\link[=lp]{lp()}}: pointwise
+or simultaneous (sup-t). For a level that \code{lp()} did not compute, the
+sup-t critical values are computed again from the stored influence
+functions.
 }
 \examples{
 fit <- lp(
@@ -61,6 +69,8 @@ tidy(fit, conf.level = c(0.68, 0.90))
 glance(fit)
 head(coef(fit))
 head(confint(fit, level = 0.95))
+vcov(fit)[1:3, 1:3]
+tidy(fit, significance = TRUE)
 nobs(fit)
 summary(fit)
 }
