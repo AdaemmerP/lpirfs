@@ -16,6 +16,7 @@ iv_frame <- function(h, p = 2) {
 
 test_that("iv() matches AER::ivreg() and sandwich", {
   skip_if_not_installed("AER")
+  skip_if_not_installed("sandwich")
   fit <- lp(ag, outcome = GDP, shock = Gov, lags = 2, horizons = 3,
             identify = iv(Gov_shock_mean), vcov = "HC1")
   fit_nw <- lp(ag, outcome = GDP, shock = Gov, lags = 2, horizons = 3,
@@ -40,6 +41,7 @@ test_that("iv() matches AER::ivreg() and sandwich", {
 })
 
 test_that("state() interacts all regressors except the constant", {
+  skip_if_not_installed("sandwich")
   st <- state(GDP_MA - 0.8, transition = "logistic", gamma = 3,
               labels = c("recession", "expansion"), difference = TRUE)
   fit <- lp(ag, outcome = GDP, shock = Gov_shock_mean, lags = 2,
@@ -86,6 +88,7 @@ test_that("high values of the state variable belong to labels[2]", {
 })
 
 test_that("state() with recursive() estimates each regime in the nested regression", {
+  skip_if_not_installed("sandwich")
   ir <- interest_rules_var_data
   st <- state(GDP_gap > 0, lag = 0, difference = TRUE)
   fit <- lp(ir, outcome = c(GDP_gap, Infl, FF), lags = 2, horizons = 2,
@@ -121,6 +124,7 @@ test_that("state() with recursive() estimates each regime in the nested regressi
 
 test_that("iv() with state() instruments the shock in each regime", {
   skip_if_not_installed("AER")
+  skip_if_not_installed("sandwich")
   st <- state(GDP_MA - 0.8, transition = "logistic", gamma = 3)
   fit <- lp(ag, outcome = GDP, shock = Gov, lags = 1, horizons = 1,
             identify = iv(Gov_shock_mean), state = st, vcov = "HC0")

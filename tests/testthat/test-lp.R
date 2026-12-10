@@ -15,6 +15,7 @@ response <- function(fit, outcome, shock, h = NULL) {
 # Estimates ---------------------------------------------------------------------
 
 test_that("an observed shock matches lm() and sandwich", {
+  skip_if_not_installed("sandwich")
   fit <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 3)
   n <- nrow(ir)
   for (h in c(0, 3)) {

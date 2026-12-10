@@ -29,20 +29,12 @@ LazyData: true
 NeedsCompilation: yes
 Imports: 
     cli (>= 3.6.0),
-    doParallel(>= 1.0.15),
-    dplyr(>= 1.0.0),
     fixest (>= 0.12.0),
-    foreach(>= 1.5.0),
     generics (>= 0.1.3),
     ggplot2(>= 3.3.0),
-    graphics,
-    gridExtra(>= 2.3),
     lifecycle (>= 1.0.3),
-    lmtest(>= 0.9-36), 
-    plm(>= 2.2-3),
     rlang (>= 1.1.0),
     S7 (>= 0.2.0),
-    sandwich(>= 2.5-1),
     stats,
     tidyselect (>= 1.2.0),
     utils,
@@ -56,12 +48,9 @@ Suggests:
     callr,
     data.table,
     tibble,
-    readxl,
     knitr,
-    ggpubr,
     rmarkdown,
-    zoo,
-    vars,
+    sandwich(>= 2.5-1),
     withr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
