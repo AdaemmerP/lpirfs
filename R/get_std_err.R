@@ -7,7 +7,8 @@
 #' @param k Integer. Value of column to choose from
 #' @param lag_nw Integer. Number of lags for Newey and West
 #' @param specs A list with specifications from \link{lp_lin} or \link{lp_nl}.
-#' @return List. First element contains the estimated standard errors, the second element contains the OLS point estimates.
+#' @return List. First element contains the estimated standard errors (multiplied by \code{confint}), the second element contains the OLS point estimates
+#'  and the third element contains the covariance matrix of the point estimates.
 #' @keywords internal
 #' @author Philipp Adämmer
 
@@ -42,6 +43,7 @@ get_std_err <- function(yy, xx, lag_nw, k,  specs){
 
       # Get standard errors
       std_err        <- sqrt(diag(cov_nw_pw))*specs$confint
+      beta_cov       <- cov_nw_pw
 
 
     }    else    {
@@ -56,6 +58,7 @@ get_std_err <- function(yy, xx, lag_nw, k,  specs){
 
       # Get NW standard errors
       std_err        <- sqrt(diag(cov_nw))*specs$confint
+      beta_cov       <- cov_nw
 
 
     }
@@ -78,7 +81,7 @@ get_std_err <- function(yy, xx, lag_nw, k,  specs){
 
   }
 
-  return(list(std_err, b))
+  return(list(std_err, b, beta_cov))
 
 
 }

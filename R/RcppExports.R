@@ -26,53 +26,6 @@ get_vals_lagcrit <- function(y, x, lag_crit, h, k, max_lags, n_obs) {
     .Call(`_lpirfs_get_vals_lagcrit`, y, x, lag_crit, h, k, max_lags, n_obs)
 }
 
-#' Fast Hodrick-Prescott Filter
-#'
-#' Decomposes a time series into trend and cyclical components using 
-#' the Hodrick-Prescott (HP) filter. This implementation is highly optimized 
-#' using sparse matrix algebra (via the Eigen library) and a fast Cholesky solver.
-#' Was built with the help of Gemini 3.
-#'
-#' @param y_in A numeric vector containing the time series data to decompose.
-#' @param lambda A numeric value determining the smoothness of the trend. 
-#'   Common values are:
-#'   \itemize{
-#'     \item 1600 for quarterly data
-#'     \item 14400 for monthly data
-#'     \item 6.25 for annual data
-#'   }
-#'
-#' @return A list with two components:
-#' \describe{
-#'   \item{trend}{A numeric vector containing the estimated trend component.}
-#'   \item{cycle}{A numeric vector containing the estimated cyclical component (\code{y_in - trend}).}
-#' }
-#'
-#' This function constructs the sparse matrix directly and uses a Simplicial LLT (Cholesky) solver.
-#' This reduces the computational complexity from \eqn{O(N^3)} to linear time \eqn{O(N)}.
-#'
-#' @references
-#' Hodrick, R. J., & Prescott, E. C. (1997). Postwar U.S. business cycles: an empirical investigation. 
-#' \emph{Journal of Money, Credit, and Banking}, 1-16.
-#'
-#' @examples
-#' \dontrun{
-#' # Generate random data
-#' set.seed(123)
-#' y <- cumsum(rnorm(100))
-#'
-#' # Filter with lambda = 1600
-#' res <- hp_filter_fast(y, 1600)
-#'
-#' # Plot
-#' plot(y, type = "l", col = "gray", main = "HP Filter")
-#' lines(res$trend, col = "red", lwd = 2)
-#' }
-#' @export
-hp_filter_fast <- function(y_in, lambda) {
-    .Call(`_lpirfs_hp_filter_fast`, y_in, lambda)
-}
-
 #' @name hp_filter
 #' @title Decompose a times series via the Hodrick-Prescott filter
 #' @description  Estimate cyclical and trend component with filter by Hodrick and Prescott (1997).

@@ -7,3 +7,9 @@ inst/doc
 .cran-comments.md
 *.o
 *.so
+
+# Local planning notes and Claude instructions (not tracked)
+NOTES.md
+ROADMAP.md
+SPEC.md
+CLAUDE.md

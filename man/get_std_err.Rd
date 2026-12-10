@@ -18,7 +18,8 @@ get_std_err(yy, xx, lag_nw, k, specs)
 \item{specs}{A list with specifications from \link{lp_lin} or \link{lp_nl}.}
 }
 \value{
-List. First element contains the estimated standard errors, the second element contains the OLS point estimates.
+List. First element contains the estimated standard errors (multiplied by \code{confint}), the second element contains the OLS point estimates
+ and the third element contains the covariance matrix of the point estimates.
 }
 \description{
 Compute standard errors by standard OLS or Newey and West (1987).

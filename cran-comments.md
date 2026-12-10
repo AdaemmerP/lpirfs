@@ -2,12 +2,16 @@
 
 ## Purpose
 
-* Fixed bug [#50](https://github.com/AdaemmerP/lpirfs/issues/50) for computing the 
-confidence intervals with 2SLS in `lp_lin_iv()`.
+* Fixed the confidence bands of `lp_lin()` and `lp_nl()`, which ignored the 
+covariances between the coefficients.
 
 ## Test environments
-* Running under Ubuntu 22.04.2 LTS
+* local Ubuntu 26.04, R 4.6.0
 
+## R CMD check results
 
+0 errors | 0 warnings | 0 notes
 
+## Reverse dependencies
 
+There are currently no reverse dependencies on CRAN.

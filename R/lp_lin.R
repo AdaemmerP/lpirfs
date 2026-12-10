@@ -311,8 +311,7 @@ lp_lin <- function(endog_data,
 
  # Matrices to store OLS parameters
   b1            <- matrix(NaN, specs$endog, specs$endog)
-  b1_low        <- matrix(NaN, specs$endog, specs$endog)
-  b1_up         <- matrix(NaN, specs$endog, specs$endog)
+  b1_hw         <- rep(NaN, specs$endog)
 
  # Matrices to store irfs for each horizon
   irf_mean  <-  matrix(NaN, specs$endog, specs$hor + 1)
@@ -369,13 +368,17 @@ lp_lin <- function(endog_data,
 
        # Get standard errors and point estimates
        get_ols_vals <- lpirfs::get_std_err(yy, xx, lag_nw, k, specs)
-       std_err <- get_ols_vals[[1]]
        b       <- get_ols_vals[[2]]
+       b_cov   <- get_ols_vals[[3]]
 
        # Fill coefficient matrix
        b1[k, ]        <-   b[2:(specs$endog + 1)]
-       b1_low[k, ]    <-   b[2:(specs$endog + 1)] - std_err[2:(specs$endog + 1)]
-       b1_up[k, ]     <-   b[2:(specs$endog + 1)] + std_err[2:(specs$endog + 1)]
+
+       # The response is the linear combination b1[k, ] %*% d[, s]. Its band
+       # uses the variance d' V d with the covariance V of the coefficients
+       # on the first lags (Jorda, 2005).
+       b1_cov         <-   b_cov[2:(specs$endog + 1), 2:(specs$endog + 1)]
+       b1_hw[k]       <-   specs$confint*sqrt(drop(t(d[, s]) %*% b1_cov %*% d[, s]))
 
        # Get diagnostocs for summary
        get_diagnost              <- lpirfs::ols_diagnost(yy[, k], xx)
@@ -389,8 +392,8 @@ lp_lin <- function(endog_data,
 
       # Fill matrices with local projections
        irf_mean[, h + 1] <- t(b1     %*% d[ , s])
-       irf_low[,  h + 1] <- t(b1_low %*% d[ , s])
-       irf_up[,   h + 1] <- t(b1_up  %*% d[ , s])
+       irf_low[,  h + 1] <- irf_mean[, h + 1] - b1_hw
+       irf_up[,   h + 1] <- irf_mean[, h + 1] + b1_hw
 
        # Give rownames
        rownames(diagnost_each_k) <- paste("h", h, ":", specs$column_names, sep ="")
@@ -486,13 +489,17 @@ lp_lin <- function(endog_data,
 
          # Get standard errors and point estimates. Set k = 1 because endogenous variable is numeric vector
          get_ols_vals <- lpirfs::get_std_err(yy, xx, lag_nw, 1, specs)
-         std_err <- get_ols_vals[[1]]
          b       <- get_ols_vals[[2]]
+         b_cov   <- get_ols_vals[[3]]
 
          # Fill coefficient matrix
          b1[k, ]        <-   b[2:(specs$endog + 1)]
-         b1_low[k, ]    <-   b[2:(specs$endog + 1)] - std_err[2:(specs$endog + 1)]
-         b1_up[k, ]     <-   b[2:(specs$endog + 1)] + std_err[2:(specs$endog + 1)]
+
+         # The response is the linear combination b1[k, ] %*% d[, s]. Its band
+         # uses the variance d' V d with the covariance V of the coefficients
+         # on the first lags (Jorda, 2005).
+         b1_cov         <-   b_cov[2:(specs$endog + 1), 2:(specs$endog + 1)]
+         b1_hw[k]       <-   specs$confint*sqrt(drop(t(d[, s]) %*% b1_cov %*% d[, s]))
 
          # Get diagnostics for summary
          get_diagnost              <- lpirfs::ols_diagnost(yy, xx)
@@ -510,8 +517,8 @@ lp_lin <- function(endog_data,
 
         # Fill matrices with local projections
          irf_mean[, h + 1] <- t(b1     %*% d[ , s])
-         irf_low[,  h + 1] <- t(b1_low %*% d[ , s])
-         irf_up[,   h + 1] <- t(b1_up  %*% d[ , s])
+         irf_low[,  h + 1] <- irf_mean[, h + 1] - b1_hw
+         irf_up[,   h + 1] <- irf_mean[, h + 1] + b1_hw
 
          # Give rownames
           rownames(diagnost_each_k) <- paste("h", h, ":", specs$column_names, sep ="")

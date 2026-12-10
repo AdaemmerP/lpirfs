@@ -2,7 +2,6 @@
 // Generator token: 10BE3573-1514-4C36-9D1C-5A225CD40393
 
 #include <RcppArmadillo.h>
-#include <RcppEigen.h>
 #include <Rcpp.h>
 
 using namespace Rcpp;
@@ -26,18 +25,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type max_lags(max_lagsSEXP);
     Rcpp::traits::input_parameter< int >::type n_obs(n_obsSEXP);
     rcpp_result_gen = Rcpp::wrap(get_vals_lagcrit(y, x, lag_crit, h, k, max_lags, n_obs));
-    return rcpp_result_gen;
-END_RCPP
-}
-// hp_filter_fast
-List hp_filter_fast(NumericVector y_in, double lambda);
-RcppExport SEXP _lpirfs_hp_filter_fast(SEXP y_inSEXP, SEXP lambdaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type y_in(y_inSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
-    rcpp_result_gen = Rcpp::wrap(hp_filter_fast(y_in, lambda));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -120,7 +107,6 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lpirfs_get_vals_lagcrit", (DL_FUNC) &_lpirfs_get_vals_lagcrit, 7},
-    {"_lpirfs_hp_filter_fast", (DL_FUNC) &_lpirfs_hp_filter_fast, 2},
     {"_lpirfs_hp_filter", (DL_FUNC) &_lpirfs_hp_filter, 2},
     {"_lpirfs_newey_west", (DL_FUNC) &_lpirfs_newey_west, 3},
     {"_lpirfs_newey_west_pw", (DL_FUNC) &_lpirfs_newey_west_pw, 4},

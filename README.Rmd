@@ -4,7 +4,7 @@ output: github_document
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# lpirfs <a href='https://journal.r-project.org/archive/2019/RJ-2019-052/index.html'><img src='man/figures/lpirfs_logo.png' align="right" height="180" /></a>
+# lpirfs <a href='https://journal.r-project.org/articles/RJ-2019-052/index.html'><img src='man/figures/lpirfs_logo.png' align="right" height="180" /></a>
 
 <!-- # lpirfs   -->
 [![CRAN Version](https://www.r-pkg.org/badges/version/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
@@ -28,7 +28,7 @@ An R-package which estimates linear and nonlinear impulse responses
 with local projections by [Jordà (2005)](https://www.aeaweb.org/articles?id=10.1257/0002828053828518).<br />
 
 ## Citation
-Please cite the paper by  [Adämmer (2019)](https://journal.r-project.org/archive/2019/RJ-2019-052/index.html)
+Please cite the paper by  [Adämmer (2019)](https://journal.r-project.org/articles/RJ-2019-052/index.html)
 when using the package.
 
 ## Main features
@@ -59,7 +59,7 @@ devtools::install_github("https://github.com/AdaemmerP/lpirfs")
 As lpirfs compiles some C++ source code, you will need to have installed the appropriate compilers to build the development version.
 
 ## How to use 
-The paper about the package can be found [here.](https://journal.r-project.org/archive/2019/RJ-2019-052/index.html)
+The paper about the package can be found [here.](https://journal.r-project.org/articles/RJ-2019-052/index.html)
 The vignette of the package can be found [here.](https://cran.r-project.org/package=lpirfs)
 
 ## Acknowledgements

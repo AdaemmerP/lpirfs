@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# lpirfs <a href='https://journal.r-project.org/archive/2019/RJ-2019-052/index.html'><img src='man/figures/lpirfs_logo.png' align="right" height="180" /></a>
+# lpirfs <a href='https://journal.r-project.org/articles/RJ-2019-052/index.html'><img src='man/figures/lpirfs_logo.png' align="right" height="180" /></a>
 
 <!-- # lpirfs   -->
 
@@ -23,7 +23,7 @@ local projections by [Jordà
 ## Citation
 
 Please cite the paper by [Adämmer
-(2019)](https://journal.r-project.org/archive/2019/RJ-2019-052/index.html)
+(2019)](https://journal.r-project.org/articles/RJ-2019-052/index.html)
 when using the package.
 
 ## Main features
@@ -61,7 +61,7 @@ the appropriate compilers to build the development version.
 ## How to use
 
 The paper about the package can be found
-[here.](https://journal.r-project.org/archive/2019/RJ-2019-052/index.html)
+[here.](https://journal.r-project.org/articles/RJ-2019-052/index.html)
 The vignette of the package can be found
 [here.](https://cran.r-project.org/package=lpirfs)
 
