@@ -1,7 +1,7 @@
 Package: lpirfs
 Type: Package
 Title: Local Projections Impulse Response Functions
-Version: 0.2.6
+Version: 0.2.6.9000
 Authors@R: c(
             person("Philipp", "Adämmer", 
                     email   = "philipp.adaemmer@uni-greifswald.de", 
