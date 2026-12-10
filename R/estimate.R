@@ -208,6 +208,7 @@ fit_nested <- function(design) {
   iid   <- array(NA_real_, c(nt, nt, k))
   sigma <- numeric(ns)
   stats <- vector("list", ns)
+  tss   <- total_ss(Y)
 
   for (s in seq_len(ns)) {
     j  <- shock_cols[s]
@@ -220,7 +221,7 @@ fit_nested <- function(design) {
     W <- Q[, B, drop = FALSE] %*% t(G)
     for (i in seq_len(k)) psi[, tg, i] <- W * U[, i]
     sigma[s] <- abs(R[j, j]) / sqrt(n - j + 1)
-    stats[[s]] <- fit_stats(Y, U, j)
+    stats[[s]] <- fit_stats(Y, U, j, tss = tss)
     s2 <- colSums(U^2) / (n - j)
     GG <- tcrossprod(G)
     for (i in seq_len(k)) iid[tg, tg, i] <- GG * s2[i]
@@ -290,17 +291,21 @@ warn_collinear <- function(vars, what = "regressor", call = NULL) {
 # the fit; m counts the regressors, including the constant if there is one.
 # With fixed effects (k_fe absorbed parameters, no constant), Y is demeaned
 # and these are the within statistics, adjusted as in fixest.
-fit_stats <- function(Y, resid, m, k_fe = 0, constant = TRUE) {
+fit_stats <- function(Y, resid, m, k_fe = 0, constant = TRUE,
+                      tss = total_ss(Y)) {
   n   <- nrow(Y)
   ssr <- colSums(resid^2)
-  tss <- colSums(sweep(Y, 2, colMeans(Y))^2)
   r2  <- 1 - ssr / tss
   m0  <- if (constant) 1 else 0
   df  <- n - m - k_fe
   adj <- 1 - (1 - r2) * (n - k_fe - m0) / df
   f   <- ((tss - ssr) / (m - m0)) / (ssr / df)
-  p   <- stats::pf(f, m - m0, df, lower.tail = FALSE)
-  out <- cbind(r2 = r2, adj_r2 = adj, f = f, p_value = p)
+  out <- cbind(r2 = r2, adj_r2 = adj, f = f)
   rownames(out) <- colnames(Y)
   out
+}
+
+# Sum of squares around the column means.
+total_ss <- function(Y) {
+  colSums((Y - rep(colMeans(Y), each = nrow(Y)))^2)
 }

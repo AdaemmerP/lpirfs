@@ -260,7 +260,8 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         nobs      = rep(fit$n, length(est))
       )
       diag[[length(diag) + 1]] <- diagnostic_rows(fit, des, type, h, spec)
-      psi <- sweep(fit$psi, 2, scale, "*")
+      # psi is n x targets x outcomes; scale runs along the targets.
+      psi <- fit$psi * rep(scale, each = dim(fit$psi)[1])
       if (is_panel) {
         infl <- panel_influence(psi, des, spec@vcov)
         if (infl$level == "observation") stored_bytes <- stored_bytes + 8 * length(psi)
@@ -417,7 +418,7 @@ bind_columns <- function(pieces, frame = TRUE) {
     unlist(lapply(pieces, `[[`, col), use.names = FALSE)
   })
   if (!frame) return(out)
-  out <- as.data.frame(out, stringsAsFactors = FALSE)
+  out <- list2DF(out)
   if ("h" %in% cols) out$h <- as.integer(out$h)
   if ("nobs" %in% cols) out$nobs <- as.integer(out$nobs)
   out
