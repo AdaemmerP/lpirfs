@@ -68,7 +68,7 @@
 #' standard errors as `"level"`: `y[t - 1]` is one of the regressors, so
 #' subtracting it from the outcome changes only its own coefficient. The two
 #' differ only with `lags = 0`. For the long difference regressed on lags of
-#' the first difference (Jorda and Taylor 2024), use the first difference
+#' the first difference (Jorda and Taylor 2025), use the first difference
 #' `dy` as outcome with `transform = "cumulative"`: the outcome
 #' `dy[t] + ... + dy[t + h]` is `y[t + h] - y[t - 1]`, and the lags of the
 #' outcome are lags of `dy`.
@@ -161,12 +161,12 @@
 #' Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 #' Projections. *American Economic Review* 95(1), 161-182.
 #'
+#' Jorda, O. and Taylor, A. M. (2025). Local Projections. *Journal of
+#' Economic Literature* 63(1), 59-110.
+#'
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 #' 1789-1823.
-#'
-#' Jorda, O. and Taylor, A. M. (2024). Local Projections. NBER Working
-#' Paper 32822.
 #'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),

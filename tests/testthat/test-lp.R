@@ -131,7 +131,7 @@ test_that("long differences leave the response unchanged", {
 
 test_that("a cumulated first difference has differenced lags on the right", {
   # The long difference y[t + h] - y[t - 1] regressed on the shock and lags
-  # of the first difference (Jorda and Taylor 2024) is the cumulative
+  # of the first difference (Jorda and Taylor 2025) is the cumulative
   # response of the first difference.
   skip_if_not_installed("sandwich")
   y  <- ir$GDP_gap
