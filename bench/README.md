@@ -7,7 +7,7 @@ loaded by `pkgload::load_all()`.
 | Script | What it measures |
 |---|---|
 | `core_jorda.R` | Estimation core only (designs, fits, variances) for the example of Jordà (2005) |
-| `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object |
+| `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands and without the standard errors under the null |
 | `lp_panel.R` | `lp()` for a large panel with two-way fixed effects, with one and with the default number of fixest threads |
 | `demean.R` | `fixest::demean()` against alternating projections in base R, per horizon |
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
@@ -19,11 +19,14 @@ Intel Core Ultra 7 258V (8 cores), OpenBLAS 0.3.32 (pthreads).
 
 | Case | Target | Result |
 |---|---|---|
-| Jordà (2005): `interest_rules_var_data`, 4 lags, all three shocks, H = 12, `recursive()` | < 20 ms | 13.3 ms |
-| same, `recursive(method = "jorda")` | < 20 ms | 12.4 ms |
+| Jordà (2005): `interest_rules_var_data`, 4 lags, all three shocks, H = 12, `recursive()` | < 20 ms | 9.7 ms |
+| same, `recursive(method = "jorda")` | < 20 ms | 8.5 ms |
+| same, `recursive()` with `bands = "supt"` (nine families) | < 50 ms | 21.2 ms |
+| same, standard errors under the null of the significance bands | < 1 ms | 0.8 ms |
 | same, estimation core only, `"controls"` / `"jorda"` | < 10 ms | 5.5 ms / 4.9 ms |
 | same, `lp_lin()` in lpirfs 0.2.5, `num_cores = 1` | | 1.39 s |
-| Time series T = 1000, K = 8, p = 12, H = 24, all shocks | < 2 s | 0.42 s |
+| Time series T = 1000, K = 8, p = 12, H = 24, all shocks | < 2 s | 0.29 s |
+| same, `bands = "supt"` (64 families) | | 0.47 s |
 | Panel N = 10,000, T = 40, two-way fixed effects, H = 20, clustered / Driscoll-Kraay, 1 fixest thread | < 30 s | 6.1 s / 5.1 s |
 | same, 4 fixest threads | < 30 s | 5.7 s / 4.8 s |
 
