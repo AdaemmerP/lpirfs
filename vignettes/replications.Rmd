@@ -19,8 +19,10 @@ the data of Auerbach and Gorodnichenko (2012). Both data sets come with
 lpirfs. It then checks the significance bands of Inoue, Jordà and
 Kuersteiner (2026) against the authors' replication code, compares the
 critical value of simultaneous bands with the code of Montiel Olea and
-Plagborg-Møller (2019) and reproduces the smooth local projections of
-Barnichon and Brownlees (2019) with their code.
+Plagborg-Møller (2019), reproduces the smooth local projections of
+Barnichon and Brownlees (2019) with their code and the bias correction of
+Herbst and Johannsen (2024) with the code of Montiel Olea, Plagborg-Møller,
+Qian and Wolf (2026).
 
 ```{r}
 library(lpirfs)
@@ -384,6 +386,164 @@ data.frame(
 ```
 
 
+## Herbst and Johannsen (2024)
+
+In small samples, the responses of local projections are biased, mostly
+towards less persistent effects. Herbst and Johannsen (2024, Section 3)
+derive the bias for an observed shock and controls that capture the
+information up to `t - 1`, and correct each horizon with the corrected
+responses at the horizons before it (their eq. 11). Montiel Olea,
+Plagborg-Møller, Qian and Wolf (2026, Section VII, recommendation h)
+recommend the correction and carry it over to recursive identification in
+their code (github.com/ckwolf92/lp_var_nberma, MIT). `estimator =
+"bias_corrected"` applies it; the standard errors and bands are those of
+the ordinary local projection, as in that code. For the example of Jordà
+(2005):
+
+```{r, fig.height = 4}
+fit_hj <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(),
+  estimator = "bias_corrected"
+)
+autoplot(fit_hj)
+```
+
+`glance()` keeps the uncorrected responses in `ols.estimate`. The
+correction makes the responses more persistent; for the output gap:
+
+```{r}
+g <- glance(fit_hj)
+g <- g[g$outcome == "GDP_gap", ]
+irf_hj <- tidy(fit_hj)
+irf_hj <- irf_hj[irf_hj$outcome == "GDP_gap", ]
+gap <- data.frame(
+  h = irf_hj$h,
+  ols = g$ols.estimate,
+  bias_corrected = irf_hj$estimate
+)
+gap[gap$h %in% c(4, 8, 12, 16, 20), ]
+```
+
+The code of the Primer, `ir_estim(..., 'bias_corr', true)`, runs unchanged
+in GNU Octave for every response to every shock of this example and of
+`us_macro`, with four lags and horizons 0 to 20. Its results are stored with
+the tests of lpirfs. For the response of the output gap to the federal
+funds rate:
+
+```{r}
+hj <- readRDS(
+  file.path("..", "tests", "testthat", "fixtures", "bc_octave.rds")
+)
+original <- unname(hj$jorda$corrected["GDP_gap:FF", ])
+data.frame(
+  h = irf_hj$h,
+  original = original,
+  lpirfs = irf_hj$estimate,
+  difference = irf_hj$estimate - original
+)
+```
+
+Over all nine responses of both data sets, the largest difference relative
+to the size of the response is
+
+```{r}
+largest <- sapply(c("jorda", "us_macro"), function(name) {
+  vars <- hj[[name]]$vars
+  data <- if (name == "jorda") interest_rules_var_data else us_macro
+  fit <- lp(
+    data,
+    outcome = tidyselect::all_of(vars),
+    lags = 4,
+    horizons = 20,
+    identify = recursive(order = tidyselect::all_of(vars)),
+    estimator = "bias_corrected"
+  )
+  irf <- tidy(fit)
+  ref <- hj[[name]]$corrected
+  max(sapply(rownames(ref), function(r) {
+    os <- strsplit(r, ":")[[1]]
+    ours <- irf$estimate[irf$outcome == os[1] & irf$shock == os[2]]
+    max(abs(ours - ref[r, ])) / max(abs(ref[r, ]))
+  }))
+})
+signif(largest, 2)
+```
+
+Herbst and Johannsen (2024, Section 3.2) illustrate the bias with an AR(1),
+`y[t] = theta_0 eps[t] + rho y[t - 1] + nu[t]` with standard normal `eps`
+and `nu` and `theta_0 = 1`, where the researcher observes the shock `eps`
+and controls for `y[t - 1]`. Their approximate bias `B_h` (eq. 6) is a good
+guide to the bias of the ordinary local projection, and the correction
+removes most of it. The figure below repeats their Monte Carlo with `lp()`
+for two of their values of `rho` and `T`, with 5000 replications: the mean
+bias of the ordinary and of the corrected local projection and `B_h`. With
+`lags = 1` and `shock_lags = FALSE`, the only control is `y[t - 1]`, as in
+the paper. It corresponds to their Figure 2 (p. 6) for the ordinary local
+projection and the left column of Figure 3 (p. 8) for the corrected one,
+which show 1,000,000 replications and also `rho = 0.99` and `T = 50`. The
+simulation takes several minutes and is not run here; its results are
+stored with the tests, and the script is
+[data-raw/sim_bias_correction.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bias_correction.R).
+
+```{r, fig.height = 5}
+ar1 <- readRDS(
+  file.path("..", "tests", "testthat", "fixtures", "bc_ar1.rds")
+)
+res <- ar1$results[ar1$results$spec == "paper", ]
+long <- rbind(
+  data.frame(res[c("rho", "T", "h")], series = "B_h (eq. 6)",
+             bias = res$approx),
+  data.frame(res[c("rho", "T", "h")], series = "OLS, Monte Carlo",
+             bias = res$bias_ols),
+  data.frame(res[c("rho", "T", "h")], series = "bias-corrected, Monte Carlo",
+             bias = res$bias_bcc)
+)
+long$panel <- sprintf("rho = %.2f, T = %d", long$rho, long$T)
+ggplot2::ggplot(long, ggplot2::aes(h, bias, colour = series,
+                                   linetype = series)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
+  ggplot2::geom_line() +
+  ggplot2::facet_wrap(~panel) +
+  ggplot2::scale_colour_manual(values = c("#000000", "#E69F00", "#0072B2")) +
+  ggplot2::labs(x = "Horizon", y = "Mean bias", colour = NULL,
+                linetype = NULL) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
+```
+
+The table compares the mean bias of the ordinary local projection with
+`B_h` and with the bias after the correction, at selected horizons, with
+the Monte Carlo standard errors:
+
+```{r}
+sel <- res[res$h %in% c(1, 5, 10, 20), ]
+data.frame(
+  rho = sel$rho,
+  T = sel$T,
+  h = sel$h,
+  B_h = round(sel$approx, 3),
+  bias_ols = round(sel$bias_ols, 3),
+  se_ols = round(sel$se_ols, 4),
+  bias_corrected = round(sel$bias_bcc, 3),
+  se_corrected = round(sel$se_bcc, 4)
+)
+```
+
+As in the paper, the correction removes most of the bias but not all of
+it, and it adds variance: the ratio of the mean squared errors of the
+corrected and the ordinary estimate rises above one at long horizons, as
+in the right column of their Figure 3. With the default controls of
+`lp()`, which add `eps[t - 1]`, the approximate bias is the same: the
+autocovariance term of eq. (3), `tr(Sigma_0^-1 Sigma_j)`, is `rho^j` for both
+sets of controls. The simulation stored with the tests gives nearly the same
+results for that specification.
+
+
 ## References
 
 Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output Responses
@@ -405,6 +565,10 @@ Gertler, M. and Karadi, P. (2015). Monetary Policy Surprises, Credit Costs,
 and Economic Activity. *American Economic Journal: Macroeconomics* 7(1),
 44-76.
 
+Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
+*Journal of Econometrics* 240(1), 105655.
+https://doi.org/10.1016/j.jeconom.2024.105655
+
 Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. *Econometrics Journal* 29(1), 2-26.
 https://doi.org/10.1093/ectj/utaf004
@@ -419,6 +583,10 @@ Applied Econometrics* 34(1), 1-17. https://doi.org/10.1002/jae.2656
 Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 1789-1823. https://doi.org/10.3982/ECTA18756
+
+Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+*NBER Macroeconomics Annual* 40, 111-152. https://doi.org/10.1086/738945
 
 Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
