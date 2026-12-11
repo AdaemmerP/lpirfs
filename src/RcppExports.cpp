@@ -3,6 +3,7 @@
 
 #include <RcppArmadillo.h>
 #include <RcppEigen.h>
+#include <RcppThread.h>
 #include <Rcpp.h>
 
 using namespace Rcpp;
@@ -21,6 +22,20 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
     Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
     rcpp_result_gen = Rcpp::wrap(hp_trend_cpp(y, lambda));
+    return rcpp_result_gen;
+END_RCPP
+}
+// lp_boot_cpp
+Rcpp::List lp_boot_cpp(const Rcpp::List& groups, int B, int threads, bool keep_data);
+RcppExport SEXP _lpirfs_lp_boot_cpp(SEXP groupsSEXP, SEXP BSEXP, SEXP threadsSEXP, SEXP keep_dataSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type groups(groupsSEXP);
+    Rcpp::traits::input_parameter< int >::type B(BSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< bool >::type keep_data(keep_dataSEXP);
+    rcpp_result_gen = Rcpp::wrap(lp_boot_cpp(groups, B, threads, keep_data));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -51,6 +66,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lpirfs_hp_trend_cpp", (DL_FUNC) &_lpirfs_hp_trend_cpp, 2},
+    {"_lpirfs_lp_boot_cpp", (DL_FUNC) &_lpirfs_lp_boot_cpp, 4},
     {"_lpirfs_nw_meat", (DL_FUNC) &_lpirfs_nw_meat, 2},
     {"_lpirfs_nw_diag", (DL_FUNC) &_lpirfs_nw_diag, 2},
     {NULL, NULL, 0}

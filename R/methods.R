@@ -1,5 +1,6 @@
-# Methods for the result of lp(). Bands are computed from the estimates and
-# standard errors on request, pointwise as estimate +- z * std.error.
+# Methods for the result of lp(). Bands are computed on request
+# (band_limits()): from the standard errors, or from the stored bootstrap t
+# statistics with inference = "bootstrap".
 #
 # Methods for generics of other packages call `method<-` directly. The
 # replacement form S7::method(plot, cls) <- f also assigns a copy of the
@@ -20,7 +21,10 @@
 #'   parameter of the response; `r.squared` and the other diagnostics are
 #'   those of the ordinary regression at that horizon. With
 #'   `estimator = "bias_corrected"`, the column `ols.estimate` gives the
-#'   response before the correction.
+#'   response before the correction. With `inference = "bootstrap"`, the
+#'   column `boot.truth` gives the response of the bootstrap VAR, the true
+#'   value in the bootstrap (`NA` with `recursive(method = "jorda")`, whose
+#'   regressions serve all shocks).
 #' * `coef()` returns the estimated responses as a named vector, `confint()`
 #'   their bands for any level, `vcov()` their joint covariance across
 #'   horizons, outcomes and shocks, and `nobs()` the number of observations
@@ -34,7 +38,8 @@
 #' The bands of `tidy()` and `confint()` follow `bands` of [lp()]: pointwise
 #' or simultaneous (sup-t). For a level that `lp()` did not compute, the
 #' sup-t critical values are computed again from the stored influence
-#' functions.
+#' functions. With `inference = "bootstrap"`, the bands of every level come
+#' from the stored bootstrap t statistics.
 #'
 #' @param x,object The result of [lp()].
 #' @param conf.level Confidence levels of the bands. `NULL` uses the largest
@@ -81,11 +86,11 @@ S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
   if (significance) check_significance(x)
   irf <- x@irf
   out <- lapply(levels, function(l) {
-    half <- band_halfwidth(x, l)
+    band <- band_limits(x, l)
     d <- data.frame(
       irf[c("outcome", "shock", "state", "h", "estimate", "std.error")],
-      conf.low   = irf$estimate - half,
-      conf.high  = irf$estimate + half,
+      conf.low   = band$low,
+      conf.high  = band$high,
       conf.level = l
     )
     if (significance) {
@@ -122,8 +127,8 @@ S7::`method<-`(confint, lp_result, value = function(object, parm,
     cli_abort("{.arg level} must be a single confidence level.")
   }
   irf <- object@irf
-  half <- band_halfwidth(object, level)
-  out <- cbind(irf$estimate - half, irf$estimate + half)
+  band <- band_limits(object, level)
+  out <- cbind(band$low, band$high)
   a <- (1 - level) / 2
   dimnames(out) <- list(irf_names(irf),
                         paste(format(100 * c(a, 1 - a), trim = TRUE,
@@ -237,7 +242,12 @@ header_lines <- function(x) {
   }
   if (!sp@options@shock_lags) lags <- paste(lags, "(none of the shock)")
   bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
-  if (sp@bands == "supt") bands <- paste(bands, "(sup-t)")
+  if (sp@inference == "bootstrap") {
+    bands <- paste(bands, if (sp@bands == "supt") "(bootstrap sup-t)" else
+      "(bootstrap percentile-t)")
+  } else if (sp@bands == "supt") {
+    bands <- paste(bands, "(sup-t)")
+  }
   lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
                             lags, vcov_label(sp@vcov), bands))
   if (S7::S7_inherits(sp@estimator, lp_smooth)) {
@@ -250,6 +260,7 @@ header_lines <- function(x) {
     ), "Bands and standard errors: ordinary local projections")
   }
 
+  if (!is.null(x@bootstrap)) lines <- c(lines, boot_label(x))
   if (!is.null(sp@state)) lines <- c(lines, state_label(sp@state))
 
   extra <- c(
@@ -327,6 +338,16 @@ vcov_label <- function(vcov) {
   sprintf("%s (bandwidth %s)", name, bw)
 }
 
+
+# The bootstrap: replications, scheme, auxiliary VAR and failed
+# replications.
+boot_label <- function(x) {
+  bt <- x@bootstrap
+  out <- sprintf(paste("Bootstrap: %d replications, VAR(%d) with Pope",
+                       "correction, residuals drawn i.i.d."), bt$reps, x@lags)
+  if (bt$failed > 0) out <- paste0(out, sprintf(", %d failed", bt$failed))
+  out
+}
 
 # The smoothing of estimator = "smooth": order, lambda and how it was
 # chosen, and the origin of the bands, which with smooth_bands = "ols" are

@@ -5,6 +5,10 @@ hp_trend_cpp <- function(y, lambda) {
     .Call(`_lpirfs_hp_trend_cpp`, y, lambda)
 }
 
+lp_boot_cpp <- function(groups, B, threads, keep_data = FALSE) {
+    .Call(`_lpirfs_lp_boot_cpp`, groups, B, threads, keep_data)
+}
+
 nw_meat <- function(Psi, L) {
     .Call(`_lpirfs_nw_meat`, Psi, L)
 }

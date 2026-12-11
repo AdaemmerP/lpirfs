@@ -89,6 +89,8 @@ lp_options_class <- S7::new_class("lp_options_class",
     smooth_lambda = NULL | S7::class_double,
     smooth_folds  = S7::class_integer,
     smooth_bands  = S7::class_character,
+    boot_reps     = S7::class_integer,
+    threads       = S7::class_integer,
     given         = S7::class_character  # arguments set in the call
   )
 )
@@ -200,6 +202,7 @@ lp_spec <- S7::new_class("lp_spec",
     estimator       = lp_estimator,
     level           = S7::class_double,
     bands           = S7::class_character,
+    inference       = S7::class_character,
     options         = lp_options_class
   )
 )
@@ -216,7 +219,8 @@ identification_type <- function(identify) {
 # Result ------------------------------------------------------------------------
 
 # Bands are not stored: they follow from estimate and std.error for any
-# level, with the critical value of each family for sup-t bands. The
+# level, with the critical value of each family for sup-t bands or the t
+# statistics of the bootstrap replications. The
 # influence functions are kept per horizon and design, at the level at which
 # the variance estimator sums them, for inference across horizons. sig.se is
 # the standard error under the null of no effect, for significance bands.
@@ -234,6 +238,10 @@ lp_result <- S7::new_class("lp_result",
     lags         = S7::class_integer,    # lags used, after select_lags()
     estimator_info = S7::class_list,     # results of the estimator beyond
                                          # the responses; empty for OLS
+    bootstrap    = NULL | S7::class_list, # t statistics (replications x
+                                         # responses), true values of the
+                                         # bootstrap VAR, scheme, reps,
+                                         # failed; NULL without bootstrap
     spec         = lp_spec,
     call         = S7::class_call
   ),

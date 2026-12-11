@@ -315,6 +315,10 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'   (default) uses the standard errors of the ordinary local projection,
 #'   `"smooth"` those of the smooth estimate, with Newey-West; see the
 #'   section on smooth local projections in [lp()].
+#' @param boot_reps The number of bootstrap replications of
+#'   `inference = "bootstrap"` (default 1000).
+#' @param threads The number of threads for the bootstrap replications
+#'   (default 1). The results do not depend on it.
 #'
 #' @section Smoothing parameter:
 #' Barnichon and Brownlees (2019) penalise the spline coefficients with
@@ -400,10 +404,10 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        sample = c("varying", "fixed"), nw_lag = NULL,
                        cluster = NULL, shock_lags = TRUE, smooth_order = 3,
                        smooth_lambda = NULL, smooth_folds = 5,
-                       smooth_bands = c("ols", "smooth")) {
-  smooth_args <- c("smooth_order", "smooth_lambda", "smooth_folds",
-                   "smooth_bands")
-  given <- intersect(as.character(names(match.call())[-1]), smooth_args)
+                       smooth_bands = c("ols", "smooth"), boot_reps = 1000,
+                       threads = 1) {
+  given <- intersect(as.character(names(match.call())[-1]),
+                     c(smooth_args, boot_args))
   deterministic <- rlang::arg_match(deterministic)
   sample <- rlang::arg_match(sample)
   if (!is.null(nw_lag)) nw_lag <- check_whole(nw_lag)
@@ -421,12 +425,21 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
   }
   smooth_folds <- as.integer(smooth_folds)
   smooth_bands <- rlang::arg_match(smooth_bands)
+  boot_reps <- check_whole(boot_reps, min = 1)
+  threads <- check_whole(threads, min = 1)
   lp_options_class(deterministic = deterministic, sample = sample,
                    nw_lag = nw_lag, cluster = rlang::enquo(cluster),
                    shock_lags = shock_lags, smooth_order = smooth_order,
                    smooth_lambda = smooth_lambda, smooth_folds = smooth_folds,
-                   smooth_bands = smooth_bands, given = given)
+                   smooth_bands = smooth_bands, boot_reps = boot_reps,
+                   threads = threads, given = given)
 }
+
+# Settings that belong to estimator = "smooth" and inference = "bootstrap";
+# lp() stops if they are set without it.
+smooth_args <- c("smooth_order", "smooth_lambda", "smooth_folds",
+                 "smooth_bands")
+boot_args <- c("boot_reps", "threads")
 
 check_lambda <- function(x, arg = rlang::caller_arg(x),
                          call = rlang::caller_env()) {
@@ -521,7 +534,9 @@ S7::`method<-`(print, lp_options_class, value = function(x, ...) {
     smooth_folds  = if ("smooth_folds" %in% x@given) {
       as.character(x@smooth_folds)
     },
-    smooth_bands  = if ("smooth_bands" %in% x@given) x@smooth_bands
+    smooth_bands  = if ("smooth_bands" %in% x@given) x@smooth_bands,
+    boot_reps     = if ("boot_reps" %in% x@given) as.character(x@boot_reps),
+    threads       = if ("threads" %in% x@given) as.character(x@threads)
   ))
   invisible(x)
 })

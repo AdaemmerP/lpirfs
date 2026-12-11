@@ -1,3 +1,4 @@
-# Armadillo in nw_meat.cpp calls LAPACK and BLAS. No OpenMP: the compiled
-# code runs in one thread.
-PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
+# Armadillo calls LAPACK and BLAS. The bootstrap runs its replications in
+# worker threads of RcppThread; RcppThread::LdFlags() adds the thread
+# library where the platform needs it.
+PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS) `"$(R_HOME)/bin/Rscript" -e "RcppThread::LdFlags()"`

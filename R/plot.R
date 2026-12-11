@@ -8,8 +8,8 @@
 #' carry no meaning such as good or bad times and remain distinguishable with
 #' colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 #' [ggplot2::scale_colour_manual()] as in the examples. The bands are
-#' pointwise or simultaneous (sup-t), as chosen in [lp()]; the caption says
-#' which. `plot()` draws the same figure.
+#' pointwise or simultaneous (sup-t) and analytic or from the bootstrap, as
+#' chosen in [lp()]; the caption says which. `plot()` draws the same figure.
 #'
 #' @param object,x The result of [lp()].
 #' @param outcome,shock <[`tidy-select`][tidyselect::language]> The outcomes
@@ -139,8 +139,12 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
 
   bands <- paste0(format(100 * sort(levels), trim = TRUE), "%",
                   collapse = ", ")
-  caption <- paste(if (sp@bands == "supt") "Sup-t bands:" else
-    "Pointwise bands:", bands)
+  kind <- if (sp@bands == "supt") "Sup-t bands" else "Pointwise bands"
+  if (sp@inference == "bootstrap") {
+    kind <- if (sp@bands == "supt") "Bootstrap sup-t bands" else
+      "Bootstrap percentile-t bands"
+  }
+  caption <- paste0(kind, ": ", bands)
   # Significance bands around zero at the largest level, dashed as in Inoue,
   # Jorda and Kuersteiner (2026, Figure 4).
   sig_lines <- NULL

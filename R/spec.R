@@ -9,6 +9,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                          horizons, identify, state, panel, transform,
                          shock_size, vcov, level, options,
                          bands = "pointwise", estimator = "ols",
+                         inference = "analytic",
                          call = rlang::caller_env()) {
 
   # Arguments without the data -------------------------------------------------
@@ -34,6 +35,8 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                                  error_call = call)
   shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
   bands      <- rlang::arg_match(bands, c("pointwise", "supt"), error_call = call)
+  inference  <- rlang::arg_match(inference, c("analytic", "bootstrap"),
+                                 error_call = call)
   estimators <- c("ols", "bias_corrected", "smooth")
   if (is.character(estimator) && length(estimator) > 1 &&
       !identical(estimator, estimators)) {
@@ -220,6 +223,12 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   if (estimator == "bias_corrected") {
     check_bias_corrected(type, is_panel, state, lags, options, call)
   }
+  check_bootstrap(inference, estimator, type, is_panel, state, lags,
+                  contemporaneous, options, call)
+  if (inference == "bootstrap") {
+    check_boot_gaps(data, type, outcome, shock, order, controls,
+                    contemporaneous, call)
+  }
   if (is_panel && options@deterministic != "constant") {
     cli_abort(c(
       "{.code deterministic = \"{options@deterministic}\"} is only available
@@ -313,6 +322,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     estimator       = make_estimator(estimator, options),
     level           = level,
     bands           = bands,
+    inference       = inference,
     options         = options
   )
 
@@ -687,7 +697,7 @@ make_estimator <- function(estimator, options) {
 # scores, which the authors do not cover.
 check_estimator <- function(estimator, type, is_panel, horizons, options,
                             call) {
-  given <- options@given
+  given <- intersect(options@given, smooth_args)
   if (estimator != "smooth") {
     if (length(given) > 0) {
       cli_abort(c(
@@ -793,6 +803,116 @@ check_bias_corrected <- function(type, is_panel, state, lags, options, call) {
       "i" = "The correction assumes stationary controls around a constant
              (Herbst and Johannsen 2024, Assumption 1)."
     ), call = call)
+  }
+}
+
+
+# Combinations of inference = "bootstrap". The bootstrap simulates a linear
+# VAR in the variables of each equation with a constant and lags: it covers
+# an observed shock and recursive identification with OLS or the bias
+# correction. Instruments, states, panels and smooth local projections
+# need other resampling schemes. In the regressions of Jorda (2005),
+# contemporaneous controls are dated after the lags, so the responses of
+# the VAR are not those the regressions estimate.
+check_bootstrap <- function(inference, estimator, type, is_panel, state,
+                            lags, contemporaneous, options, call) {
+  if (inference != "bootstrap") {
+    given <- intersect(options@given, boot_args)
+    if (length(given) > 0) {
+      cli_abort(c(
+        "{.arg {given}} in {.fn lp_options} {?applies/apply} only with
+         {.code inference = \"bootstrap\"}.",
+        "i" = "Set {.code inference = \"bootstrap\"} or leave
+               {cli::qty(length(given))}{?it/them} out."
+      ), call = call)
+    }
+    return(invisible())
+  }
+  name <- "{.code inference = \"bootstrap\"}"
+  if (is_panel) {
+    cli_abort(c(
+      paste(name, "is only available for time series."),
+      "i" = "Use {.code inference = \"analytic\"} for panels."
+    ), call = call)
+  }
+  if (type == "iv") {
+    cli_abort(c(
+      paste(name, "is not available with {.fn iv}."),
+      "i" = "The bootstrap simulates a VAR, which does not cover
+             instruments. Use {.code inference = \"analytic\"}."
+    ), call = call)
+  }
+  if (!is.null(state)) {
+    cli_abort(c(
+      paste(name, "is not available with {.fn state}."),
+      "i" = "The bootstrap simulates a linear VAR, whose responses do not
+             depend on the state. Use {.code inference = \"analytic\"}."
+    ), call = call)
+  }
+  if (estimator == "smooth") {
+    cli_abort(c(
+      paste(name, "is not available with {.code estimator = \"smooth\"}."),
+      "i" = "Use {.code estimator = \"ols\"} or
+             {.code estimator = \"bias_corrected\"}."
+    ), call = call)
+  }
+  if (type == "recursive_jorda" && length(contemporaneous) > 0) {
+    cli_abort(c(
+      paste(name, "is not available with
+                   {.code recursive(method = \"jorda\")} and
+                   {.arg contemporaneous}."),
+      "i" = "The regressions of Jorda (2005) date the contemporaneous
+             controls after the lags, so the bootstrap VAR cannot provide
+             the responses they estimate.",
+      "i" = "Use {.code recursive(method = \"controls\")}."
+    ), call = call)
+  }
+  if (!S7::S7_inherits(lags, lp_lag_select) && lags == 0) {
+    cli_abort(c(
+      paste(name, "needs {.code lags} of at least 1."),
+      "x" = "{.arg lags} is 0.",
+      "i" = "The bootstrap simulates a VAR, which needs lags."
+    ), call = call)
+  }
+  if (!options@shock_lags) {
+    cli_abort(c(
+      paste(name, "needs the lags of the shock."),
+      "i" = "The bootstrap simulates the shock in a VAR with its own lags.
+             Leave {.arg shock_lags} at {.code TRUE}."
+    ), call = call)
+  }
+  if (options@deterministic != "constant") {
+    cli_abort(c(
+      paste(name, "needs {.code deterministic = \"constant\"}."),
+      "x" = "{.arg deterministic} is {.val {options@deterministic}}.",
+      "i" = "The VAR of the bootstrap has a constant and no trends."
+    ), call = call)
+  }
+}
+
+# The VAR of the bootstrap is simulated without gaps. Missing values before
+# the first and after the last complete row of its variables only shorten
+# the sample.
+check_boot_gaps <- function(data, type, outcome, shock, order, controls,
+                            contemporaneous, call) {
+  for (k in outcome) {
+    vars <- boot_variables(type, k, shock, order, controls, contemporaneous)
+    complete <- stats::complete.cases(data[vars])
+    rows <- which(complete)
+    if (length(rows) == 0) next
+    inside <- rows[1]:rows[length(rows)]
+    gap <- inside[!complete[inside]]
+    if (length(gap) > 0) {
+      bad <- vars[vapply(vars, function(v) anyNA(data[[v]][inside]),
+                         logical(1))]
+      cli_abort(c(
+        paste("{.code inference = \"bootstrap\"} needs data without gaps."),
+        "x" = "{.var {bad}} {?has/have} missing values between the first and
+               the last complete row (row {gap[1]}).",
+        "i" = "Fill the gaps or shorten the sample. Missing values at the
+               start or the end are fine."
+      ), call = call)
+    }
   }
 }
 

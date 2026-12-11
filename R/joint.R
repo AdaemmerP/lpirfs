@@ -210,6 +210,15 @@ critical_values <- function(x, level, call = rlang::caller_env()) {
   crit$critical[match(key(irf), key(crit))]
 }
 
+# Lower and upper limit of the band of each response: symmetric around the
+# estimate with a normal or sup-t critical value, or from the t statistics of
+# the bootstrap.
+band_limits <- function(x, level, call = rlang::caller_env()) {
+  if (!is.null(x@bootstrap)) return(boot_limits(x, level))
+  half <- band_halfwidth(x, level, call)
+  list(low = x@irf$estimate - half, high = x@irf$estimate + half)
+}
+
 # Half-width of the band of each response; responses set rather than
 # estimated have none.
 band_halfwidth <- function(x, level, call = rlang::caller_env()) {
