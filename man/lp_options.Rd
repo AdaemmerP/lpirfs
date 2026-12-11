@@ -9,7 +9,11 @@ lp_options(
   sample = c("varying", "fixed"),
   nw_lag = NULL,
   cluster = NULL,
-  shock_lags = TRUE
+  shock_lags = TRUE,
+  smooth_order = 3,
+  smooth_lambda = NULL,
+  smooth_folds = 5,
+  smooth_bands = c("ols", "smooth")
 )
 }
 \arguments{
@@ -34,6 +38,28 @@ unit.}
 observed or instrumented shock in every equation. With \code{FALSE} they are
 left out; the lags of instruments stay. Only for an observed shock and
 \code{\link[=iv]{iv()}}, with \code{lags >= 1}.}
+
+\item{smooth_order}{The order of the differences that the penalty of
+\code{estimator = "smooth"} shrinks: a large \code{lambda} pulls the response
+towards a polynomial of degree \code{smooth_order - 1} in the horizon, a
+line for \code{smooth_order = 2} and a parabola for the default
+\code{smooth_order = 3}.}
+
+\item{smooth_lambda}{The amount of smoothing of \code{estimator = "smooth"},
+unit-free and at least 0. \code{NULL} (default) chooses it by
+cross-validation from \code{0}, 33 values from \code{1e-4} to \code{1e4}, evenly
+spaced on the log scale, and \code{Inf}; a vector chooses among its values;
+a single number fixes it. \code{0} gives the ordinary local projection,
+\code{Inf} the polynomial of degree \code{smooth_order - 1} closest to it (Almon
+1965).}
+
+\item{smooth_folds}{The number of blocks of consecutive shock dates for
+the cross-validation of \code{smooth_lambda}, at least 2 (default 5).}
+
+\item{smooth_bands}{The bands of \code{estimator = "smooth"}: \code{"ols"}
+(default) uses the standard errors of the ordinary local projection,
+\code{"smooth"} those of the smooth estimate, with Newey-West; see the
+section on smooth local projections in \code{\link[=lp]{lp()}}.}
 }
 \value{
 An object with the options, for the \code{options} argument of \code{lp()}.
@@ -41,6 +67,27 @@ An object with the options, for the \code{options} argument of \code{lp()}.
 \description{
 Settings that most estimations leave at their defaults.
 }
+\section{Smoothing parameter}{
+
+Barnichon and Brownlees (2019) penalise the spline coefficients with
+\code{lambda * TS * P} in their R code, where \code{TS} is the number of
+observations summed over the horizons. Their \code{lambda} therefore depends on
+the units of the shock. \code{lp()} uses \code{lambda * s * TS * P} instead, where
+\code{s} is the mean square of the shock net of the controls, over all
+observations of all smoothed horizons; \code{lambda} is then unit-free. A
+value of the authors' R code corresponds to \code{lambda / s} here; their
+equation (5) and Matlab code use \code{lambda * P}, which corresponds to
+\code{lambda / (s * TS)}. How strongly a value smooths depends on the number
+of horizons; in the examples of this package, \code{1e4} brings the response
+within 0.3\% of the polynomial limit. With more than
+one value, cross-validation chooses the one with the smallest mean squared
+error of prediction (Barnichon and Brownlees 2019, Section II.A, as in
+their R code): the shock dates are split into \code{smooth_folds} blocks of
+consecutive periods, and each block is predicted at all horizons from
+estimates on the others. \code{lp()} warns if the chosen value is the smallest
+or largest of the grid, unless it is \code{0} or \code{Inf}.
+}
+
 \section{Lags of the shock}{
 
 The lags of the shock make the regression a lag-augmented local
@@ -71,8 +118,30 @@ lp(
     sample = "fixed"
   )
 )
+
+# Smooth local projection with a line as the limit and a fixed lambda
+lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(order = c(GDP_gap, Infl, FF)),
+  estimator = "smooth",
+  options = lp_options(
+    smooth_order = 2,
+    smooth_lambda = 0.05
+  )
+)
 }
 \references{
+Almon, S. (1965). The Distributed Lag Between Capital Appropriations and
+Expenditures. \emph{Econometrica} 33(1), 178-196.
+
+Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+Smooth Local Projections. \emph{Review of Economics and Statistics} 101(3),
+522-530. \doi{10.1162/rest_a_00778}
+
 Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. \emph{Econometrics Journal} 29(1), 2-26.
 \doi{10.1093/ectj/utaf004}

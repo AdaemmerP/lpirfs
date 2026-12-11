@@ -84,7 +84,12 @@ lp_options_class <- S7::new_class("lp_options_class",
     sample        = S7::class_character,
     nw_lag        = NULL | S7::class_integer,
     cluster       = S7::class_any, # quosure, possibly of NULL
-    shock_lags    = S7::class_logical
+    shock_lags    = S7::class_logical,
+    smooth_order  = S7::class_integer,
+    smooth_lambda = NULL | S7::class_double,
+    smooth_folds  = S7::class_integer,
+    smooth_bands  = S7::class_character,
+    given         = S7::class_character  # arguments set in the call
   )
 )
 
@@ -137,6 +142,28 @@ lp_estimator <- S7::new_class("lp_estimator", package = "lpirfs",
 
 # OLS, or 2SLS when the design carries instruments.
 lp_ols <- S7::new_class("lp_ols", package = "lpirfs", parent = lp_estimator)
+
+# Smooth local projections (Barnichon and Brownlees 2019): the fits of OLS,
+# smoothed across horizons afterwards. `lambda` holds the unit-free values;
+# with more than one, cross-validation over `folds` blocks chooses among them.
+lp_smooth <- S7::new_class("lp_smooth",
+  package    = "lpirfs",
+  parent     = lp_estimator,
+  properties = list(
+    order  = S7::class_integer,
+    lambda = S7::class_double,
+    folds  = S7::class_integer,
+    bands  = S7::class_character   # "ols" or "smooth"
+  ),
+  validator = function(self) {
+    if (!self@bands %in% c("ols", "smooth")) {
+      return("@bands must be \"ols\" or \"smooth\"")
+    }
+    if (length(self@lambda) == 0 || any(self@lambda < 0)) {
+      "@lambda must hold non-negative values"
+    }
+  }
+)
 
 
 # Resolved specification --------------------------------------------------------
@@ -200,6 +227,8 @@ lp_result <- S7::new_class("lp_result",
     critical     = S7::class_data.frame, # outcome, shock, state, level,
                                          # critical; empty for pointwise bands
     lags         = S7::class_integer,    # lags used, after select_lags()
+    estimator_info = S7::class_list,     # results of the estimator beyond
+                                         # the responses; empty for OLS
     spec         = lp_spec,
     call         = S7::class_call
   ),

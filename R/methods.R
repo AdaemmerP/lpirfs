@@ -15,7 +15,10 @@
 #'   estimate, its standard error and the band for each confidence level.
 #'   With `significance = TRUE` it adds the significance band around zero,
 #'   `sig.low` and `sig.high` (see the section in [lp()]).
-#' * `glance()` returns one row per regression with its diagnostics.
+#' * `glance()` returns one row per regression with its diagnostics. With
+#'   `estimator = "smooth"`, the column `lambda` gives the smoothing
+#'   parameter of the response; `r.squared` and the other diagnostics are
+#'   those of the ordinary regression at that horizon.
 #' * `coef()` returns the estimated responses as a named vector, `confint()`
 #'   their bands for any level, `vcov()` their joint covariance across
 #'   horizons, outcomes and shocks, and `nobs()` the number of observations
@@ -164,6 +167,17 @@ dollar_names <- c("irf", "diagnostics", "coefficients", "nobs", "shock_matrix")
 check_significance <- function(x, call = rlang::caller_env()) {
   if (significance_available(x@spec)) return(invisible())
   sp <- x@spec
+  if (S7::S7_inherits(sp@estimator, lp_smooth)) {
+    cli_abort(c(
+      "Significance bands are not available for
+       {.code estimator = \"smooth\"}.",
+      "i" = "They show the spread of the ordinary estimate if the shock had
+             no effect; the smooth estimate spreads less, since it borrows
+             from the other horizons.",
+      "i" = "Use {.code significance = FALSE}, or estimate with
+             {.code estimator = \"ols\"}."
+    ), call = call)
+  }
   why <- if (!is.null(sp@panel)) {
     "panels"
   } else if (!is.null(sp@state)) {
@@ -224,6 +238,9 @@ header_lines <- function(x) {
   if (sp@bands == "supt") bands <- paste(bands, "(sup-t)")
   lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
                             lags, vcov_label(sp@vcov), bands))
+  if (S7::S7_inherits(sp@estimator, lp_smooth)) {
+    lines <- c(lines, smooth_label(sp@estimator, x@estimator_info))
+  }
 
   if (!is.null(sp@state)) lines <- c(lines, state_label(sp@state))
 
@@ -303,6 +320,30 @@ vcov_label <- function(vcov) {
 }
 
 
+# The smoothing of estimator = "smooth": order, lambda and how it was
+# chosen, and the origin of the bands, which with smooth_bands = "ols" are
+# not centred on the smooth estimates.
+smooth_label <- function(est, info) {
+  lambda <- range(info$families$lambda)
+  lambda <- if (lambda[1] == lambda[2]) format(lambda[1], digits = 3) else
+    paste(format(lambda, digits = 3), collapse = " to ")
+  how <- if (length(est@lambda) > 1) {
+    sprintf("%d-fold cross-validation over %d values", est@folds,
+            length(est@lambda))
+  } else {
+    "fixed"
+  }
+  bands <- if (est@bands == "ols") {
+    "Bands and standard errors: ordinary local projections"
+  } else {
+    "Bands and standard errors: smooth local projections"
+  }
+  c(sprintf("Estimator: smooth local projections, order %d | lambda %s (%s)",
+            est@order, lambda, how),
+    bands)
+}
+
+
 # Summary -----------------------------------------------------------------------
 
 lp_summary <- S7::new_class("lp_summary",
@@ -310,7 +351,8 @@ lp_summary <- S7::new_class("lp_summary",
   properties = list(
     header      = S7::class_character,
     responses   = S7::class_list,        # one table per shock (and state)
-    diagnostics = S7::class_data.frame
+    diagnostics = S7::class_data.frame,
+    smoothing   = NULL | S7::class_data.frame
   )
 )
 
@@ -333,8 +375,21 @@ S7::`method<-`(summary, lp_result, value = function(object, ...) {
   rownames(diag) <- NULL
   if (all(is.na(diag$shock))) diag$shock <- NULL
 
+  smoothing <- NULL
+  if (S7::S7_inherits(object@spec@estimator, lp_smooth)) {
+    fam <- object@estimator_info$families
+    smoothing <- data.frame(
+      outcome  = fam$outcome,
+      shock    = fam$shock,
+      horizons = paste0(fam$h_first, "-", fam$h_last),
+      lambda   = signif(fam$lambda, 3),
+      cv_error = signif(fam$cv_error, 4)
+    )
+    if (all(is.na(smoothing$cv_error))) smoothing$cv_error <- NULL
+  }
+
   lp_summary(header = header_lines(object), responses = responses,
-             diagnostics = diag)
+             diagnostics = diag, smoothing = smoothing)
 })
 
 # Responses to one shock: horizons in rows, outcomes in columns, each entry
@@ -362,6 +417,10 @@ S7::`method<-`(print, lp_summary, value = function(x, ...) {
   for (nm in names(x@responses)) {
     cat("\nResponses to a shock in ", nm, " (standard errors):\n", sep = "")
     print(noquote(x@responses[[nm]]), right = TRUE)
+  }
+  if (!is.null(x@smoothing)) {
+    cat("\nSmoothing per response:\n")
+    print(x@smoothing, row.names = FALSE, right = TRUE)
   }
   cat("\nDiagnostics across horizons:\n")
   print(x@diagnostics, row.names = FALSE, right = TRUE)

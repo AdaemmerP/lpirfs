@@ -8,7 +8,8 @@ vcov_choices_panel <- c("HC0", "HC1", "NW", "iid", "cluster", "twoway", "DK")
 resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                          horizons, identify, state, panel, transform,
                          shock_size, vcov, level, options,
-                         bands = "pointwise", call = rlang::caller_env()) {
+                         bands = "pointwise", estimator = "ols",
+                         call = rlang::caller_env()) {
 
   # Arguments without the data -------------------------------------------------
 
@@ -33,6 +34,8 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                                  error_call = call)
   shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
   bands      <- rlang::arg_match(bands, c("pointwise", "supt"), error_call = call)
+  estimator  <- rlang::arg_match(estimator, c("ols", "smooth"),
+                                 error_call = call)
   horizons   <- check_whole(horizons, call = call)
   level      <- check_level(level, call)
 
@@ -204,6 +207,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
       "i" = "Set {.arg lags} to a number."
     ), call = call)
   }
+  check_estimator(estimator, type, is_panel, horizons, options, call)
   if (is_panel && options@deterministic != "constant") {
     cli_abort(c(
       "{.code deterministic = \"{options@deterministic}\"} is only available
@@ -269,8 +273,10 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                               exactly = 1)
   }
 
+  smooth_bands <- if (estimator == "smooth") options@smooth_bands
   vcov <- resolve_vcov(vcov, type, lags, state, is_panel, options,
-                       cluster, call)
+                       cluster, call, smooth_bands = smooth_bands,
+                       horizons = horizons)
 
   spec <- lp_spec(
     data            = data,
@@ -292,7 +298,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     transform       = transform,
     shock_size      = shock_size,
     vcov            = vcov,
-    estimator       = lp_ols(),
+    estimator       = make_estimator(estimator, options),
     level           = level,
     bands           = bands,
     options         = options
@@ -577,7 +583,11 @@ default_vcov <- function(type, lags, state, is_panel, shock_lags = TRUE) {
 }
 
 resolve_vcov <- function(vcov, type, lags, state, is_panel,
-                         options, cluster, call) {
+                         options, cluster, call, smooth_bands = NULL,
+                         horizons = NULL) {
+  if (identical(smooth_bands, "smooth")) {
+    return(resolve_smooth_vcov(vcov, options, horizons, call))
+  }
   if (is.null(vcov)) {
     vcov <- default_vcov(type, lags, state, is_panel, options@shock_lags)
   } else {
@@ -619,6 +629,102 @@ resolve_vcov <- function(vcov, type, lags, state, is_panel,
     cluster = lp_vcov_cluster(type = "one", cluster = cluster),
     twoway  = lp_vcov_cluster(type = "twoway", cluster = cluster)
   )
+}
+
+
+# The smooth estimate at horizon h depends on the scores of all horizons of
+# a shock date, so its standard errors need Newey-West with a bandwidth that
+# covers the horizons; the default is the largest horizon, as in the Matlab
+# code of Barnichon and Brownlees (2019).
+resolve_smooth_vcov <- function(vcov, options, horizons, call) {
+  if (!is.null(vcov) && !identical(vcov, "NW")) {
+    cli_abort(c(
+      "{.code smooth_bands = \"smooth\"} needs Newey-West standard errors.",
+      "x" = "{.arg vcov} is {.val {vcov}}.",
+      "i" = "The smooth response at each horizon combines the scores of all
+             horizons of a shock date, which are serially correlated.",
+      "i" = "Leave {.arg vcov} at {.code NULL} or use {.code \"NW\"}; set
+             the bandwidth with {.code lp_options(nw_lag = )}."
+    ), call = call)
+  }
+  lp_vcov_nw(lag = options@nw_lag %||% horizons)
+}
+
+
+# Estimators --------------------------------------------------------------------
+
+# Unit-free smoothing parameters that cross-validation chooses from by
+# default: no smoothing, eight orders of magnitude and the polynomial limit.
+# At 1e4, the smooth response lies within 0.3% of the limit in the example
+# of Jorda (2005) and in the application of Barnichon and Brownlees (2019).
+smooth_default_lambda <- c(0, 10^seq(-4, 4, by = 0.25), Inf)
+
+make_estimator <- function(estimator, options) {
+  if (estimator == "ols") return(lp_ols())
+  lp_smooth(order  = options@smooth_order,
+            lambda = options@smooth_lambda %||% smooth_default_lambda,
+            folds  = options@smooth_folds,
+            bands  = options@smooth_bands)
+}
+
+# Combinations of estimator = "smooth" (Barnichon and Brownlees 2019). The
+# smoothing works on the projection of a single coefficient per horizon, so
+# the method of Jorda (2005), whose response combines the coefficients of
+# the first lags, is left out; panels would need the smoothing of panel
+# scores, which the authors do not cover.
+check_estimator <- function(estimator, type, is_panel, horizons, options,
+                            call) {
+  given <- options@given
+  if (estimator != "smooth") {
+    if (length(given) > 0) {
+      cli_abort(c(
+        "{.arg {given}} in {.fn lp_options} {?applies/apply} only with
+         {.code estimator = \"smooth\"}.",
+        "i" = "Set {.code estimator = \"smooth\"} or leave
+               {cli::qty(length(given))}{?it/them} out."
+      ), call = call)
+    }
+    return(invisible())
+  }
+  if (type == "recursive_jorda") {
+    cli_abort(c(
+      "{.code estimator = \"smooth\"} is not available with
+       {.code recursive(method = \"jorda\")}.",
+      "i" = "Use {.code recursive(method = \"controls\")}, whose response
+             at each horizon is a single coefficient."
+    ), call = call)
+  }
+  if (is_panel) {
+    cli_abort(c(
+      "{.code estimator = \"smooth\"} is only available for time series.",
+      "i" = "Estimate panels with {.code estimator = \"ols\"}."
+    ), call = call)
+  }
+  lambda <- options@smooth_lambda
+  if ("smooth_folds" %in% given && length(lambda) == 1) {
+    cli_abort(c(
+      "{.arg smooth_folds} is only used when cross-validation chooses
+       {.arg smooth_lambda}.",
+      "x" = "{.arg smooth_lambda} is fixed at {lambda}.",
+      "i" = "Give several values of {.arg smooth_lambda}, or leave out
+             {.arg smooth_folds}."
+    ), call = call)
+  }
+  # Horizons that are set rather than estimated (the impact response with
+  # recursive()) are not smoothed.
+  first <- if (startsWith(type, "recursive")) 1L else 0L
+  r <- options@smooth_order
+  if (horizons - first + 1L < r + 1L) {
+    cli_abort(c(
+      "{.code smooth_order = {r}} needs at least {r + 1} estimated
+       horizons.",
+      "x" = "With {.code horizons = {horizons}}, the smoothed responses have
+             {max(horizons - first + 1L, 0L)}.",
+      "i" = "Any {r} horizons lie on a polynomial of degree {r - 1}, so the
+             penalty would not change the estimates. Increase
+             {.arg horizons} or reduce {.arg smooth_order}."
+    ), call = call)
+  }
 }
 
 

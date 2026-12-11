@@ -10,6 +10,31 @@ S7::method(lp_estimate, lp_ols) <- function(estimator, design, ...) {
   fit_design(design)
 }
 
+# Smooth local projections fit each horizon by OLS and combine the
+# horizons afterwards.
+S7::method(lp_estimate, lp_smooth) <- function(estimator, design, ...) {
+  fit_design(design)
+}
+
+# Combine the fits of all horizons into the final result. `kept` holds, per
+# horizon and design, the design, its fit and the scale of the shock, for
+# estimators whose keeps_fits() is TRUE; OLS returns the result unchanged.
+lp_combine <- S7::new_generic("lp_combine", "estimator",
+  function(estimator, result, kept, call, ...) S7::S7_dispatch()
+)
+
+S7::method(lp_combine, lp_ols) <- function(estimator, result, kept, call,
+                                           ...) {
+  result
+}
+
+S7::method(lp_combine, lp_smooth) <- function(estimator, result, kept, call,
+                                              ...) {
+  smooth_responses(estimator, result, kept, call)
+}
+
+keeps_fits <- function(estimator) S7::S7_inherits(estimator, lp_smooth)
+
 # Covariance matrices of the targets of a fit. Called once per design and
 # horizon on all influence functions, so that dispatch stays negligible.
 lp_variance <- S7::new_generic("lp_variance", "vcov",

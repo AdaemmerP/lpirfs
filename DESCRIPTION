@@ -40,6 +40,7 @@ Imports:
     lifecycle (>= 1.0.3),
     rlang (>= 1.1.0),
     S7 (>= 0.2.0),
+    splines,
     stats,
     tidyselect (>= 1.2.0),
     utils,
