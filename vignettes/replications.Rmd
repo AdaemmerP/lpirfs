@@ -22,7 +22,10 @@ critical value of simultaneous bands with the code of Montiel Olea and
 Plagborg-Møller (2019), reproduces the smooth local projections of
 Barnichon and Brownlees (2019) with their code and the bias correction of
 Herbst and Johannsen (2024) with the code of Montiel Olea, Plagborg-Møller,
-Qian and Wolf (2026).
+Qian and Wolf (2026). Finally, it compares the bootstrap bands with the code
+of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) and of Montiel Olea
+and Plagborg-Møller (2021), and the coverage of the bootstrap with Table I
+of the latter.
 
 ```{r}
 library(lpirfs)
@@ -544,6 +547,199 @@ sets of controls. The simulation stored with the tests gives nearly the same
 results for that specification.
 
 
+## Bootstrap bands of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026)
+
+Montiel Olea, Plagborg-Møller, Qian and Wolf (2026, Section VII,
+recommendation h) recommend bias-corrected local projections with
+percentile-t bands from a recursive VAR bootstrap (their Section VI.A and
+Supplemental Appendix B). `inference = "bootstrap"` follows their code
+(github.com/ckwolf92/lp_var_nberma, MIT): a VAR with the lags of the local
+projection and the bias correction of Pope (1990) generates the bootstrap
+samples, the same local projection is estimated on each sample, and the
+band comes from the quantiles of the t statistics around the response of
+the VAR. The residual vectors are drawn with replacement, as in their
+`var_boot.m` with block length 1. For the example of Jordà (2005):
+
+```{r, fig.height = 4}
+set.seed(2026)
+fit_boot <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected",
+  inference = "bootstrap"
+)
+autoplot(fit_boot)
+```
+
+Their functions run unchanged in GNU Octave with the random numbers of R:
+`var_ir_estim.m` for the bootstrap VAR, `var_boot.m` for the samples,
+`ir_estim.m` on each sample and `boot_ci.m` for the bands. Their
+`ir_estim.m` corrects the bootstrap VAR only when it also corrects the
+local projections; the comparison calls these functions in turn, with the
+corrected VAR also for the uncorrected local projections, as `lp()` does.
+The results for every response to every shock of the example, with 200
+bootstrap samples, are stored with the tests. For the response of the output
+gap to the federal funds rate with the bias correction:
+
+```{r}
+boot_ref <- readRDS(
+  file.path("..", "tests", "testthat", "fixtures", "boot_octave.rds")
+)
+case <- boot_ref$primer_recursive
+set.seed(case$seed)
+fit_ref <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  vcov = "HC1",
+  estimator = "bias_corrected",
+  inference = "bootstrap",
+  options = lp_options(boot_reps = boot_ref$settings$reps)
+)
+run <- Filter(function(r) r$bc && r$resp == 1 && r$innov == 3,
+              case$runs)[[1]]
+band <- tidy(fit_ref, conf.level = 0.9)
+band <- band[band$outcome == "GDP_gap" & band$shock == "FF", ]
+data.frame(
+  h = band$h,
+  original_low = run$lower[, "alpha0.1"],
+  lpirfs_low = band$conf.low,
+  original_high = run$upper[, "alpha0.1"],
+  lpirfs_high = band$conf.high,
+  difference = pmax(abs(band$conf.low - run$lower[, "alpha0.1"]),
+                    abs(band$conf.high - run$upper[, "alpha0.1"]))
+)
+```
+
+The tests compare the bands at 90% and 68%, the response of the bootstrap
+VAR, the bootstrap samples and the estimates on the first samples for all
+nine responses, with and without the bias correction, and for an observed
+shock; the largest difference is of the order of `1e-12` relative to the
+width of the band. The scripts are
+[data-raw/make_boot_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_boot_octave.R)
+and, as a second check that transcribes the same code to R,
+[data-raw/make_boot_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_boot_reference.R).
+
+
+## Montiel Olea and Plagborg-Møller (2021)
+
+Montiel Olea and Plagborg-Møller (2021, Section 5) introduce the recursive
+VAR bootstrap with percentile-t intervals for lag-augmented local
+projections. Their `ir_estim.m` (github.com/jm4474/Lag-augmented_LocalProjections,
+MIT) estimates the response to the reduced-form innovation of one variable,
+which is `recursive()` with this variable ordered last; with
+`se_homosk = true` it draws whole residual vectors with replacement and uses
+homoskedastic standard errors (`vcov = "iid"` in `lp()`). Run in Octave
+with the random numbers of R, it gives the same bands for the response of
+each variable of `interest_rules_var_data` to the federal funds rate and for
+an AR(1); the largest difference relative to the width of the band is
+
+```{r}
+largest_mopm <- sapply(c("mopm_jorda", "mopm_ar1"), function(name) {
+  case <- boot_ref[[name]]
+  data <- if (name == "mopm_ar1") case$data else interest_rules_var_data
+  set.seed(case$seed)
+  fit <- lp(
+    data,
+    outcome = tidyselect::all_of(case$vars),
+    shock = tidyselect::all_of(case$vars[case$runs[[1]]$innov]),
+    lags = case$lags,
+    horizons = 12,
+    identify = recursive(order = tidyselect::all_of(case$vars)),
+    vcov = "iid",
+    inference = "bootstrap",
+    options = lp_options(boot_reps = boot_ref$settings$reps)
+  )
+  band <- tidy(fit, conf.level = 0.9)
+  max(sapply(case$runs, function(run) {
+    b <- band[band$outcome == case$vars[run$resp], ]
+    w <- run$upper[, 1] - run$lower[, 1]
+    k <- -1 # their responses start at h = 1
+    max(abs(b$conf.low[k] - run$lower[k, 1]) / w[k],
+        abs(b$conf.high[k] - run$upper[k, 1]) / w[k])
+  }))
+})
+signif(largest_mopm, 2)
+```
+
+Table I of the paper (p. 1797) reports the coverage of 90% intervals in
+an AR(1), `y[t] = rho y[t - 1] + u[t]` with standard normal `u` and
+`T = 240`. Its column LP-LA_b is the lag-augmented local projection with
+the bootstrap, which `lp()` estimates with `lags = 1`. The table uses the
+wild bootstrap, which multiplies each residual by a standard normal draw,
+with heteroskedasticity-robust standard errors; `lp()` draws the residuals
+with replacement and uses HC1 by default. With i.i.d. innovations both
+schemes are valid, so the coverage should be close. The figure shows the
+coverage of `lp()` in 5000 repetitions with 1000 bootstrap samples each,
+next to the published column (5000 repetitions with 2000 samples) and next
+to the authors' code with the i.i.d. bootstrap and homoskedastic standard
+errors (`dgp.type = 'homosk'` in their `run_sim_ar1.m`; 500 repetitions
+with 1000 samples). The simulations take long and are not run here; the
+scripts are
+[data-raw/sim_bootstrap.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap.R)
+and
+[data-raw/sim_bootstrap_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap_octave.R).
+
+```{r, fig.height = 4}
+sim <- readRDS(
+  file.path("..", "tests", "testthat", "fixtures", "boot_sim.rds")
+)
+sim_oct <- readRDS(
+  file.path("..", "tests", "testthat", "fixtures", "boot_sim_octave.rds")
+)
+hc1 <- sim$table1
+oct <- sim_oct$results
+cov_long <- rbind(
+  data.frame(hc1[c("rho", "h")], series = "Table I (wild bootstrap)",
+             coverage = hc1$coverage_published),
+  data.frame(hc1[c("rho", "h")], series = "lpirfs, HC1",
+             coverage = hc1$coverage),
+  data.frame(oct[c("rho", "h")], series = "their code, i.i.d. bootstrap",
+             coverage = oct$coverage)
+)
+cov_long$panel <- paste("rho =", cov_long$rho)
+ggplot2::ggplot(cov_long, ggplot2::aes(h, coverage, colour = series,
+                                       shape = series)) +
+  ggplot2::geom_hline(yintercept = 0.9, colour = "grey60") +
+  ggplot2::geom_line() +
+  ggplot2::geom_point() +
+  ggplot2::facet_wrap(~panel, nrow = 1) +
+  ggplot2::scale_colour_manual(
+    values = c("#000000", "#E69F00", "#009E73")
+  ) +
+  ggplot2::labs(x = "Horizon", y = "Coverage", colour = NULL,
+                shape = NULL) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
+```
+
+Coverage and median length of the 90% intervals, Table I against `lp()`
+with HC1:
+
+```{r}
+data.frame(
+  rho = hc1$rho,
+  h = hc1$h,
+  coverage_original = hc1$coverage_published,
+  coverage_lpirfs = round(hc1$coverage, 3),
+  difference = round(hc1$coverage - hc1$coverage_published, 3),
+  length_original = hc1$median_length_published,
+  length_lpirfs = round(hc1$median_length, 3)
+)
+```
+
+In every cell, the coverage of `lp()` lies within 0.03 of the table, about
+three Monte Carlo errors. As in the paper, the intervals cover clearly too
+rarely only with a unit root at long horizons (`rho = 1`, `h >= 36`), which
+the authors explain with their theory (p. 1798).
+
+
 ## References
 
 Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output Responses
@@ -587,6 +783,10 @@ Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
 Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
 *NBER Macroeconomics Annual* 40, 111-152. https://doi.org/10.1086/738945
+
+Pope, A. L. (1990). Biases of Estimators in Multivariate Non-Gaussian
+Autoregressions. *Journal of Time Series Analysis* 11(3), 249-258.
+https://doi.org/10.1111/j.1467-9892.1990.tb00056.x
 
 Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.

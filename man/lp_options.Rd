@@ -13,7 +13,9 @@ lp_options(
   smooth_order = 3,
   smooth_lambda = NULL,
   smooth_folds = 5,
-  smooth_bands = c("ols", "smooth")
+  smooth_bands = c("ols", "smooth"),
+  boot_reps = 1000,
+  threads = 1
 )
 }
 \arguments{
@@ -60,6 +62,12 @@ the cross-validation of \code{smooth_lambda}, at least 2 (default 5).}
 (default) uses the standard errors of the ordinary local projection,
 \code{"smooth"} those of the smooth estimate, with Newey-West; see the
 section on smooth local projections in \code{\link[=lp]{lp()}}.}
+
+\item{boot_reps}{The number of bootstrap replications of
+\code{inference = "bootstrap"} (default 1000).}
+
+\item{threads}{The number of threads for the bootstrap replications
+(default 1). The results do not depend on it.}
 }
 \value{
 An object with the options, for the \code{options} argument of \code{lp()}.

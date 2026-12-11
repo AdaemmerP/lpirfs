@@ -10,6 +10,7 @@ loaded by `pkgload::load_all()`.
 | `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands, without the standard errors under the null, with `estimator = "smooth"` and with `estimator = "bias_corrected"` |
 | `lp_panel.R` | `lp()` for a large panel with two-way fixed effects, with one and with the default number of fixest threads |
 | `demean.R` | `fixest::demean()` against alternating projections in base R, per horizon |
+| `lp_bootstrap.R` | `lp(inference = "bootstrap")` with B = 1000 for the example of Jordà (2005), with one and two threads; needs the installed package, since `pkgload::load_all()` compiles the C++ code without optimisation |
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
 
 ## Results
@@ -48,6 +49,21 @@ to OLS in the same run:
 |---|---|---|
 | Jordà (2005), all three shocks, H = 12, `recursive()` | 16.4 ms | 18.1 ms |
 | Time series T = 1000, K = 8, p = 12, H = 24, all shocks | 447 ms | 604 ms |
+
+The bootstrap (`inference = "bootstrap"`, B = 1000), measured on 11 December
+2026 on the same machine with the installed package, Jordà (2005), all three
+shocks, H = 12:
+
+| Case | Target | Result |
+|---|---|---|
+| `recursive()`, 1 thread | | 0.97 s |
+| `recursive()`, 2 threads | < 2 s | 0.52 s |
+| `recursive(method = "jorda")`, 2 threads | < 2 s | 0.39 s |
+| `recursive()`, `estimator = "bias_corrected"`, 2 threads | | 0.84 s |
+| `recursive()`, `bands = "supt"`, 2 threads | | 0.51 s |
+
+The replications do their linear algebra without BLAS, so the run time does
+not depend on the number of BLAS threads.
 
 `bench::mark()` reports the memory allocated over the whole call: about 8 GB
 for the panel runs over 21 horizons and 0.5 GB for the large time series.

@@ -32,8 +32,8 @@ variable, orange for high values and grey for the difference. The colours
 carry no meaning such as good or bad times and remain distinguishable with
 colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 \code{\link[ggplot2:scale_manual]{ggplot2::scale_colour_manual()}} as in the examples. The bands are
-pointwise or simultaneous (sup-t), as chosen in \code{\link[=lp]{lp()}}; the caption says
-which. \code{plot()} draws the same figure.
+pointwise or simultaneous (sup-t) and analytic or from the bootstrap, as
+chosen in \code{\link[=lp]{lp()}}; the caption says which. \code{plot()} draws the same figure.
 }
 \examples{
 fit <- lp(

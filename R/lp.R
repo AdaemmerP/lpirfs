@@ -114,6 +114,8 @@
 #' the bands are reproducible and the random numbers of the session are left
 #' unchanged. Responses that are set rather than estimated, such as the
 #' impact response of a shock on itself with [recursive()], do not count.
+#' With `inference = "bootstrap"`, both kinds of bands come from bootstrap
+#' t statistics instead; see the section on the bootstrap.
 #'
 #' The correlation comes from the influence functions of all horizons,
 #' aligned by the date of the shock: the covariance of the stacked system of
@@ -196,14 +198,73 @@
 #' The correction is of order `1/T` and leaves the asymptotic distribution
 #' unchanged, so the standard errors, bands, `vcov()`, sup-t and
 #' significance bands are those of the ordinary local projection, as in
-#' the code of Montiel Olea, Plagborg-Moller, Qian and Wolf (2026). It
-#' does not remove bias from a misspecified dynamic model (their Section
-#' IV.B), and it adds variance; Herbst and Johannsen (2024, Section 3.3)
-#' find that neither estimator has the lower mean squared error throughout.
+#' the code of Montiel Olea, Plagborg-Moller, Qian and Wolf (2026). With
+#' `inference = "bootstrap"`, each bootstrap sample is corrected as well.
+#' The correction does not remove bias from a misspecified dynamic model
+#' (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026, Section IV.B), and it
+#' adds variance; Herbst and Johannsen (2024, Section 3.3) find that neither
+#' estimator has the lower mean squared error throughout.
 #' It needs `lags` of at least 1 and `deterministic = "constant"`, and is
 #' available for time series with an observed shock or
 #' `recursive(method = "controls")`, without `state`. `glance()` shows the
 #' uncorrected responses in `ols.estimate`.
+#'
+#' @section Bootstrap:
+#' With `inference = "bootstrap"`, the bands come from a recursive VAR
+#' bootstrap with percentile-t intervals (Montiel Olea and Plagborg-Moller
+#' 2021, Section 5; Montiel Olea, Plagborg-Moller, Qian and Wolf 2026,
+#' Section VI.A). For each outcome, or with [recursive()] for the variables
+#' of the ordering together, `lp()` estimates a VAR with a constant and
+#' `lags` lags on the variables of the equation and corrects its
+#' coefficients for their small-sample bias (Pope 1990, eq. 9). If the
+#' estimated VAR is not stationary it is not corrected, and the correction
+#' is reduced in steps of 0.01 until the corrected VAR is stationary
+#' (Kilian 1998, p. 220). Each bootstrap sample starts with a block of
+#' `lags` periods drawn from the data and continues with this VAR and
+#' residual vectors drawn with replacement from its residuals (Kilian 1998).
+#' On every sample `lp()` repeats the same estimation, including the bias
+#' correction, the shock matrix of `recursive(method = "jorda")` and the
+#' standard deviation of the shock for `shock_size = "sd"`, and computes
+#' the t statistic of each response around the response of the bootstrap
+#' VAR, which is the true value in the bootstrap. The band is estimate -
+#' std.error * q(1 - alpha / 2) to estimate - std.error * q(alpha / 2), with
+#' the quantiles `q` of these t statistics and `alpha = 1 - level`. It need
+#' not be symmetric around the estimate, and it corrects for part of the
+#' small-sample bias of the local projection. With `bands = "supt"`, the
+#' pointwise level is lowered until the bands contain the bootstrap t
+#' statistics of a response at all horizons together in a share `level` of
+#' the samples (Montiel Olea and Plagborg-Moller 2019, Algorithm 2, applied
+#' to the t statistics).
+#'
+#' The number of samples is `boot_reps` in [lp_options()] (default 1000),
+#' and `threads` runs them in parallel. Use [set.seed()] before `lp()` for
+#' reproducible bands; they do not depend on the number of threads.
+#' `glance()` shows the response of the bootstrap VAR in `boot.truth`. The
+#' estimates, standard errors, `vcov()` and significance bands are those
+#' of the analytic inference. As in the analytic bands, the impact
+#' responses with `recursive(method = "jorda")` are the shock matrix and
+#' have a band of width zero.
+#'
+#' The bootstrap takes the lag length as fixed, also with [select_lags()].
+#' The VAR only generates the bootstrap samples: the bands describe the bias
+#' and spread of the local projection in a world in which this VAR is the
+#' true model. Drawing whole residual vectors keeps their correlation across
+#' equations, on which the responses to recursive and observed shocks
+#' depend; the wild bootstrap of Montiel Olea and Plagborg-Moller (2021)
+#' covers responses to reduced-form innovations only (Montiel Olea,
+#' Plagborg-Moller, Qian and Wolf 2026, p. 140). Drawing with replacement
+#' treats the residuals as independent over time; when volatile periods
+#' cluster (conditional heteroskedasticity), the bands can be too narrow
+#' (Gonçalves and Kilian 2004, Tables 2 and 3). Samples in which a
+#' regression is rank deficient are left out, with a warning from 1% of
+#' `boot_reps`.
+#'
+#' The bootstrap is available for time series with an observed shock or
+#' [recursive()], with `lags >= 1`, the lags of the shock and
+#' `deterministic = "constant"`, without `state`, [iv()] and
+#' `estimator = "smooth"`, and with `recursive(method = "jorda")` only
+#' without `contemporaneous`. The variables of each VAR must not have gaps;
+#' missing values at the start and the end are left out.
 #'
 #' @section Functions with the same name:
 #' lpSolve and mgcv have a function `lp()` for linear programming, and
@@ -256,6 +317,9 @@
 #' @param bands `"pointwise"` for bands that hold at each horizon, `"supt"`
 #'   for simultaneous bands that hold at all horizons of a response
 #'   together; see the section on bands.
+#' @param inference `"analytic"` for bands from the standard errors,
+#'   `"bootstrap"` for bands from a recursive VAR bootstrap; see the section
+#'   on the bootstrap.
 #' @param options Further settings from [lp_options()].
 #'
 #' @return An object with the impulse responses. Use [tidy()][generics::tidy]
@@ -295,6 +359,9 @@
 #' Jorda, O. and Taylor, A. M. (2025). Local Projections. *Journal of
 #' Economic Literature* 63(1), 59-110.
 #'
+#' Kilian, L. (1998). Small-Sample Confidence Intervals for Impulse Response
+#' Functions. *Review of Economics and Statistics* 80(2), 218-230.
+#'
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
 #' Confidence Bands: Theory, Implementation, and an Application to SVARs.
 #' *Journal of Applied Econometrics* 34(1), 1-17. \doi{10.1002/jae.2656}
@@ -308,6 +375,10 @@
 #' Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
 #' \doi{10.1086/738945}
 #'
+#' Gonçalves, S. and Kilian, L. (2004). Bootstrapping Autoregressions with
+#' Conditional Heteroskedasticity of Unknown Form. *Journal of
+#' Econometrics* 123(1), 89-120. \doi{10.1016/j.jeconom.2003.10.030}
+#'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
 #' 105702.
@@ -317,6 +388,10 @@
 #'
 #' Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
 #' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+#'
+#' Pope, A. L. (1990). Biases of Estimators in Multivariate Non-Gaussian
+#' Autoregressions. *Journal of Time Series Analysis* 11(3), 249-258.
+#' \doi{10.1111/j.1467-9892.1990.tb00056.x}
 #'
 #' Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
 #' Good Times and in Bad. *Journal of Political Economy* 126(2), 850-901.
@@ -416,6 +491,24 @@
 #' fit
 #' head(glance(fit)[c("outcome", "h", "ols.estimate")])
 #'
+#' # Bootstrap bands for the bias-corrected responses, as recommended by
+#' # Montiel Olea, Plagborg-Moller, Qian and Wolf (2026); 200 samples to
+#' # keep the example short
+#' set.seed(1)
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive(),
+#'   estimator = "bias_corrected",
+#'   inference = "bootstrap",
+#'   options = lp_options(boot_reps = 200)
+#' )
+#' fit
+#' autoplot(fit)
+#'
 #' # Government spending, instrumented by the identified shock
 #' lp(
 #'   ag_data,
@@ -464,14 +557,17 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                shock_size = c("unit", "sd"), vcov = NULL,
                level = c(0.68, 0.90),
                estimator = c("ols", "bias_corrected", "smooth"),
-               bands = c("pointwise", "supt"), options = lp_options()) {
+               bands = c("pointwise", "supt"),
+               inference = c("analytic", "bootstrap"),
+               options = lp_options()) {
   call <- match.call()
   check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
   spec <- resolve_spec(data, rlang::enquo(outcome), rlang::enquo(shock), lags,
                        rlang::enquo(controls), rlang::enquo(contemporaneous),
                        horizons, identify, state, panel, transform,
                        shock_size, vcov, level, options, bands = bands,
-                       estimator = estimator, call = rlang::current_env())
+                       estimator = estimator, inference = inference,
+                       call = rlang::current_env())
   estimate_lp(spec, call, error_call = rlang::current_env())
 }
 
@@ -574,9 +670,12 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
                          critical = numeric(0))
   fit <- lp_result(irf = irf, influence = influence, diagnostics = diag,
                    shock_matrix = d, critical = critical,
-                   lags = as.integer(p), spec = spec, call = call)
+                   lags = as.integer(p), bootstrap = NULL, spec = spec,
+                   call = call)
   fit <- lp_combine(spec@estimator, fit, kept, error_call)
-  if (spec@bands == "supt") {
+  if (spec@inference == "bootstrap") {
+    fit <- boot_inference(fit, p, error_call)
+  } else if (spec@bands == "supt") {
     fit@critical <- supt_critical(fit, spec@level, error_call)
   }
   fit

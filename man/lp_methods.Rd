@@ -42,7 +42,10 @@ With \code{significance = TRUE} it adds the significance band around zero,
 parameter of the response; \code{r.squared} and the other diagnostics are
 those of the ordinary regression at that horizon. With
 \code{estimator = "bias_corrected"}, the column \code{ols.estimate} gives the
-response before the correction.
+response before the correction. With \code{inference = "bootstrap"}, the
+column \code{boot.truth} gives the response of the bootstrap VAR, the true
+value in the bootstrap (\code{NA} with \code{recursive(method = "jorda")}, whose
+regressions serve all shocks).
 \item \code{coef()} returns the estimated responses as a named vector, \code{confint()}
 their bands for any level, \code{vcov()} their joint covariance across
 horizons, outcomes and shocks, and \code{nobs()} the number of observations
@@ -57,7 +60,8 @@ per horizon.
 The bands of \code{tidy()} and \code{confint()} follow \code{bands} of \code{\link[=lp]{lp()}}: pointwise
 or simultaneous (sup-t). For a level that \code{lp()} did not compute, the
 sup-t critical values are computed again from the stored influence
-functions.
+functions. With \code{inference = "bootstrap"}, the bands of every level come
+from the stored bootstrap t statistics.
 }
 \examples{
 fit <- lp(

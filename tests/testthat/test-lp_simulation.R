@@ -126,6 +126,48 @@ test_that("sup-t bands cover the responses of a VAR(2) at all horizons", {
   expect_true(mean(cover) > 0.85 && mean(cover) < 0.95)
 })
 
+# The recursive VAR bootstrap with percentile-t bands (Montiel Olea and
+# Plagborg-Moller 2021, Section 5) in the same VAR(2): pointwise bands and
+# sup-t bands from the bootstrap t statistics (Montiel Olea and
+# Plagborg-Moller 2019, Algorithm 2).
+test_that("bootstrap bands cover the responses of a VAR(2)", {
+  skip_on_cran()
+
+  H <- 8
+  model <- var2_model(H)
+  vars <- c("y1", "y2", "y3")
+  set.seed(20261212)
+  reps <- 500
+  pointwise <- supt <- NULL
+  for (r in seq_len(reps)) {
+    fit <- lp(
+      model$sim(200),
+      outcome = c(y1, y2, y3),
+      lags = 4,
+      horizons = H,
+      identify = recursive(),
+      level = 0.9,
+      bands = "supt",
+      inference = "bootstrap",
+      options = lp_options(boot_reps = 299, threads = 2)
+    )
+    irf <- fit@irf
+    tr <- model$true[cbind(match(irf$outcome, vars), irf$h + 1,
+                           match(irf$shock, vars))]
+    band <- boot_limits(fit, 0.9)
+    inside <- band$low <= tr & tr <= band$high
+    supt <- rbind(supt, tapply(inside, paste(irf$outcome, irf$shock), all))
+    fit@spec@bands <- "pointwise"
+    band <- boot_limits(fit, 0.9)
+    est <- irf$std.error > 0 # responses set at h = 0 are exact
+    pointwise <- rbind(pointwise, (band$low <= tr & tr <= band$high)[est])
+  }
+  coverage <- tapply(colMeans(pointwise), irf$h[est], mean)
+  expect_true(mean(pointwise) > 0.85 && mean(pointwise) < 0.95)
+  expect_true(all(coverage > 0.85 & coverage < 0.95))
+  expect_true(mean(supt) > 0.85 && mean(supt) < 0.95)
+})
+
 # Monte Carlo of Inoue, Jorda and Kuersteiner (2026, Section 6.3 and
 # Figure 5; Figure5.do)
 # without an effect: y_t = 0.75 y_{t-1} + u_t, s_t = 0.5 s_{t-1} -
