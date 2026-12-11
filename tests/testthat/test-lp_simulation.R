@@ -195,3 +195,47 @@ test_that("smooth local projections have a lower MSE in a smooth DGP", {
   })
   expect_lt(mean(mse["smooth", ]), 0.8 * mean(mse["ols", ]))
 })
+
+# AR(1) example of Herbst and Johannsen (2024, Section 3.2, eq. 5) with
+# theta_0 = 1, unit variances and y[t - 1] as the only control: the mean bias
+# of the ordinary response is close to the approximate bias of their eq. (6)
+# (Figure 2), and the correction reduces it at every horizon h >= 2
+# (Figure 3). data-raw/sim_bias_correction.R runs the full design with 5000
+# replications.
+test_that("the bias correction reduces the bias in the AR(1) of Herbst and Johannsen", {
+  skip_on_cran()
+
+  rho <- 0.95
+  T <- 100
+  H <- 20
+  reps <- 1000
+  set.seed(20261211)
+  est <- replicate(reps, {
+    eps <- stats::rnorm(T)
+    nu <- stats::rnorm(T)
+    y <- as.numeric(stats::filter(eps + nu, rho, method = "recursive",
+                                  init = stats::rnorm(1, sd = sqrt(2 / (1 - rho^2)))))
+    fit <- lp(
+      data.frame(y = y, eps = eps),
+      outcome = y,
+      shock = eps,
+      lags = 1,
+      horizons = H,
+      estimator = "bias_corrected",
+      options = lp_options(shock_lags = FALSE)
+    )
+    c(fit@estimator_info$ols$estimate, fit@irf$estimate)
+  })
+  truth <- rho^(0:H)
+  err_ols <- est[1:(H + 1), ] - truth
+  err_bcc <- est[(H + 2):(2 * H + 2), ] - truth
+  h <- 0:H
+  approx <- -1 / (T - h) * ((1 - rho^h) / (1 - rho) + h * rho^h)
+  bias_ols <- rowMeans(err_ols)
+  se_ols <- apply(err_ols, 1, stats::sd) / sqrt(reps)
+  bias_bcc <- rowMeans(err_bcc)
+  k <- h >= 1
+  expect_true(all(abs(bias_ols[k] - approx[k]) <=
+                    0.25 * abs(approx[k]) + 3 * se_ols[k]))
+  expect_true(all(abs(bias_bcc[h >= 2]) < abs(bias_ols[h >= 2])))
+})

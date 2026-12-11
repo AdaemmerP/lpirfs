@@ -351,3 +351,19 @@ test_that("print(), summary() and glance() name the correction", {
   expect_equal(g$ols.estimate, irf$estimate[match(key, paste(irf$outcome, irf$h))])
 })
 
+
+# Monte Carlo of Herbst and Johannsen (2024) ------------------------------------------
+
+test_that("the stored AR(1) simulation meets the criteria of Figures 2 and 3", {
+  # data-raw/sim_bias_correction.R: rho in {0.9, 0.95}, T in {100, 200},
+  # 5000 replications, with y[t - 1] alone and with the default controls
+  ar1 <- readRDS(test_path("fixtures", "bc_ar1.rds"))
+  res <- ar1$results
+  expect_equal(ar1$reps, 5000)
+  expect_setequal(unique(res$spec), c("paper", "default"))
+  k <- res$h >= 1
+  expect_true(all(abs(res$bias_ols[k] - res$approx[k]) <=
+                    0.25 * abs(res$approx[k]) + 3 * res$se_ols[k]))
+  k <- res$h >= 2
+  expect_true(all(abs(res$bias_bcc[k]) < abs(res$bias_ols[k])))
+})
