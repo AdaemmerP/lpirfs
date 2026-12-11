@@ -297,6 +297,43 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'   observed or instrumented shock in every equation. With `FALSE` they are
 #'   left out; the lags of instruments stay. Only for an observed shock and
 #'   [iv()], with `lags >= 1`.
+#' @param smooth_order The order of the differences that the penalty of
+#'   `estimator = "smooth"` shrinks: a large `lambda` pulls the response
+#'   towards a polynomial of degree `smooth_order - 1` in the horizon, a
+#'   line for `smooth_order = 2` and a parabola for the default
+#'   `smooth_order = 3`.
+#' @param smooth_lambda The amount of smoothing of `estimator = "smooth"`,
+#'   unit-free and at least 0. `NULL` (default) chooses it by
+#'   cross-validation from `0`, 33 values from `1e-4` to `1e4`, evenly
+#'   spaced on the log scale, and `Inf`; a vector chooses among its values;
+#'   a single number fixes it. `0` gives the ordinary local projection,
+#'   `Inf` the polynomial of degree `smooth_order - 1` closest to it (Almon
+#'   1965).
+#' @param smooth_folds The number of blocks of consecutive shock dates for
+#'   the cross-validation of `smooth_lambda`, at least 2 (default 5).
+#' @param smooth_bands The bands of `estimator = "smooth"`: `"ols"`
+#'   (default) uses the standard errors of the ordinary local projection,
+#'   `"smooth"` those of the smooth estimate, with Newey-West; see the
+#'   section on smooth local projections in [lp()].
+#'
+#' @section Smoothing parameter:
+#' Barnichon and Brownlees (2019) penalise the spline coefficients with
+#' `lambda * TS * P` in their R code, where `TS` is the number of
+#' observations summed over the horizons. Their `lambda` therefore depends on
+#' the units of the shock. `lp()` uses `lambda * s * TS * P` instead, where
+#' `s` is the mean square of the shock net of the controls, over all
+#' observations of all smoothed horizons; `lambda` is then unit-free. A
+#' value of the authors' R code corresponds to `lambda / s` here; their
+#' equation (5) and Matlab code use `lambda * P`, which corresponds to
+#' `lambda / (s * TS)`. How strongly a value smooths depends on the number
+#' of horizons; in the examples of this package, `1e4` brings the response
+#' within 0.3% of the polynomial limit. With more than
+#' one value, cross-validation chooses the one with the smallest mean squared
+#' error of prediction (Barnichon and Brownlees 2019, Section II.A, as in
+#' their R code): the shock dates are split into `smooth_folds` blocks of
+#' consecutive periods, and each block is predicted at all horizons from
+#' estimates on the others. `lp()` warns if the chosen value is the smallest
+#' or largest of the grid, unless it is `0` or `Inf`.
 #'
 #' @section Lags of the shock:
 #' The lags of the shock make the regression a lag-augmented local
@@ -310,6 +347,13 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' `"iid"` are chosen.
 #'
 #' @references
+#' Almon, S. (1965). The Distributed Lag Between Capital Appropriations and
+#' Expenditures. *Econometrica* 33(1), 178-196.
+#'
+#' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+#' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
+#' 522-530. \doi{10.1162/rest_a_00778}
+#'
 #' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
 #' Projections. *Econometrics Journal* 29(1), 2-26.
 #' \doi{10.1093/ectj/utaf004}
@@ -337,16 +381,63 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'     sample = "fixed"
 #'   )
 #' )
+#'
+#' # Smooth local projection with a line as the limit and a fixed lambda
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = GDP_gap,
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive(order = c(GDP_gap, Infl, FF)),
+#'   estimator = "smooth",
+#'   options = lp_options(
+#'     smooth_order = 2,
+#'     smooth_lambda = 0.05
+#'   )
+#' )
 lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        sample = c("varying", "fixed"), nw_lag = NULL,
-                       cluster = NULL, shock_lags = TRUE) {
+                       cluster = NULL, shock_lags = TRUE, smooth_order = 3,
+                       smooth_lambda = NULL, smooth_folds = 5,
+                       smooth_bands = c("ols", "smooth")) {
+  smooth_args <- c("smooth_order", "smooth_lambda", "smooth_folds",
+                   "smooth_bands")
+  given <- intersect(as.character(names(match.call())[-1]), smooth_args)
   deterministic <- rlang::arg_match(deterministic)
   sample <- rlang::arg_match(sample)
   if (!is.null(nw_lag)) nw_lag <- check_whole(nw_lag)
   shock_lags <- check_flag(shock_lags)
+  smooth_order <- check_whole(smooth_order, min = 1)
+  if (!is.null(smooth_lambda)) smooth_lambda <- check_lambda(smooth_lambda)
+  if (!(is.numeric(smooth_folds) && length(smooth_folds) == 1 &&
+        is.finite(smooth_folds) && smooth_folds == round(smooth_folds) &&
+        smooth_folds >= 2)) {
+    cli_abort(c(
+      "{.arg smooth_folds} must be a whole number of at least 2.",
+      "i" = "Cross-validation predicts each block of shock dates from the
+             others."
+    ))
+  }
+  smooth_folds <- as.integer(smooth_folds)
+  smooth_bands <- rlang::arg_match(smooth_bands)
   lp_options_class(deterministic = deterministic, sample = sample,
                    nw_lag = nw_lag, cluster = rlang::enquo(cluster),
-                   shock_lags = shock_lags)
+                   shock_lags = shock_lags, smooth_order = smooth_order,
+                   smooth_lambda = smooth_lambda, smooth_folds = smooth_folds,
+                   smooth_bands = smooth_bands, given = given)
+}
+
+check_lambda <- function(x, arg = rlang::caller_arg(x),
+                         call = rlang::caller_env()) {
+  if (!is.numeric(x) || length(x) == 0 || anyNA(x) || any(x < 0)) {
+    cli_abort(c(
+      "{.arg {arg}} must contain non-negative numbers.",
+      "i" = "Use a single value to fix the smoothing, or several values for
+             cross-validation to choose from."
+    ), call = call)
+  }
+  sort(unique(as.double(x)))
 }
 
 
@@ -420,7 +511,17 @@ S7::`method<-`(print, lp_options_class, value = function(x, ...) {
     sample        = x@sample,
     nw_lag        = if (is.null(x@nw_lag)) "horizon h" else as.character(x@nw_lag),
     cluster       = quo_label(x@cluster) %||% "unit",
-    shock_lags    = as.character(x@shock_lags)
+    shock_lags    = as.character(x@shock_lags),
+    smooth_order  = if ("smooth_order" %in% x@given) {
+      as.character(x@smooth_order)
+    },
+    smooth_lambda = if ("smooth_lambda" %in% x@given) {
+      paste(format(x@smooth_lambda, digits = 3), collapse = ", ")
+    },
+    smooth_folds  = if ("smooth_folds" %in% x@given) {
+      as.character(x@smooth_folds)
+    },
+    smooth_bands  = if ("smooth_bands" %in% x@given) x@smooth_bands
   ))
   invisible(x)
 })

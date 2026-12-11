@@ -237,11 +237,13 @@ joint_vcov <- function(x, call = rlang::caller_env()) {
 # Significance bands of Inoue, Jorda and Kuersteiner (2026, Section 6) need
 # the projection of a single coefficient of a linear model: an observed
 # shock, recursive() with method "controls" or iv(), without states, for a
-# time series.
+# time series. They describe the spread of the ordinary estimate under the
+# null, not that of a smooth estimate, which shrinks across horizons.
 significance_available <- function(spec) {
   type <- identification_type(spec@identify)
   type %in% c("observed", "recursive_controls", "iv") &&
-    is.null(spec@state) && is.null(spec@panel)
+    is.null(spec@state) && is.null(spec@panel) &&
+    S7::S7_inherits(spec@estimator, lp_ols)
 }
 
 # Standard errors under the null of no effect at any horizon. Under the

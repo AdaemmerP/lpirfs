@@ -17,9 +17,10 @@ local projections with `lp()`: the monetary policy example of Jordà (2005)
 and the government spending multipliers of Ramey and Zubairy (2018), with
 the data of Auerbach and Gorodnichenko (2012). Both data sets come with
 lpirfs. It then checks the significance bands of Inoue, Jordà and
-Kuersteiner (2026) against the authors' replication code and compares the
+Kuersteiner (2026) against the authors' replication code, compares the
 critical value of simultaneous bands with the code of Montiel Olea and
-Plagborg-Møller (2019).
+Plagborg-Møller (2019) and reproduces the smooth local projections of
+Barnichon and Brownlees (2019) with their code.
 
 ```{r}
 library(lpirfs)
@@ -296,10 +297,101 @@ critical values lie well below Bonferroni's, because the estimates of
 neighbouring horizons are strongly correlated.
 
 
+## Barnichon and Brownlees (2019)
+
+Smooth local projections (`estimator = "smooth"`) shrink the response
+towards a polynomial in the horizon, with the amount of shrinkage chosen by
+cross-validation (Barnichon and Brownlees 2019). `us_macro` contains the
+data of the authors' replication files (Harvard Dataverse, CC0): quarterly
+GDP growth (`yg`), inflation (`pi`) and the federal funds rate (`ir`) from
+1959:I to 2007:II. Their `demo.R` estimates the response of GDP growth to
+the federal funds rate, identified by timing: the projection controls for
+GDP growth and inflation in `t` and four lags of all three variables. It
+penalises deviations from a line (`smooth_order = 2`) and chooses among 13
+values of the smoothing parameter by 5-fold cross-validation.
+
+The authors' code multiplies the penalty by the number of observations
+stacked over the horizons, while `lambda` in `lp_options()` is unit-free:
+it is divided by the mean square of the shock net of the controls (see
+`?lp_options`). With this mean square, their values convert to those of
+`lp()`:
+
+```{r}
+z <- embed(as.matrix(us_macro[, c("yg", "pi", "ir")]), 5)
+ssr <- sapply(1:20, function(h) {
+  rows <- seq_len(nrow(z) - h)
+  sum(resid(lm(z[rows, 3] ~ z[rows, -3]))^2)
+})
+shock_ms <- sum(ssr) / sum(nrow(z) - 1:20)
+lambda_demo <- c(0.0001, 0.01, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0,
+                 9, 10) / 1000
+```
+
+The response is to a shock of one standard deviation, with bands from the
+smooth estimate (`smooth_bands = "smooth"`) at 90% as in the paper:
+
+```{r, fig.height = 4}
+fit_bb <- lp(
+  us_macro,
+  outcome = yg,
+  shock = ir,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(order = c(yg, pi, ir)),
+  shock_size = "sd",
+  level = 0.9,
+  estimator = "smooth",
+  options = lp_options(
+    smooth_order = 2,
+    smooth_lambda = lambda_demo / shock_ms,
+    smooth_folds = 5,
+    smooth_bands = "smooth"
+  )
+)
+fit_bb
+autoplot(fit_bb)
+```
+
+The figure corresponds to the top right panel of Figure 3 in Barnichon and
+Brownlees (2019, p. 529), with three differences: the paper uses the sample
+1966:I to 2007:IV, it does not report its smoothing parameter, and it
+computes its bands with a tenth of the chosen value to reduce their bias
+(p. 525, footnote 9), whereas `lp()` uses the same value as for the
+estimate. Such bands are narrower than those of the ordinary local
+projection and have no guarantee of coverage; by default
+(`smooth_bands = "ols"`), `lp()` reports the bands of the ordinary local
+projection instead.
+
+The authors' `demo.R`, run unchanged with their `lproj.R`, chooses the same
+smoothing parameter and gives the same response. Its results are stored
+with the tests of lpirfs:
+
+```{r}
+bb <- readRDS(
+  file.path("..", "tests", "testthat", "fixtures", "slp_reference.rds")
+)
+chosen <- bb$demo$idx_opt
+c(lambda_original = bb$demo$lambda[chosen],
+  lambda_lpirfs = glance(fit_bb)$lambda[1] * shock_ms)
+
+irf_bb <- tidy(fit_bb)
+data.frame(
+  h = irf_bb$h,
+  original = bb$demo$ir[, chosen],
+  lpirfs = irf_bb$estimate,
+  difference = irf_bb$estimate - bb$demo$ir[, chosen]
+)
+```
+
+
 ## References
 
 Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output Responses
 to Fiscal Policy. *American Economic Journal: Economic Policy* 4(2), 1-27.
+
+Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+Smooth Local Projections. *Review of Economics and Statistics* 101(3),
+522-530. https://doi.org/10.1162/rest_a_00778
 
 Bauer, M. D. and Swanson, E. T. (2023). A Reassessment of Monetary Policy
 Surprises and High-Frequency Identification. *NBER Macroeconomics Annual*

@@ -7,7 +7,7 @@ loaded by `pkgload::load_all()`.
 | Script | What it measures |
 |---|---|
 | `core_jorda.R` | Estimation core only (designs, fits, variances) for the example of Jordà (2005) |
-| `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands and without the standard errors under the null |
+| `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands, without the standard errors under the null and with `estimator = "smooth"` |
 | `lp_panel.R` | `lp()` for a large panel with two-way fixed effects, with one and with the default number of fixest threads |
 | `demean.R` | `fixest::demean()` against alternating projections in base R, per horizon |
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
@@ -29,6 +29,16 @@ Intel Core Ultra 7 258V (8 cores), OpenBLAS 0.3.32 (pthreads).
 | same, `bands = "supt"` (64 families) | | 0.47 s |
 | Panel N = 10,000, T = 40, two-way fixed effects, H = 20, clustered / Driscoll-Kraay, 1 fixest thread | < 30 s | 6.1 s / 5.1 s |
 | same, 4 fixest threads | < 30 s | 5.7 s / 4.8 s |
+
+Smooth local projections (`estimator = "smooth"`) for the example of Jordà
+(2005), measured on 11 December 2026 on the same machine, on which the
+first row of the table above took 15.5 ms that day:
+
+| Case | Result |
+|---|---|
+| Cross-validation over the default grid of 35 values of `lambda`, 5 folds | 138 ms |
+| Fixed `lambda` | 25 ms |
+| Cross-validation, `smooth_bands = "smooth"` | 159 ms |
 
 `bench::mark()` reports the memory allocated over the whole call: about 8 GB
 for the panel runs over 21 horizons and 0.5 GB for the large time series.

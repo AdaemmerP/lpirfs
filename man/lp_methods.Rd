@@ -37,7 +37,10 @@ Methods for the result of \code{\link[=lp]{lp()}}.
 estimate, its standard error and the band for each confidence level.
 With \code{significance = TRUE} it adds the significance band around zero,
 \code{sig.low} and \code{sig.high} (see the section in \code{\link[=lp]{lp()}}).
-\item \code{glance()} returns one row per regression with its diagnostics.
+\item \code{glance()} returns one row per regression with its diagnostics. With
+\code{estimator = "smooth"}, the column \code{lambda} gives the smoothing
+parameter of the response; \code{r.squared} and the other diagnostics are
+those of the ordinary regression at that horizon.
 \item \code{coef()} returns the estimated responses as a named vector, \code{confint()}
 their bands for any level, \code{vcov()} their joint covariance across
 horizons, outcomes and shocks, and \code{nobs()} the number of observations

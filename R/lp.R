@@ -143,6 +143,41 @@
 #' observations. They are available for time series with an observed shock,
 #' [recursive()] with `method = "controls"` or [iv()], without `state`.
 #'
+#' @section Smooth local projections:
+#' With `estimator = "smooth"`, the responses of each outcome to each shock
+#' are smoothed across horizons (Barnichon and Brownlees 2019). The response
+#' is a combination of cubic B-splines in the horizon whose coefficients are
+#' estimated by generalised ridge regression: the penalty shrinks their
+#' differences of order `smooth_order` (in [lp_options()], default 3), so
+#' that a large `lambda` pulls the response towards a polynomial of degree
+#' `smooth_order - 1`. `lambda = 0` gives the ordinary local projection. Only
+#' the response is smoothed; the controls keep a coefficient of their own at
+#' each horizon, as in the simulations and the code of Barnichon and
+#' Brownlees. By default, cross-validation over blocks of shock dates
+#' chooses `lambda` for each outcome and shock; see [lp_options()]. With
+#' [state()], each regime has its own response, with one `lambda` for both;
+#' with [iv()], the first-stage fitted value takes the place of the shock.
+#' Responses that are set rather than estimated, the impact response with
+#' [recursive()] of the shock itself and of the variables ordered before
+#' it, are not smoothed.
+#'
+#' Smoothing trades variance for bias: it can reduce the mean squared error
+#' of the estimated response considerably when the true response is smooth
+#' (Barnichon and Brownlees 2019, Section III), but bands around the smooth
+#' estimate have no guarantee of coverage, and in simulations they cover
+#' less often than their level says (Montiel Olea, Plagborg-Moller, Qian
+#' and Wolf 2026, Sections VI.B and VI.D). `estimator = "smooth"` is
+#' therefore a tool for point estimates. By default
+#' (`smooth_bands = "ols"`), the standard errors, bands, `vcov()` and sup-t
+#' bands are those of the ordinary local projection, which the estimate
+#' need not lie in the middle of. With `smooth_bands = "smooth"`, they
+#' come from the influence functions of the smooth response, with
+#' Newey-West and bandwidth `horizons` (as in the code of Barnichon and
+#' Brownlees), taking `lambda` as fixed. The paper computes its bands with a
+#' tenth of the chosen `lambda` to reduce their bias; `lp()` uses the same
+#' `lambda` as for the estimate. Significance bands are not available, and
+#' neither are `recursive(method = "jorda")` and panels.
+#'
 #' @section Functions with the same name:
 #' lpSolve and mgcv have a function `lp()` for linear programming, and
 #' fixest has a function `panel()`. The package attached last masks the
@@ -186,6 +221,9 @@
 #'   `"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
 #'   `"twoway"` and `"DK"` (Driscoll-Kraay).
 #' @param level The confidence levels of the bands, numbers between 0 and 1.
+#' @param estimator `"ols"` for least squares (two-stage with [iv()]) at
+#'   each horizon, `"smooth"` for smooth local projections; see the section
+#'   on smooth local projections.
 #' @param bands `"pointwise"` for bands that hold at each horizon, `"supt"`
 #'   for simultaneous bands that hold at all horizons of a response
 #'   together; see the section on bands.
@@ -199,6 +237,10 @@
 #'   other models.
 #'
 #' @references
+#' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+#' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
+#' 522-530. \doi{10.1162/rest_a_00778}
+#'
 #' Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
 #' With Multiway Clustering. *Journal of Business & Economic Statistics*
 #' 29(2), 238-249.
@@ -227,6 +269,11 @@
 #' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 #' 1789-1823. \doi{10.3982/ECTA18756}
+#'
+#' Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
+#' Local Projections or Vector Autoregressions? A Primer for
+#' Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
+#' \doi{10.1086/738945}
 #'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
@@ -307,6 +354,21 @@
 #'   )
 #' )
 #'
+#' # Smooth local projection of output growth on a monetary policy shock
+#' # (Barnichon and Brownlees 2019), with a line as the limit
+#' fit <- lp(
+#'   us_macro,
+#'   outcome = yg,
+#'   shock = ir,
+#'   lags = 4,
+#'   horizons = 20,
+#'   identify = recursive(order = c(yg, pi, ir)),
+#'   estimator = "smooth",
+#'   options = lp_options(smooth_order = 2)
+#' )
+#' fit
+#' autoplot(fit)
+#'
 #' # Government spending, instrumented by the identified shock
 #' lp(
 #'   ag_data,
@@ -353,15 +415,15 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                state = NULL, panel = NULL,
                transform = c("level", "long_diff", "cumulative"),
                shock_size = c("unit", "sd"), vcov = NULL,
-               level = c(0.68, 0.90), bands = c("pointwise", "supt"),
-               options = lp_options()) {
+               level = c(0.68, 0.90), estimator = c("ols", "smooth"),
+               bands = c("pointwise", "supt"), options = lp_options()) {
   call <- match.call()
   check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
   spec <- resolve_spec(data, rlang::enquo(outcome), rlang::enquo(shock), lags,
                        rlang::enquo(controls), rlang::enquo(contemporaneous),
                        horizons, identify, state, panel, transform,
                        shock_size, vcov, level, options, bands = bands,
-                       call = rlang::current_env())
+                       estimator = estimator, call = rlang::current_env())
   estimate_lp(spec, call, error_call = rlang::current_env())
 }
 
@@ -377,6 +439,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   rows <- if (spec@options@sample == "fixed") fixed_rows(spec, p, d, frames)
   size <- shock_scale(spec, p, rows)
   significance <- significance_available(spec)
+  # Estimators that combine the horizons afterwards keep the fits.
+  keep <- keeps_fits(spec@estimator)
+  kept <- if (keep) vector("list", spec@horizons + 1)
 
   irf <- diag <- null_pieces <- list()
   influence <- vector("list", spec@horizons + 1)
@@ -437,6 +502,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         infl <- list(time = des$time, psi = psi)
       }
       infl_h[[length(infl_h) + 1]] <- infl
+      if (keep) kept[[h + 1]][[g]] <- list(des = des, fit = fit, scale = scale)
     }
     influence[[h + 1]] <- infl_h
   }
@@ -459,6 +525,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   fit <- lp_result(irf = irf, influence = influence, diagnostics = diag,
                    shock_matrix = d, critical = critical,
                    lags = as.integer(p), spec = spec, call = call)
+  fit <- lp_combine(spec@estimator, fit, kept, error_call)
   if (spec@bands == "supt") {
     fit@critical <- supt_critical(fit, spec@level, error_call)
   }

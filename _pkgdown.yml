@@ -38,6 +38,7 @@ reference:
   - interest_rules_var_data
   - monetary_var_data
   - sim_panel
+  - us_macro
 - title: Removed functions
   contents:
   - lpirfs-defunct

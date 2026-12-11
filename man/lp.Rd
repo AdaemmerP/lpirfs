@@ -19,6 +19,7 @@ lp(
   shock_size = c("unit", "sd"),
   vcov = NULL,
   level = c(0.68, 0.9),
+  estimator = c("ols", "smooth"),
   bands = c("pointwise", "supt"),
   options = lp_options()
 )
@@ -73,6 +74,10 @@ variable for an observed shock, of the orthogonalised innovation with
 \code{"twoway"} and \code{"DK"} (Driscoll-Kraay).}
 
 \item{level}{The confidence levels of the bands, numbers between 0 and 1.}
+
+\item{estimator}{\code{"ols"} for least squares (two-stage with \code{\link[=iv]{iv()}}) at
+each horizon, \code{"smooth"} for smooth local projections; see the section
+on smooth local projections.}
 
 \item{bands}{\code{"pointwise"} for bands that hold at each horizon, \code{"supt"}
 for simultaneous bands that hold at all horizons of a response
@@ -252,6 +257,43 @@ observations. They are available for time series with an observed shock,
 \code{\link[=recursive]{recursive()}} with \code{method = "controls"} or \code{\link[=iv]{iv()}}, without \code{state}.
 }
 
+\section{Smooth local projections}{
+
+With \code{estimator = "smooth"}, the responses of each outcome to each shock
+are smoothed across horizons (Barnichon and Brownlees 2019). The response
+is a combination of cubic B-splines in the horizon whose coefficients are
+estimated by generalised ridge regression: the penalty shrinks their
+differences of order \code{smooth_order} (in \code{\link[=lp_options]{lp_options()}}, default 3), so
+that a large \code{lambda} pulls the response towards a polynomial of degree
+\code{smooth_order - 1}. \code{lambda = 0} gives the ordinary local projection. Only
+the response is smoothed; the controls keep a coefficient of their own at
+each horizon, as in the simulations and the code of Barnichon and
+Brownlees. By default, cross-validation over blocks of shock dates
+chooses \code{lambda} for each outcome and shock; see \code{\link[=lp_options]{lp_options()}}. With
+\code{\link[=state]{state()}}, each regime has its own response, with one \code{lambda} for both;
+with \code{\link[=iv]{iv()}}, the first-stage fitted value takes the place of the shock.
+Responses that are set rather than estimated, the impact response with
+\code{\link[=recursive]{recursive()}} of the shock itself and of the variables ordered before
+it, are not smoothed.
+
+Smoothing trades variance for bias: it can reduce the mean squared error
+of the estimated response considerably when the true response is smooth
+(Barnichon and Brownlees 2019, Section III), but bands around the smooth
+estimate have no guarantee of coverage, and in simulations they cover
+less often than their level says (Montiel Olea, Plagborg-Moller, Qian
+and Wolf 2026, Sections VI.B and VI.D). \code{estimator = "smooth"} is
+therefore a tool for point estimates. By default
+(\code{smooth_bands = "ols"}), the standard errors, bands, \code{vcov()} and sup-t
+bands are those of the ordinary local projection, which the estimate
+need not lie in the middle of. With \code{smooth_bands = "smooth"}, they
+come from the influence functions of the smooth response, with
+Newey-West and bandwidth \code{horizons} (as in the code of Barnichon and
+Brownlees), taking \code{lambda} as fixed. The paper computes its bands with a
+tenth of the chosen \code{lambda} to reduce their bias; \code{lp()} uses the same
+\code{lambda} as for the estimate. Significance bands are not available, and
+neither are \code{recursive(method = "jorda")} and panels.
+}
+
 \section{Functions with the same name}{
 
 lpSolve and mgcv have a function \code{lp()} for linear programming, and
@@ -322,6 +364,21 @@ lp(
   )
 )
 
+# Smooth local projection of output growth on a monetary policy shock
+# (Barnichon and Brownlees 2019), with a line as the limit
+fit <- lp(
+  us_macro,
+  outcome = yg,
+  shock = ir,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(order = c(yg, pi, ir)),
+  estimator = "smooth",
+  options = lp_options(smooth_order = 2)
+)
+fit
+autoplot(fit)
+
 # Government spending, instrumented by the identified shock
 lp(
   ag_data,
@@ -365,6 +422,10 @@ reg <- data.frame(
 coef(lm(GDP_gap_h4 ~ ., data = reg))
 }
 \references{
+Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+Smooth Local Projections. \emph{Review of Economics and Statistics} 101(3),
+522-530. \doi{10.1162/rest_a_00778}
+
 Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
 With Multiway Clustering. \emph{Journal of Business & Economic Statistics}
 29(2), 238-249.
@@ -393,6 +454,11 @@ Confidence Bands: Theory, Implementation, and an Application to SVARs.
 Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),
 1789-1823. \doi{10.3982/ECTA18756}
+
+Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
+Local Projections or Vector Autoregressions? A Primer for
+Macroeconomists. \emph{NBER Macroeconomics Annual} 40, 111-152.
+\doi{10.1086/738945}
 
 Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),
