@@ -178,6 +178,33 @@
 #' `lambda` as for the estimate. Significance bands are not available, and
 #' neither are `recursive(method = "jorda")` and panels.
 #'
+#' @section Bias correction:
+#' In small samples, the responses of local projections are biased, mostly
+#' towards less persistent effects. With `estimator = "bias_corrected"`,
+#' `lp()` removes the part of order `1/T` that Herbst and Johannsen (2024,
+#' eq. 11) derive for an observed shock: the response at horizon `h` is
+#' corrected with the corrected responses at the horizons before it and the
+#' autocovariances of the controls, that is, of every regressor except the
+#' shock and the constant. With [recursive()] the controls include the
+#' variables ordered before the shock in `t`, as in the code of Montiel
+#' Olea, Plagborg-Moller, Qian and Wolf (2026), who recommend the
+#' correction (Section VII, recommendation h). The impact response stays
+#' as it is. With `transform = "cumulative"` the responses in levels are
+#' corrected and cumulated again; `"long_diff"` gives the same responses as
+#' `"level"`, since the outcome in `t - 1` is among the lags.
+#'
+#' The correction is of order `1/T` and leaves the asymptotic distribution
+#' unchanged, so the standard errors, bands, `vcov()`, sup-t and
+#' significance bands are those of the ordinary local projection, as in
+#' the code of Montiel Olea, Plagborg-Moller, Qian and Wolf (2026). It
+#' does not remove bias from a misspecified dynamic model (their Section
+#' IV.B), and it adds variance; Herbst and Johannsen (2024, Section 3.3)
+#' find that neither estimator has the lower mean squared error throughout.
+#' It needs `lags` of at least 1 and `deterministic = "constant"`, and is
+#' available for time series with an observed shock or
+#' `recursive(method = "controls")`, without `state`. `glance()` shows the
+#' uncorrected responses in `ols.estimate`.
+#'
 #' @section Functions with the same name:
 #' lpSolve and mgcv have a function `lp()` for linear programming, and
 #' fixest has a function `panel()`. The package attached last masks the
@@ -222,8 +249,10 @@
 #'   `"twoway"` and `"DK"` (Driscoll-Kraay).
 #' @param level The confidence levels of the bands, numbers between 0 and 1.
 #' @param estimator `"ols"` for least squares (two-stage with [iv()]) at
-#'   each horizon, `"smooth"` for smooth local projections; see the section
-#'   on smooth local projections.
+#'   each horizon, `"bias_corrected"` for least squares with the bias
+#'   correction of Herbst and Johannsen (2024) and `"smooth"` for smooth
+#'   local projections; see the sections on bias correction and smooth
+#'   local projections.
 #' @param bands `"pointwise"` for bands that hold at each horizon, `"supt"`
 #'   for simultaneous bands that hold at all horizons of a response
 #'   together; see the section on bands.
@@ -254,6 +283,10 @@
 #'
 #' Dunn, O. J. (1961). Multiple Comparisons Among Means. *Journal of the
 #' American Statistical Association* 56(293), 52-64.
+#'
+#' Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
+#' *Journal of Econometrics* 240(1), 105655.
+#' \doi{10.1016/j.jeconom.2024.105655}
 #'
 #' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
 #' Projections. *Econometrics Journal* 29(1), 2-26.
@@ -369,6 +402,20 @@
 #' fit
 #' autoplot(fit)
 #'
+#' # Bias-corrected responses to a monetary policy shock
+#' # (Herbst and Johannsen 2024)
+#' fit <- lp(
+#'   interest_rules_var_data,
+#'   outcome = c(GDP_gap, Infl, FF),
+#'   shock = FF,
+#'   lags = 4,
+#'   horizons = 12,
+#'   identify = recursive(),
+#'   estimator = "bias_corrected"
+#' )
+#' fit
+#' head(glance(fit)[c("outcome", "h", "ols.estimate")])
+#'
 #' # Government spending, instrumented by the identified shock
 #' lp(
 #'   ag_data,
@@ -415,7 +462,8 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                state = NULL, panel = NULL,
                transform = c("level", "long_diff", "cumulative"),
                shock_size = c("unit", "sd"), vcov = NULL,
-               level = c(0.68, 0.90), estimator = c("ols", "smooth"),
+               level = c(0.68, 0.90),
+               estimator = c("ols", "bias_corrected", "smooth"),
                bands = c("pointwise", "supt"), options = lp_options()) {
   call <- match.call()
   check_panel_call(substitute(panel), parent.frame(), rlang::current_env())
@@ -502,7 +550,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         infl <- list(time = des$time, psi = psi)
       }
       infl_h[[length(infl_h) + 1]] <- infl
-      if (keep) kept[[h + 1]][[g]] <- list(des = des, fit = fit, scale = scale)
+      if (keep && keeps_fits(spec@estimator, h)) {
+        kept[[h + 1]][[g]] <- list(des = des, fit = fit, scale = scale)
+      }
     }
     influence[[h + 1]] <- infl_h
   }

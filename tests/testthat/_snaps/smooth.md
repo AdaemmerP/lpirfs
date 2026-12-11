@@ -64,7 +64,7 @@
       lp(ir, outcome = GDP_gap, shock = FF, lags = 4, estimator = "lasso")
     Condition
       Error in `lp()`:
-      ! `estimator` must be one of "ols" or "smooth", not "lasso".
+      ! `estimator` must be one of "ols", "bias_corrected", or "smooth", not "lasso".
 
 ---
 

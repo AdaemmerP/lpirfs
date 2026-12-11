@@ -16,9 +16,16 @@ S7::method(lp_estimate, lp_smooth) <- function(estimator, design, ...) {
   fit_design(design)
 }
 
+# The bias correction of Herbst and Johannsen (2024) works on the OLS fits.
+S7::method(lp_estimate, lp_bias_corrected) <- function(estimator, design,
+                                                       ...) {
+  fit_design(design)
+}
+
 # Combine the fits of all horizons into the final result. `kept` holds, per
 # horizon and design, the design, its fit and the scale of the shock, for
-# estimators whose keeps_fits() is TRUE; OLS returns the result unchanged.
+# the horizons for which keeps_fits() is TRUE; OLS returns the result
+# unchanged.
 lp_combine <- S7::new_generic("lp_combine", "estimator",
   function(estimator, result, kept, call, ...) S7::S7_dispatch()
 )
@@ -33,7 +40,17 @@ S7::method(lp_combine, lp_smooth) <- function(estimator, result, kept, call,
   smooth_responses(estimator, result, kept, call)
 }
 
-keeps_fits <- function(estimator) S7::S7_inherits(estimator, lp_smooth)
+S7::method(lp_combine, lp_bias_corrected) <- function(estimator, result,
+                                                      kept, call, ...) {
+  bias_correct_responses(result, kept, call)
+}
+
+# Smoothing needs the fits of all horizons; the bias correction only the
+# controls of the regression at h = 0, which saves memory in large systems.
+keeps_fits <- function(estimator, h = 0) {
+  S7::S7_inherits(estimator, lp_smooth) ||
+    (S7::S7_inherits(estimator, lp_bias_corrected) && h == 0)
+}
 
 # Covariance matrices of the targets of a fit. Called once per design and
 # horizon on all influence functions, so that dispatch stays negligible.

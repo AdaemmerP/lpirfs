@@ -40,7 +40,9 @@ With \code{significance = TRUE} it adds the significance band around zero,
 \item \code{glance()} returns one row per regression with its diagnostics. With
 \code{estimator = "smooth"}, the column \code{lambda} gives the smoothing
 parameter of the response; \code{r.squared} and the other diagnostics are
-those of the ordinary regression at that horizon.
+those of the ordinary regression at that horizon. With
+\code{estimator = "bias_corrected"}, the column \code{ols.estimate} gives the
+response before the correction.
 \item \code{coef()} returns the estimated responses as a named vector, \code{confint()}
 their bands for any level, \code{vcov()} their joint covariance across
 horizons, outcomes and shocks, and \code{nobs()} the number of observations
