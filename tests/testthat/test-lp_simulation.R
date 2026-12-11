@@ -161,3 +161,37 @@ test_that("significance bands reject no effect at most at their level", {
   }, logical(1))
   expect_lte(mean(reject), 0.05 + 3 * sqrt(0.05 * 0.95 / reps))
 })
+
+# Smoothing reduces the mean squared error of the response when the true
+# response is smooth (Barnichon and Brownlees 2019, Section III and Table 1):
+# DGP (A), T = 100, penalty order 2, 5-fold cross-validation.
+test_that("smooth local projections have a lower MSE in a smooth DGP", {
+  skip_on_cran()
+
+  dgp <- smooth_dgp(H = 20)
+  set.seed(20261211)
+  reps <- 100
+  mse <- replicate(reps, {
+    x <- dgp$sim(100)
+    est <- vapply(c("ols", "smooth"), function(estimator) {
+      fit <- suppressWarnings(lp(
+        x,
+        outcome = c(yg, pi, ir),
+        shock = ir,
+        lags = 4,
+        horizons = 20,
+        identify = recursive(),
+        estimator = estimator,
+        options = if (estimator == "smooth") {
+          lp_options(smooth_order = 2)
+        } else {
+          lp_options()
+        }
+      ))
+      td <- tidy(fit)
+      td$estimate[td$outcome == "yg"]
+    }, numeric(21))
+    colSums((est - dgp$true)^2)
+  })
+  expect_lt(mean(mse["smooth", ]), 0.8 * mean(mse["ols", ]))
+})
