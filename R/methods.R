@@ -18,7 +18,9 @@
 #' * `glance()` returns one row per regression with its diagnostics. With
 #'   `estimator = "smooth"`, the column `lambda` gives the smoothing
 #'   parameter of the response; `r.squared` and the other diagnostics are
-#'   those of the ordinary regression at that horizon.
+#'   those of the ordinary regression at that horizon. With
+#'   `estimator = "bias_corrected"`, the column `ols.estimate` gives the
+#'   response before the correction.
 #' * `coef()` returns the estimated responses as a named vector, `confint()`
 #'   their bands for any level, `vcov()` their joint covariance across
 #'   horizons, outcomes and shocks, and `nobs()` the number of observations
@@ -240,6 +242,12 @@ header_lines <- function(x) {
                             lags, vcov_label(sp@vcov), bands))
   if (S7::S7_inherits(sp@estimator, lp_smooth)) {
     lines <- c(lines, smooth_label(sp@estimator, x@estimator_info))
+  }
+  if (S7::S7_inherits(sp@estimator, lp_bias_corrected)) {
+    lines <- c(lines, paste(
+      "Estimator: bias-corrected local projections (Herbst and Johannsen",
+      "2024)"
+    ), "Bands and standard errors: ordinary local projections")
   }
 
   if (!is.null(sp@state)) lines <- c(lines, state_label(sp@state))

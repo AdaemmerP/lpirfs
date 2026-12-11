@@ -143,6 +143,11 @@ lp_estimator <- S7::new_class("lp_estimator", package = "lpirfs",
 # OLS, or 2SLS when the design carries instruments.
 lp_ols <- S7::new_class("lp_ols", package = "lpirfs", parent = lp_estimator)
 
+# Bias-corrected local projections (Herbst and Johannsen 2024): the fits of
+# OLS, corrected across horizons afterwards.
+lp_bias_corrected <- S7::new_class("lp_bias_corrected", package = "lpirfs",
+                                   parent = lp_estimator)
+
 # Smooth local projections (Barnichon and Brownlees 2019): the fits of OLS,
 # smoothed across horizons afterwards. `lambda` holds the unit-free values;
 # with more than one, cross-validation over `folds` blocks chooses among them.

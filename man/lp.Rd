@@ -19,7 +19,7 @@ lp(
   shock_size = c("unit", "sd"),
   vcov = NULL,
   level = c(0.68, 0.9),
-  estimator = c("ols", "smooth"),
+  estimator = c("ols", "bias_corrected", "smooth"),
   bands = c("pointwise", "supt"),
   options = lp_options()
 )
@@ -76,8 +76,10 @@ variable for an observed shock, of the orthogonalised innovation with
 \item{level}{The confidence levels of the bands, numbers between 0 and 1.}
 
 \item{estimator}{\code{"ols"} for least squares (two-stage with \code{\link[=iv]{iv()}}) at
-each horizon, \code{"smooth"} for smooth local projections; see the section
-on smooth local projections.}
+each horizon, \code{"bias_corrected"} for least squares with the bias
+correction of Herbst and Johannsen (2024) and \code{"smooth"} for smooth
+local projections; see the sections on bias correction and smooth
+local projections.}
 
 \item{bands}{\code{"pointwise"} for bands that hold at each horizon, \code{"supt"}
 for simultaneous bands that hold at all horizons of a response
@@ -294,6 +296,35 @@ tenth of the chosen \code{lambda} to reduce their bias; \code{lp()} uses the sam
 neither are \code{recursive(method = "jorda")} and panels.
 }
 
+\section{Bias correction}{
+
+In small samples, the responses of local projections are biased, mostly
+towards less persistent effects. With \code{estimator = "bias_corrected"},
+\code{lp()} removes the part of order \code{1/T} that Herbst and Johannsen (2024,
+eq. 11) derive for an observed shock: the response at horizon \code{h} is
+corrected with the corrected responses at the horizons before it and the
+autocovariances of the controls, that is, of every regressor except the
+shock and the constant. With \code{\link[=recursive]{recursive()}} the controls include the
+variables ordered before the shock in \code{t}, as in the code of Montiel
+Olea, Plagborg-Moller, Qian and Wolf (2026), who recommend the
+correction (Section VII, recommendation h). The impact response stays
+as it is. With \code{transform = "cumulative"} the responses in levels are
+corrected and cumulated again; \code{"long_diff"} gives the same responses as
+\code{"level"}, since the outcome in \code{t - 1} is among the lags.
+
+The correction is of order \code{1/T} and leaves the asymptotic distribution
+unchanged, so the standard errors, bands, \code{vcov()}, sup-t and
+significance bands are those of the ordinary local projection, as in
+the code of Montiel Olea, Plagborg-Moller, Qian and Wolf (2026). It
+does not remove bias from a misspecified dynamic model (their Section
+IV.B), and it adds variance; Herbst and Johannsen (2024, Section 3.3)
+find that neither estimator has the lower mean squared error throughout.
+It needs \code{lags} of at least 1 and \code{deterministic = "constant"}, and is
+available for time series with an observed shock or
+\code{recursive(method = "controls")}, without \code{state}. \code{glance()} shows the
+uncorrected responses in \code{ols.estimate}.
+}
+
 \section{Functions with the same name}{
 
 lpSolve and mgcv have a function \code{lp()} for linear programming, and
@@ -379,6 +410,20 @@ fit <- lp(
 fit
 autoplot(fit)
 
+# Bias-corrected responses to a monetary policy shock
+# (Herbst and Johannsen 2024)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected"
+)
+fit
+head(glance(fit)[c("outcome", "h", "ols.estimate")])
+
 # Government spending, instrumented by the identified shock
 lp(
   ag_data,
@@ -439,6 +484,10 @@ Projections. \emph{American Economic Review} 95(1), 161-182.
 
 Dunn, O. J. (1961). Multiple Comparisons Among Means. \emph{Journal of the
 American Statistical Association} 56(293), 52-64.
+
+Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
+\emph{Journal of Econometrics} 240(1), 105655.
+\doi{10.1016/j.jeconom.2024.105655}
 
 Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. \emph{Econometrics Journal} 29(1), 2-26.

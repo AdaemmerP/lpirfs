@@ -34,8 +34,17 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                                  error_call = call)
   shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
   bands      <- rlang::arg_match(bands, c("pointwise", "supt"), error_call = call)
-  estimator  <- rlang::arg_match(estimator, c("ols", "smooth"),
-                                 error_call = call)
+  estimators <- c("ols", "bias_corrected", "smooth")
+  if (is.character(estimator) && length(estimator) > 1 &&
+      !identical(estimator, estimators)) {
+    cli_abort(c(
+      "{.arg estimator} must be a single value, not {length(estimator)}.",
+      "i" = "Choose one of {.or {.val {estimators}}}. The bias correction
+             and the smoothing are separate estimators and cannot be
+             combined."
+    ), call = call)
+  }
+  estimator  <- rlang::arg_match(estimator, estimators, error_call = call)
   horizons   <- check_whole(horizons, call = call)
   level      <- check_level(level, call)
 
@@ -208,6 +217,9 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     ), call = call)
   }
   check_estimator(estimator, type, is_panel, horizons, options, call)
+  if (estimator == "bias_corrected") {
+    check_bias_corrected(type, is_panel, state, lags, options, call)
+  }
   if (is_panel && options@deterministic != "constant") {
     cli_abort(c(
       "{.code deterministic = \"{options@deterministic}\"} is only available
@@ -661,6 +673,7 @@ smooth_default_lambda <- c(0, 10^seq(-4, 4, by = 0.25), Inf)
 
 make_estimator <- function(estimator, options) {
   if (estimator == "ols") return(lp_ols())
+  if (estimator == "bias_corrected") return(lp_bias_corrected())
   lp_smooth(order  = options@smooth_order,
             lambda = options@smooth_lambda %||% smooth_default_lambda,
             folds  = options@smooth_folds,
@@ -723,6 +736,62 @@ check_estimator <- function(estimator, type, is_panel, horizons, options,
       "i" = "Any {r} horizons lie on a polynomial of degree {r - 1}, so the
              penalty would not change the estimates. Increase
              {.arg horizons} or reduce {.arg smooth_order}."
+    ), call = call)
+  }
+}
+
+
+# Combinations of estimator = "bias_corrected". Herbst and Johannsen (2024)
+# derive the correction for an observed shock and controls that capture the
+# information up to t - 1 (their Assumptions 1 and 2), around a constant;
+# the code of Montiel Olea, Plagborg-Moller, Qian and Wolf (2026) carries
+# it over to recursive identification with controls. The response with the
+# method of Jorda (2005) is not a single coefficient, and instruments,
+# states and panels are not covered by the derivation.
+check_bias_corrected <- function(type, is_panel, state, lags, options, call) {
+  name <- "{.code estimator = \"bias_corrected\"}"
+  if (is_panel) {
+    cli_abort(c(
+      paste(name, "is only available for time series."),
+      "i" = "Estimate panels with {.code estimator = \"ols\"}."
+    ), call = call)
+  }
+  if (type == "recursive_jorda") {
+    cli_abort(c(
+      paste(name, "is not available with
+                   {.code recursive(method = \"jorda\")}."),
+      "i" = "Use {.code recursive(method = \"controls\")}, whose response
+             at each horizon is a single coefficient."
+    ), call = call)
+  }
+  if (type == "iv") {
+    cli_abort(c(
+      paste(name, "is not available with {.fn iv}."),
+      "i" = "The correction of Herbst and Johannsen (2024) is derived for an
+             observed shock. Use {.code estimator = \"ols\"}."
+    ), call = call)
+  }
+  if (!is.null(state)) {
+    cli_abort(c(
+      paste(name, "is not available with {.fn state}."),
+      "i" = "The correction of Herbst and Johannsen (2024) is derived for
+             linear responses. Use {.code estimator = \"ols\"}."
+    ), call = call)
+  }
+  if (!S7::S7_inherits(lags, lp_lag_select) && lags == 0) {
+    cli_abort(c(
+      paste(name, "needs {.code lags} of at least 1."),
+      "x" = "{.arg lags} is 0.",
+      "i" = "The correction assumes controls that capture the information up
+             to t - 1 (Herbst and Johannsen 2024, Assumption 2)."
+    ), call = call)
+  }
+  if (options@deterministic != "constant") {
+    cli_abort(c(
+      paste(name, "needs {.code deterministic = \"constant\"}."),
+      "x" = "{.arg deterministic} is {.val {options@deterministic}}.",
+      "i" = "The correction assumes stationary controls around a constant
+             (Herbst and Johannsen 2024, Assumption 1)."
     ), call = call)
   }
 }
