@@ -39,6 +39,17 @@ smooth <- bench::mark(
   check = FALSE, min_iterations = 20
 )
 
+# Bias correction (Herbst and Johannsen 2024) for the same example, next to
+# OLS measured in the same run, and for the large system below.
+bias <- bench::mark(
+  ols            = lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+                      lags = 4, horizons = 12, identify = recursive()),
+  bias_corrected = lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+                      lags = 4, horizons = 12, identify = recursive(),
+                      estimator = "bias_corrected"),
+  check = FALSE, min_iterations = 50
+)
+
 # The same call without the standard errors under the null.
 jorda_ir <- function() {
   lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), lags = 4,
@@ -58,11 +69,14 @@ large <- bench::mark(
                 identify = recursive()),
   supt     = lp(big, outcome = everything(), lags = 12, horizons = 24,
                 identify = recursive(), bands = "supt"),
+  bias_corrected = lp(big, outcome = everything(), lags = 12, horizons = 24,
+                      identify = recursive(), estimator = "bias_corrected"),
   check = FALSE, min_iterations = 3
 )
 
 print(jorda[, c("expression", "min", "median", "mem_alloc")])
 print(smooth[, c("expression", "min", "median", "mem_alloc")])
+print(bias[, c("expression", "min", "median", "mem_alloc")])
 print(large[, c("expression", "min", "median", "mem_alloc")])
 cat("Standard errors under the null:", format(with_null - without_null), "\n")
 cat("Median below target: Jorda",

@@ -7,7 +7,7 @@ loaded by `pkgload::load_all()`.
 | Script | What it measures |
 |---|---|
 | `core_jorda.R` | Estimation core only (designs, fits, variances) for the example of Jordà (2005) |
-| `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands, without the standard errors under the null and with `estimator = "smooth"` |
+| `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands, without the standard errors under the null, with `estimator = "smooth"` and with `estimator = "bias_corrected"` |
 | `lp_panel.R` | `lp()` for a large panel with two-way fixed effects, with one and with the default number of fixest threads |
 | `demean.R` | `fixest::demean()` against alternating projections in base R, per horizon |
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
@@ -39,6 +39,15 @@ first row of the table above took 15.5 ms that day:
 | Cross-validation over the default grid of 35 values of `lambda`, 5 folds | 138 ms |
 | Fixed `lambda` | 25 ms |
 | Cross-validation, `smooth_bands = "smooth"` | 159 ms |
+
+The bias correction of Herbst and Johannsen (2024) (`estimator =
+"bias_corrected"`), measured on 11 December 2026 on the same machine, next
+to OLS in the same run:
+
+| Case | OLS | Bias-corrected |
+|---|---|---|
+| Jordà (2005), all three shocks, H = 12, `recursive()` | 16.4 ms | 18.1 ms |
+| Time series T = 1000, K = 8, p = 12, H = 24, all shocks | 447 ms | 604 ms |
 
 `bench::mark()` reports the memory allocated over the whole call: about 8 GB
 for the panel runs over 21 horizons and 0.5 GB for the large time series.
