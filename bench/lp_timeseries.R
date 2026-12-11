@@ -21,6 +21,24 @@ jorda <- bench::mark(
   check = FALSE, min_iterations = 50
 )
 
+# Smooth local projections (Barnichon and Brownlees 2019) for the same
+# example: cross-validation over the default grid of lambda (5 folds), a
+# fixed lambda, and the bands of the smooth response.
+smooth <- bench::mark(
+  smooth_cv    = lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+                    lags = 4, horizons = 12, identify = recursive(),
+                    estimator = "smooth"),
+  smooth_fixed = lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+                    lags = 4, horizons = 12, identify = recursive(),
+                    estimator = "smooth",
+                    options = lp_options(smooth_lambda = 1)),
+  smooth_bands = lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+                    lags = 4, horizons = 12, identify = recursive(),
+                    estimator = "smooth",
+                    options = lp_options(smooth_bands = "smooth")),
+  check = FALSE, min_iterations = 20
+)
+
 # The same call without the standard errors under the null.
 jorda_ir <- function() {
   lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF), lags = 4,
@@ -44,6 +62,7 @@ large <- bench::mark(
 )
 
 print(jorda[, c("expression", "min", "median", "mem_alloc")])
+print(smooth[, c("expression", "min", "median", "mem_alloc")])
 print(large[, c("expression", "min", "median", "mem_alloc")])
 cat("Standard errors under the null:", format(with_null - without_null), "\n")
 cat("Median below target: Jorda",
