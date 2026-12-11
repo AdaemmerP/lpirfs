@@ -411,3 +411,18 @@ test_that("missing values at the start and the end are trimmed", {
   expect_identical(nrow(setup[[1]]$Z), nrow(ir) - 4L)
   expect_true(all(is.finite(tidy(fit)$conf.low)))
 })
+
+test_that("the stored Monte Carlo meets the criteria", {
+  # data-raw/sim_bootstrap.R: Table I of Montiel Olea and Plagborg-Moller
+  # (2021, p. 1797), column LP-LA_b, coverage within 0.03 in every cell
+  sim <- readRDS(test_path("fixtures", "boot_sim.rds"))
+  t1 <- sim$table1
+  expect_equal(sim$table1_reps, 5000)
+  expect_equal(nrow(t1), 20)
+  expect_true(all(abs(t1$coverage - t1$coverage_published) <= 0.03))
+  # VAR(2) with i.i.d. shocks: pointwise and sup-t between 85% and 95%
+  iid <- sim$var2[[1]]
+  expect_identical(iid$innovations, "i.i.d. normal")
+  expect_true(all(iid$pointwise$coverage > 0.85 & iid$pointwise$coverage < 0.95))
+  expect_true(iid$supt_mean > 0.85 && iid$supt_mean < 0.95)
+})
