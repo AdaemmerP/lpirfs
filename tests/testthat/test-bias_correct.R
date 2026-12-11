@@ -1,4 +1,93 @@
 # Bias correction of Herbst and Johannsen (2024).
+#
+# Reference values come from the code of Montiel Olea, Plagborg-Moller, Qian
+# and Wolf (2026), ir_estim(..., 'bias_corr', true), run unchanged in Octave
+# by data-raw/make_bc_octave.R; data-raw/make_bc_reference.R transcribes the
+# same code to R as a second check.
+
+bc_octave <- function() readRDS(test_path("fixtures", "bc_octave.rds"))
+
+bc_data <- function(name) {
+  if (name == "jorda") interest_rules_var_data else us_macro
+}
+
+# Compare a 9 x 21 matrix of responses with the reference: relative to each
+# value, except for the impact responses that lp() sets to 0 or 1, which the
+# regressions of the reference reproduce up to rounding.
+expect_bc_equal <- function(ours, ref, tolerance = 1e-10) {
+  set <- abs(ref) < 1e-12 | abs(ref - 1) < 1e-12
+  set[, -1] <- FALSE
+  expect_lt(max(abs(ours[set] - ref[set])), 1e-12)
+  expect_lt(max(abs(ours[!set] - ref[!set]) / abs(ref[!set])), tolerance)
+}
+
+# Responses of lp() in the layout of the fixture: rows "response:shock"
+responses <- function(fit, rows, H = 20) {
+  irf <- fit@irf
+  t(vapply(rows, function(r) {
+    rs <- strsplit(r, ":", fixed = TRUE)[[1]]
+    sel <- irf$outcome == rs[1] & irf$shock == rs[2]
+    irf$estimate[sel][base::order(irf$h[sel])]
+  }, numeric(H + 1)))
+}
+
+
+# Replication of the authors' code ------------------------------------------------
+
+test_that("recursive() reproduces ir_estim() of the Primer for every position", {
+  ref <- bc_octave()
+  for (name in c("jorda", "us_macro")) {
+    vars <- ref[[name]]$vars
+    data <- bc_data(name)
+    for (estimator in c("bias_corrected", "ols")) {
+      fit <- lp(
+        data,
+        outcome = tidyselect::all_of(vars),
+        lags = 4,
+        horizons = 20,
+        identify = recursive(order = tidyselect::all_of(vars)),
+        estimator = estimator
+      )
+      what <- if (estimator == "ols") "ols" else "corrected"
+      expect_bc_equal(responses(fit, rownames(ref[[name]][[what]])),
+                      ref[[name]][[what]])
+    }
+  }
+})
+
+test_that("an observed shock reproduces ir_estim() with the shock first", {
+  ref <- bc_octave()
+  for (name in c("jorda", "us_macro")) {
+    vars <- ref[[name]]$vars
+    data <- bc_data(name)
+    # innov_ind = 1: the shock in t and four lags of all variables
+    rows <- paste(vars, vars[1], sep = ":")
+    ours <- t(vapply(vars, function(k) {
+      fit <- lp(
+        data,
+        outcome = tidyselect::all_of(k),
+        shock = tidyselect::all_of(vars[1]),
+        controls = tidyselect::all_of(setdiff(vars, c(k, vars[1]))),
+        lags = 4,
+        horizons = 20,
+        estimator = "bias_corrected"
+      )
+      fit@irf$estimate
+    }, numeric(21)))
+    expect_bc_equal(ours, ref[[name]]$corrected[rows, ])
+  }
+})
+
+test_that("the transcription to R matches the original code", {
+  ref <- bc_octave()
+  tr <- readRDS(test_path("fixtures", "bc_transcription.rds"))
+  for (name in c("jorda", "us_macro")) {
+    for (what in c("corrected", "ols")) {
+      expect_bc_equal(tr[[name]][[what]], ref[[name]][[what]])
+    }
+  }
+})
+
 
 # Properties -------------------------------------------------------------------------
 
