@@ -56,9 +56,18 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                             "i" = "Or let {.fn select_lags} choose the number."),
                   call = call)
   }
-  if (!S7::S7_inherits(lags, lp_lag_select)) {
-    lags <- check_whole(lags, call = call)
+  if (!S7::S7_inherits(lags, lp_lag_select) &&
+      !S7::S7_inherits(lags, lp_lag_lengths)) {
+    if (!is.numeric(lags)) {
+      cli_abort(c(
+        "{.arg lags} must be a number, {.fn lag_lengths} or
+         {.fn select_lags}, not {.obj_type_friendly {lags}}."
+      ), call = call)
+    }
+    lags <- lag_lengths(check_whole(lags, call = call))
   }
+  # Lag length per group, NULL while select_lags() has yet to choose it.
+  p_groups <- if (S7::S7_inherits(lags, lp_lag_lengths)) lag_vector(lags)
 
   type <- identification_type(identify)
 
@@ -186,27 +195,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   # Combinations ----------------------------------------------------------------
 
   is_panel <- !is.null(panel)
-  if (type == "recursive_jorda" && identical(lags, 0L)) {
-    cli_abort(c(
-      "{.code method = \"jorda\"} needs at least one lag.",
-      "i" = "The shock matrix comes from a VAR, which needs lags."
-    ), call = call)
-  }
-  if (!options@shock_lags && startsWith(type, "recursive")) {
-    cli_abort(c(
-      "{.code shock_lags = FALSE} is only available for an observed shock and
-       {.fn iv}.",
-      "i" = "With {.fn recursive}, the lags of the variables of the ordering
-             are part of the identification."
-    ), call = call)
-  }
-  if (!options@shock_lags && identical(lags, 0L)) {
-    cli_abort(c(
-      "{.code shock_lags = FALSE} has no effect with {.code lags = 0}.",
-      "i" = "Set {.arg lags} to at least 1, or leave {.arg shock_lags} at
-             {.code TRUE}."
-    ), call = call)
-  }
+  check_recursive_lags(type, p_groups, contemporaneous, call)
   if (is_panel && startsWith(type, "recursive")) {
     cli_abort(c(
       "{.fn recursive} is not available for panels.",
@@ -221,10 +210,10 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   }
   check_estimator(estimator, type, is_panel, horizons, options, call)
   if (estimator == "bias_corrected") {
-    check_bias_corrected(type, is_panel, state, lags, options, call)
+    check_bias_corrected(type, is_panel, state, p_groups, options, call)
   }
-  check_bootstrap(inference, estimator, type, is_panel, state, lags,
-                  contemporaneous, options, call)
+  check_bootstrap(inference, estimator, type, is_panel, state, p_groups,
+                  options, call)
   if (inference == "bootstrap") {
     check_boot_gaps(data, type, outcome, shock, order, controls,
                     contemporaneous, call)
@@ -295,7 +284,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   }
 
   smooth_bands <- if (estimator == "smooth") options@smooth_bands
-  vcov <- resolve_vcov(vcov, type, lags, state, is_panel, options,
+  vcov <- resolve_vcov(vcov, type, p_groups, state, is_panel, options,
                        cluster, call, smooth_bands = smooth_bands,
                        horizons = horizons)
 
@@ -591,12 +580,11 @@ state_weights <- function(state, data, unit, sorted, call) {
 # instruments and to cumulative responses, a sum of level projections on the
 # same regressors. With states, the propagation of a shock can depend on
 # future states, which makes these products correlated up to lag h - 1.
-# HC1 where the regression is a lag-augmented local projection (Montiel Olea
-# and Plagborg-Moller 2021), which needs the lags of the shock.
-default_vcov <- function(type, lags, state, is_panel, shock_lags = TRUE) {
+# The argument needs the lags of the shock; `p` holds the lag length per
+# group, NULL with select_lags(), which chooses at least one lag for all.
+default_vcov <- function(type, p, state, is_panel) {
   if (is_panel) return("cluster")
-  augmented <- (S7::S7_inherits(lags, lp_lag_select) || lags >= 1) &&
-    shock_lags
+  augmented <- is.null(p) || p[["shock"]] >= 1
   if (type %in% c("observed", "recursive_controls", "iv") && augmented &&
       is.null(state)) {
     return("HC1")
@@ -604,14 +592,20 @@ default_vcov <- function(type, lags, state, is_panel, shock_lags = TRUE) {
   "NW"
 }
 
-resolve_vcov <- function(vcov, type, lags, state, is_panel,
+# Lags of other variables but none of the observed or instrumented shock.
+no_shock_lags <- function(type, p) {
+  !is.null(p) && type %in% c("observed", "iv") && p[["shock"]] == 0 &&
+    any(p[c("outcome", "controls", "contemporaneous")] > 0)
+}
+
+resolve_vcov <- function(vcov, type, p, state, is_panel,
                          options, cluster, call, smooth_bands = NULL,
                          horizons = NULL) {
   if (identical(smooth_bands, "smooth")) {
     return(resolve_smooth_vcov(vcov, options, horizons, call))
   }
   if (is.null(vcov)) {
-    vcov <- default_vcov(type, lags, state, is_panel, options@shock_lags)
+    vcov <- default_vcov(type, p, state, is_panel)
   } else {
     if (!is.character(vcov) || length(vcov) != 1) {
       cli_abort("{.arg vcov} must be a single string or {.code NULL}.",
@@ -625,11 +619,13 @@ resolve_vcov <- function(vcov, type, lags, state, is_panel,
     }
     choices <- if (is_panel) vcov_choices_panel else vcov_choices_ts
     vcov <- rlang::arg_match(vcov, choices, error_call = call)
-    if (!is_panel && !options@shock_lags && vcov %in% c("HC0", "HC1", "iid")) {
+    if (!is_panel && no_shock_lags(type, p) &&
+        vcov %in% c("HC0", "HC1", "iid")) {
       cli::cli_warn(c(
         "{.code vcov = \"{vcov}\"} assumes serially uncorrelated scores, which
          lag augmentation provides only with the lags of the shock.",
-        "i" = "With {.code shock_lags = FALSE}, consider {.code vcov = \"NW\"}."
+        "i" = "With {.code lag_lengths(shock = 0)}, consider
+               {.code vcov = \"NW\"}."
       ), call = call)
     }
   }
@@ -751,6 +747,53 @@ check_estimator <- function(estimator, type, is_panel, horizons, options,
 }
 
 
+# Lag lengths with recursive(). The variables of the ordering share one lag
+# length: the Cholesky interpretation and the equivalence of local
+# projections and VARs (Plagborg-Moller and Wolf 2021) rest on it. The
+# regressions of Jorda (2005) are dated one period after the shock, so a
+# contemporaneous control would enter after the shock it should precede.
+check_recursive_lags <- function(type, p, contemporaneous, call) {
+  if (type == "recursive_jorda" && length(contemporaneous) > 0) {
+    cli_abort(c(
+      "{.arg contemporaneous} is not available with
+       {.code recursive(method = \"jorda\")}.",
+      "i" = "The regressions of Jorda (2005) are dated one period after the
+             shock, so the contemporaneous controls would enter after it.",
+      "i" = "Use {.code recursive(method = \"controls\")}, or name the
+             variables in {.arg controls}."
+    ), call = call)
+  }
+  if (is.null(p) || !startsWith(type, "recursive")) return(invisible())
+  differ <- c("shock", "outcome")[p[c("shock", "outcome")] != p[["default"]]]
+  if (length(differ) > 0) {
+    cli_abort(c(
+      "With {.fn recursive}, all variables of the ordering share the default
+       number of lags.",
+      "x" = "{.code {differ}} {?differs/differ} from the default
+             {p[['default']]} in {.fn lag_lengths}.",
+      "i" = "The Cholesky interpretation rests on a common lag length. Set
+             the lags with the first argument of {.fn lag_lengths}; only
+             {.arg controls} and {.arg contemporaneous} may differ."
+    ), call = call)
+  }
+  if (type == "recursive_jorda" && p[["default"]] == 0) {
+    cli_abort(c(
+      "{.code method = \"jorda\"} needs at least one lag.",
+      "i" = "The shock matrix comes from a VAR, which needs lags."
+    ), call = call)
+  }
+}
+
+# "4", or "4 (shock 0, controls 1)" with the groups whose length differs
+# from the default.
+lag_label <- function(p) {
+  p <- lag_vector(p)
+  differ <- p[-1] != p[["default"]]
+  if (!any(differ)) return(as.character(p[["default"]]))
+  paste0(p[["default"]], " (",
+         paste(names(p)[-1][differ], p[-1][differ], collapse = ", "), ")")
+}
+
 # Combinations of estimator = "bias_corrected". Herbst and Johannsen (2024)
 # derive the correction for an observed shock and controls that capture the
 # information up to t - 1 (their Assumptions 1 and 2), around a constant;
@@ -758,7 +801,7 @@ check_estimator <- function(estimator, type, is_panel, horizons, options,
 # it over to recursive identification with controls. The response with the
 # method of Jorda (2005) is not a single coefficient, and instruments,
 # states and panels are not covered by the derivation.
-check_bias_corrected <- function(type, is_panel, state, lags, options, call) {
+check_bias_corrected <- function(type, is_panel, state, p, options, call) {
   name <- "{.code estimator = \"bias_corrected\"}"
   if (is_panel) {
     cli_abort(c(
@@ -788,7 +831,7 @@ check_bias_corrected <- function(type, is_panel, state, lags, options, call) {
              linear responses. Use {.code estimator = \"ols\"}."
     ), call = call)
   }
-  if (!S7::S7_inherits(lags, lp_lag_select) && lags == 0) {
+  if (!is.null(p) && all(p == 0)) {
     cli_abort(c(
       paste(name, "needs {.code lags} of at least 1."),
       "x" = "{.arg lags} is 0.",
@@ -811,11 +854,10 @@ check_bias_corrected <- function(type, is_panel, state, lags, options, call) {
 # VAR in the variables of each equation with a constant and lags: it covers
 # an observed shock and recursive identification with OLS or the bias
 # correction. Instruments, states, panels and smooth local projections
-# need other resampling schemes. In the regressions of Jorda (2005),
-# contemporaneous controls are dated after the lags, so the responses of
-# the VAR are not those the regressions estimate.
+# need other resampling schemes. The VAR has the same lags of all its
+# variables, so it reproduces only designs with equal lag lengths.
 check_bootstrap <- function(inference, estimator, type, is_panel, state,
-                            lags, contemporaneous, options, call) {
+                            p, options, call) {
   if (inference != "bootstrap") {
     given <- intersect(options@given, boot_args)
     if (length(given) > 0) {
@@ -856,29 +898,20 @@ check_bootstrap <- function(inference, estimator, type, is_panel, state,
              {.code estimator = \"bias_corrected\"}."
     ), call = call)
   }
-  if (type == "recursive_jorda" && length(contemporaneous) > 0) {
-    cli_abort(c(
-      paste(name, "is not available with
-                   {.code recursive(method = \"jorda\")} and
-                   {.arg contemporaneous}."),
-      "i" = "The regressions of Jorda (2005) date the contemporaneous
-             controls after the lags, so the bootstrap VAR cannot provide
-             the responses they estimate.",
-      "i" = "Use {.code recursive(method = \"controls\")}."
-    ), call = call)
-  }
-  if (!S7::S7_inherits(lags, lp_lag_select) && lags == 0) {
+  if (!is.null(p) && all(p == 0)) {
     cli_abort(c(
       paste(name, "needs {.code lags} of at least 1."),
       "x" = "{.arg lags} is 0.",
       "i" = "The bootstrap simulates a VAR, which needs lags."
     ), call = call)
   }
-  if (!options@shock_lags) {
+  if (!is.null(p) && any(p != p[["default"]])) {
     cli_abort(c(
-      paste(name, "needs the lags of the shock."),
-      "i" = "The bootstrap simulates the shock in a VAR with its own lags.
-             Leave {.arg shock_lags} at {.code TRUE}."
+      paste(name, "needs the same number of lags for all variables."),
+      "x" = "{.arg lags} is {lag_label(p)}.",
+      "i" = "The bootstrap simulates a VAR with the same lags of all its
+             variables. Use a single number for {.arg lags}, or
+             {.code inference = \"analytic\"}."
     ), call = call)
   }
   if (options@deterministic != "constant") {
@@ -923,10 +956,14 @@ check_boot_gaps <- function(data, type, outcome, shock, order, controls,
 # regressors. Missing values can reduce the sample further; the designs
 # check that again.
 check_sample_size <- function(spec, call) {
-  p <- if (S7::S7_inherits(spec@lags, lp_lag_select)) spec@lags@max else spec@lags
+  p <- if (S7::S7_inherits(spec@lags, lp_lag_select)) {
+    spec@lags@max
+  } else {
+    lag_vector(spec@lags)
+  }
   H <- spec@horizons
   lead <- if (identification_type(spec@identify) == "recursive_jorda") max(H - 1, 0) else H
-  n_obs <- nrow(spec@data) - p - lead
+  n_obs <- nrow(spec@data) - max(p) - lead
   regimes <- if (is.null(spec@state)) 1 else 2
   m <- max(vapply(spec@outcome, function(k) {
     regimes * nrow(lag_spec(spec, k, p))

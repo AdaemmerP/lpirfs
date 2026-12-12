@@ -9,7 +9,6 @@ lp_options(
   sample = c("varying", "fixed"),
   nw_lag = NULL,
   cluster = NULL,
-  shock_lags = TRUE,
   smooth_order = 3,
   smooth_lambda = NULL,
   smooth_folds = 5,
@@ -35,11 +34,6 @@ units.}
 \item{cluster}{<\code{\link[tidyselect:language]{tidy-select}}> A column with the
 clusters for \code{vcov = "cluster"} in a panel. \code{NULL} (default) clusters by
 unit.}
-
-\item{shock_lags}{\code{TRUE} (default) includes lags \verb{1, ..., lags} of the
-observed or instrumented shock in every equation. With \code{FALSE} they are
-left out; the lags of instruments stay. Only for an observed shock and
-\code{\link[=iv]{iv()}}, with \code{lags >= 1}.}
 
 \item{smooth_order}{The order of the differences that the penalty of
 \code{estimator = "smooth"} shrinks: a large \code{lambda} pulls the response
@@ -96,17 +90,11 @@ estimates on the others. \code{lp()} warns if the chosen value is the smallest
 or largest of the grid, unless it is \code{0} or \code{Inf}.
 }
 
-\section{Lags of the shock}{
+\section{Lag lengths}{
 
-The lags of the shock make the regression a lag-augmented local
-projection (Montiel Olea and Plagborg-Moller 2021), for which
-heteroskedasticity-robust standard errors are valid. Leaving them out is
-common with shocks from high-frequency data (e.g. Inoue, Jorda and
-Kuersteiner 2026, Section 6.2) and is reasonable when the shock cannot be
-predicted from the other lags in the regression; otherwise the responses
-change. Without the lags of the shock, \code{lp()} uses Newey-West standard
-errors by default in time series and warns when \code{"HC0"}, \code{"HC1"} or
-\code{"iid"} are chosen.
+The number of lags is the \code{lags} argument of \code{\link[=lp]{lp()}}. Different lengths
+for the outcome, the shock, the controls and the contemporaneous controls,
+including leaving out the lags of the shock, come from \code{\link[=lag_lengths]{lag_lengths()}}.
 }
 
 \examples{
@@ -149,12 +137,4 @@ Expenditures. \emph{Econometrica} 33(1), 178-196.
 Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 Smooth Local Projections. \emph{Review of Economics and Statistics} 101(3),
 522-530. \doi{10.1162/rest_a_00778}
-
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
-Projections. \emph{Econometrics Journal} 29(1), 2-26.
-\doi{10.1093/ectj/utaf004}
-
-Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
-Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),
-1789-1823. \doi{10.3982/ECTA18756}
 }

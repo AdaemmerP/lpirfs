@@ -172,8 +172,8 @@ test_that("a fixed sample uses the same observations at all horizons", {
 test_that("select_lags() sets the lags of all regressions", {
   fit <- lp(ir, outcome = c(GDP_gap, Infl), shock = FF,
             lags = select_lags("BIC", max = 6), horizons = 2)
-  ref <- lp(ir, outcome = c(GDP_gap, Infl), shock = FF, lags = fit@lags,
-            horizons = 2)
+  ref <- lp(ir, outcome = c(GDP_gap, Infl), shock = FF,
+            lags = fit@lags[["default"]], horizons = 2)
   expect_equal(fit@irf, ref@irf)
 })
 

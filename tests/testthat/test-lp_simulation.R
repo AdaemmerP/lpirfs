@@ -261,10 +261,9 @@ test_that("the bias correction reduces the bias in the AR(1) of Herbst and Johan
       data.frame(y = y, eps = eps),
       outcome = y,
       shock = eps,
-      lags = 1,
+      lags = lag_lengths(1, shock = 0),
       horizons = H,
-      estimator = "bias_corrected",
-      options = lp_options(shock_lags = FALSE)
+      estimator = "bias_corrected"
     )
     c(fit@estimator_info$ols$estimate, fit@irf$estimate)
   })

@@ -1,7 +1,8 @@
 # Internal S7 classes. Users create the settings objects through recursive(),
-# iv(), state(), panel(), select_lags() and lp_options(), which check their
-# arguments with messages that name the argument. The validators below guard
-# the internal consistency of objects that the package builds itself.
+# iv(), state(), panel(), select_lags(), lag_lengths() and lp_options(),
+# which check their arguments with messages that name the argument. The
+# validators below guard the internal consistency of objects that the
+# package builds itself.
 
 # Identification ----------------------------------------------------------------
 
@@ -77,6 +78,26 @@ lp_lag_select <- S7::new_class("lp_lag_select",
   }
 )
 
+# Lag lengths per group of variables. resolve_spec() turns lags = p into
+# lp_lag_lengths with p in every group.
+lp_lag_lengths <- S7::new_class("lp_lag_lengths",
+  package    = "lpirfs",
+  properties = list(
+    default         = S7::class_integer,
+    outcome         = S7::class_integer,
+    shock           = S7::class_integer,
+    controls        = S7::class_integer,
+    contemporaneous = S7::class_integer
+  ),
+  validator = function(self) {
+    v <- c(self@default, self@outcome, self@shock, self@controls,
+           self@contemporaneous)
+    if (length(v) != 5 || anyNA(v) || any(v < 0)) {
+      "each lag length must be a single non-negative integer"
+    }
+  }
+)
+
 lp_options_class <- S7::new_class("lp_options_class",
   package    = "lpirfs",
   properties = list(
@@ -84,7 +105,6 @@ lp_options_class <- S7::new_class("lp_options_class",
     sample        = S7::class_character,
     nw_lag        = NULL | S7::class_integer,
     cluster       = S7::class_any, # quosure, possibly of NULL
-    shock_lags    = S7::class_logical,
     smooth_order  = S7::class_integer,
     smooth_lambda = NULL | S7::class_double,
     smooth_folds  = S7::class_integer,
@@ -183,7 +203,7 @@ lp_spec <- S7::new_class("lp_spec",
     data            = S7::class_data.frame,
     outcome         = S7::class_character,
     shock           = S7::class_character,
-    lags            = S7::class_integer | lp_lag_select,
+    lags            = lp_lag_lengths | lp_lag_select,
     controls        = S7::class_character,
     contemporaneous = S7::class_character,
     horizons        = S7::class_integer,
@@ -235,7 +255,8 @@ lp_result <- S7::new_class("lp_result",
     shock_matrix = NULL | S7::class_double,
     critical     = S7::class_data.frame, # outcome, shock, state, level,
                                          # critical; empty for pointwise bands
-    lags         = S7::class_integer,    # lags used, after select_lags()
+    lags         = S7::class_integer,    # lag length per group, after
+                                         # select_lags(); see lag_vector()
     estimator_info = S7::class_list,     # results of the estimator beyond
                                          # the responses; empty for OLS
     bootstrap    = NULL | S7::class_list, # t statistics (replications x

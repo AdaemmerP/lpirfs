@@ -43,6 +43,8 @@ boot_setup <- function(spec, p, call = rlang::caller_env()) {
 }
 
 boot_group <- function(spec, p, g, call) {
+  # resolve_spec() requires the same lag length for all groups.
+  p <- lag_vector(p)[["default"]]
   type <- identification_type(spec@identify)
   vars <- boot_variables(type, g$outcomes, spec@shock, spec@order,
                          spec@controls, spec@contemporaneous)
@@ -56,7 +58,7 @@ boot_group <- function(spec, p, g, call) {
   gspec <- spec
   gspec@data <- as.data.frame(Z)
   gspec@outcome <- g$outcomes
-  gspec@lags <- as.integer(p)
+  gspec@lags <- lag_lengths(p)
   gspec@inference <- "analytic"
   gspec@bands <- "pointwise"
 

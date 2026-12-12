@@ -376,8 +376,10 @@ test_that("the bootstrap rejects what its VAR cannot simulate", {
        identify = recursive(order = c(GDP_gap, FF), method = "jorda"),
        contemporaneous = Infl, inference = "bootstrap")
     lp(ir, outcome = GDP_gap, shock = FF, lags = 0, inference = "bootstrap")
-    lp(ir, outcome = GDP_gap, shock = FF, lags = 2, inference = "bootstrap",
-       options = lp_options(shock_lags = FALSE))
+    lp(ir, outcome = GDP_gap, shock = FF, lags = lag_lengths(2, shock = 0),
+       inference = "bootstrap")
+    lp(ir, outcome = GDP_gap, shock = FF, controls = Infl,
+       lags = lag_lengths(2, controls = 1), inference = "bootstrap")
     lp(ir, outcome = GDP_gap, shock = FF, lags = 2, inference = "bootstrap",
        options = lp_options(deterministic = "trend"))
     lp(ir, outcome = GDP_gap, shock = FF, lags = 2, options = boot)

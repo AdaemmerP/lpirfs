@@ -191,7 +191,7 @@ The outcome is the cumulative percentage change of shelter prices,
 of `d_shelter` from `t` to `t + h` (`transform = "cumulative"`). The
 controls are 12 lags of shelter inflation, the unemployment rate and the
 federal funds rate. The shock enters only in `t`, without its lags
-(`shock_lags = FALSE`), as in the authors' code; the default standard
+(`lag_lengths(12, shock = 0)`), as in the authors' code; the default standard
 errors are then Newey-West, here with 48 lags as there. The figure shows
 bands of one and two standard errors and significance bands at 5%.
 
@@ -200,15 +200,15 @@ fit_shelter <- lp(
   shelter,
   outcome = d_shelter,
   shock = shock,
-  lags = 12,
+  lags = lag_lengths(
+    12,
+    shock = 0
+  ),
   controls = c(urate, stir),
   horizons = 48,
   transform = "cumulative",
   level = c(0.68, 0.95),
-  options = lp_options(
-    shock_lags = FALSE,
-    nw_lag = 48
-  )
+  options = lp_options(nw_lag = 48)
 )
 autoplot(fit_shelter, significance = TRUE)
 ```
@@ -232,15 +232,15 @@ fit_script <- lp(
   shelter,
   outcome = d_shelter,
   shock = shock,
-  lags = 12,
+  lags = lag_lengths(
+    12,
+    shock = 0
+  ),
   controls = c(urate, stir, d_starts, d_completions),
   horizons = 48,
   transform = "cumulative",
   level = c(0.68, 0.95),
-  options = lp_options(
-    shock_lags = FALSE,
-    nw_lag = 48
-  )
+  options = lp_options(nw_lag = 48)
 )
 autoplot(fit_script, significance = TRUE)
 ```
@@ -485,7 +485,7 @@ guide to the bias of the ordinary local projection, and the correction
 removes most of it. The figure below repeats their Monte Carlo with `lp()`
 for two of their values of `rho` and `T`, with 5000 replications: the mean
 bias of the ordinary and of the corrected local projection and `B_h`. With
-`lags = 1` and `shock_lags = FALSE`, the only control is `y[t - 1]`, as in
+`lags = lag_lengths(1, shock = 0)`, the only control is `y[t - 1]`, as in
 the paper. It corresponds to their Figure 2 (p. 6) for the ordinary local
 projection and the left column of Figure 3 (p. 8) for the corrected one,
 which show 1,000,000 replications and also `rho = 0.99` and `T = 50`. The

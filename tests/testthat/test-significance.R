@@ -74,9 +74,9 @@ test_that("sig.se matches sandwich for iv() with the fitted first stage", {
   # Two instruments: z~ is the fitted value of the first stage.
   d <- ir
   d$z2 <- withr::with_seed(1, ir$FF + stats::rnorm(n))
-  fit <- lp(d, outcome = GDP_gap, shock = FF, lags = 1, horizons = H,
-            identify = iv(c(Infl, z2)), vcov = "NW",
-            options = lp_options(shock_lags = FALSE))
+  fit <- lp(d, outcome = GDP_gap, shock = FF,
+            lags = lag_lengths(1, shock = 0), horizons = H,
+            identify = iv(c(Infl, z2)), vcov = "NW")
   W2 <- cbind(1, lag_of(d$GDP_gap, t, 1), lag_of(d$Infl, t, 1),
               lag_of(d$z2, t, 1))
   Z <- cbind(W2, d$Infl[t], d$z2[t])
@@ -110,10 +110,11 @@ test_that("significance bands reproduce the transcription of Figure4.do", {
   run <- function(script, shock_lags) {
     controls <- c("urate", "stir",
                   if (script) c("d_starts", "d_completions"))
-    lp(shelter, outcome = d_shelter, shock = shock, lags = ref$lags,
+    lags <- lag_lengths(ref$lags, shock = if (shock_lags) ref$lags else 0)
+    lp(shelter, outcome = d_shelter, shock = shock, lags = lags,
        controls = tidyselect::all_of(controls), horizons = H,
        transform = "cumulative", vcov = "NW",
-       options = lp_options(shock_lags = shock_lags, nw_lag = H))
+       options = lp_options(nw_lag = H))
   }
   # Figure4.do takes the second moment of the shock from the sample of
   # h = 0 in "authors" and "script_controls"; lp() uses the sample of each
@@ -135,7 +136,7 @@ test_that("significance bands reproduce the transcription of Figure4.do", {
     expect_equal(irf$nobs, as.integer(r$nobs))
     # Stata's newey multiplies by n / (n - k), k the number of regressors
     # (the constant and the shock included).
-    k <- nrow(lag_spec(fit@spec, "d_shelter", ref$lags)) + 1
+    k <- nrow(lag_spec(fit@spec, "d_shelter", fit@lags)) + 1
     expect_equal(irf$std.error * sqrt(r$nobs / (r$nobs - k)), r$std.error,
                  tolerance = 1e-8)
     if (!cases[[v]][[3]]) next

@@ -25,6 +25,10 @@ lags, and uses it for all horizons. Use it in the \code{lags} argument of
 Inference after choosing the lag length from the data is not
 robust to that choice (Montiel Olea and Plagborg-Møller 2021, Section 6).
 A generous fixed number of lags is the safer choice.
+
+The chosen length applies to all groups of variables, and the VAR
+always includes the shock. For different lengths per group, choose \code{p}
+first and then use \code{\link[=lag_lengths]{lag_lengths()}} with that number.
 }
 \examples{
 select_lags("BIC", max = 8)
