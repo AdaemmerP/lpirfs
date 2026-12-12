@@ -16,7 +16,9 @@
 #'   estimate, its standard error and the band for each confidence level.
 #'   With `significance = TRUE` it adds the significance band around zero,
 #'   `sig.low` and `sig.high` (see the section in [lp()]).
-#' * `glance()` returns one row per regression with its diagnostics. With
+#' * `glance()` returns one row per regression with its diagnostics and the
+#'   number of lags of each group (`lags.outcome`, `lags.shock`,
+#'   `lags.controls`, `lags.contemporaneous`; see [lag_lengths()]). With
 #'   `estimator = "smooth"`, the column `lambda` gives the smoothing
 #'   parameter of the response; `r.squared` and the other diagnostics are
 #'   those of the ordinary regression at that horizon. With
@@ -106,7 +108,9 @@ S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
 })
 
 S7::`method<-`(glance, lp_result, value = function(x, ...) {
-  x@diagnostics
+  d <- x@diagnostics
+  for (g in lag_groups[-1]) d[[paste0("lags.", g)]] <- x@lags[[g]]
+  d
 })
 
 S7::`method<-`(as.data.frame, lp_result, value = function(x,
@@ -236,11 +240,10 @@ header_lines <- function(x) {
   lines <- c(lines, paste("Identification:", identification_label(sp)))
   if (!is.null(sp@panel)) lines <- c(lines, panel_label(sp))
 
-  lags <- as.character(x@lags)
+  lags <- lag_label(x@lags)
   if (S7::S7_inherits(sp@lags, lp_lag_select)) {
     lags <- sprintf("%s (%s, max %d)", lags, sp@lags@criterion, sp@lags@max)
   }
-  if (!sp@options@shock_lags) lags <- paste(lags, "(none of the shock)")
   bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
   if (sp@inference == "bootstrap") {
     bands <- paste(bands, if (sp@bands == "supt") "(bootstrap sup-t)" else
@@ -344,7 +347,8 @@ vcov_label <- function(vcov) {
 boot_label <- function(x) {
   bt <- x@bootstrap
   out <- sprintf(paste("Bootstrap: %d replications, VAR(%d) with Pope",
-                       "correction, residuals drawn i.i.d."), bt$reps, x@lags)
+                       "correction, residuals drawn i.i.d."), bt$reps,
+                 x@lags[["default"]])
   if (bt$failed > 0) out <- paste0(out, sprintf(", %d failed", bt$failed))
   out
 }

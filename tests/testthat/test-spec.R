@@ -7,7 +7,7 @@ test_that("resolve_spec() resolves the column selections", {
   expect_equal(sp@shock, "s")
   expect_equal(sp@controls, "z")
   expect_equal(sp@contemporaneous, "w")
-  expect_identical(sp@lags, 2L)
+  expect_identical(lag_vector(sp@lags), lag_vector(2L))
   expect_identical(sp@horizons, 4L)
   expect_s3_class(sp@data, "data.frame")
   expect_true(S7::S7_inherits(sp@estimator, lp_ols))

@@ -20,6 +20,7 @@ reference:
   - state
   - panel
   - select_lags
+  - lag_lengths
   - lp_options
 - title: Inspect the results
   contents:

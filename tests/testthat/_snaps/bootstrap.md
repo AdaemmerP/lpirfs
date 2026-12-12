@@ -84,9 +84,9 @@
         GDP_gap, FF), method = "jorda"), contemporaneous = Infl, inference = "bootstrap")
     Condition
       Error in `lp()`:
-      ! `inference = "bootstrap"` is not available with `recursive(method = "jorda")` and `contemporaneous`.
-      i The regressions of Jorda (2005) date the contemporaneous controls after the lags, so the bootstrap VAR cannot provide the responses they estimate.
-      i Use `recursive(method = "controls")`.
+      ! `contemporaneous` is not available with `recursive(method = "jorda")`.
+      i The regressions of Jorda (2005) are dated one period after the shock, so the contemporaneous controls would enter after it.
+      i Use `recursive(method = "controls")`, or name the variables in `controls`.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = 0, inference = "bootstrap")
     Condition
@@ -95,12 +95,21 @@
       x `lags` is 0.
       i The bootstrap simulates a VAR, which needs lags.
     Code
-      lp(ir, outcome = GDP_gap, shock = FF, lags = 2, inference = "bootstrap",
-        options = lp_options(shock_lags = FALSE))
+      lp(ir, outcome = GDP_gap, shock = FF, lags = lag_lengths(2, shock = 0),
+      inference = "bootstrap")
     Condition
       Error in `lp()`:
-      ! `inference = "bootstrap"` needs the lags of the shock.
-      i The bootstrap simulates the shock in a VAR with its own lags. Leave `shock_lags` at `TRUE`.
+      ! `inference = "bootstrap"` needs the same number of lags for all variables.
+      x `lags` is 2 (shock 0).
+      i The bootstrap simulates a VAR with the same lags of all its variables. Use a single number for `lags`, or `inference = "analytic"`.
+    Code
+      lp(ir, outcome = GDP_gap, shock = FF, controls = Infl, lags = lag_lengths(2,
+        controls = 1), inference = "bootstrap")
+    Condition
+      Error in `lp()`:
+      ! `inference = "bootstrap"` needs the same number of lags for all variables.
+      x `lags` is 2 (controls 1).
+      i The bootstrap simulates a VAR with the same lags of all its variables. Use a single number for `lags`, or `inference = "analytic"`.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = 2, inference = "bootstrap",
         options = lp_options(deterministic = "trend"))

@@ -37,7 +37,9 @@ Methods for the result of \code{\link[=lp]{lp()}}.
 estimate, its standard error and the band for each confidence level.
 With \code{significance = TRUE} it adds the significance band around zero,
 \code{sig.low} and \code{sig.high} (see the section in \code{\link[=lp]{lp()}}).
-\item \code{glance()} returns one row per regression with its diagnostics. With
+\item \code{glance()} returns one row per regression with its diagnostics and the
+number of lags of each group (\code{lags.outcome}, \code{lags.shock},
+\code{lags.controls}, \code{lags.contemporaneous}; see \code{\link[=lag_lengths]{lag_lengths()}}). With
 \code{estimator = "smooth"}, the column \code{lambda} gives the smoothing
 parameter of the response; \code{r.squared} and the other diagnostics are
 those of the ordinary regression at that horizon. With
