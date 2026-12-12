@@ -111,9 +111,16 @@ bands as in Jordà (2005), from the variance of the linear combination
 * `lags_criterion = "AIC", max_lags = 8` becomes
   `lags = select_lags("AIC", max = 8)`. The lag length is chosen once, from
   a VAR, and used at all horizons.
-* `exog_data` with `lags_exog` becomes `controls`, with the same number of
-  lags as the other variables. `contemp_data` becomes `contemporaneous`,
-  which also adds its lags.
+* `exog_data` with `lags_exog` becomes `controls`, and
+  `lags = lag_lengths(p, controls = lags_exog)` sets the lags of the
+  controls apart from the `p` lags of the system; the VAR of the shock
+  matrix has the same regressors, as in 0.2.6. With `lags_exog = 2` and
+  `lags_endog_lin = 4`, the estimates and standard errors are the same.
+* `contemp_data` has no counterpart with `method = "jorda"`: its
+  regressions are dated one period after the shock, so a contemporaneous
+  control would enter after it. With `identify = recursive()`,
+  `contemporaneous` orders the variables before the system;
+  `lag_lengths(p, contemporaneous = 0)` adds only their value in `t`.
 * `identify = recursive()` without `method = "jorda"` controls for the
   variables ordered before the shock instead of using the shock matrix of a
   VAR (Plagborg-Møller and Wolf 2021). The default standard errors are then
@@ -157,7 +164,8 @@ autoplot(fit, shock = FF)
 ```
 
 The point estimates are the same when `lags_endog_lin` equals
-`lags_endog_nl`; `lp()` has one number of lags.
+`lags_endog_nl`; `lp()` uses the same lags in the VAR of the shock matrix
+and in the regressions.
 
 * **Regimes.** `state()` names the regimes by `labels`, `c("low", "high")`
   by default. With the logistic function, the regime with weight
@@ -228,9 +236,11 @@ gives the same estimates, with heteroskedasticity-robust standard errors.
 uses `h`. `lp_options(nw_lag = ...)` sets one bandwidth for all horizons
 and gives the same standard errors as `nw_lag` in `lp_lin_iv()`. If the
 shock is not one of the endogenous variables, `lp()` adds its lags to the
-equations; `lp_options(shock_lags = FALSE)` leaves them out, as
-`lp_lin_iv()` did. Without them the default standard errors are Newey-West,
-because lag augmentation needs the lags of the shock (see `?lp_options`).
+equations; `lags = lag_lengths(4, shock = 0)` leaves them out, as
+`lp_lin_iv()` did, and `lag_lengths(4, shock = 2)` gives the shock two lags,
+as `exog_data = shock` with `lags_exog = 2` did. Without the lags of the
+shock the default standard errors are Newey-West, because lag augmentation
+needs them (see `?lag_lengths`).
 
 With two-stage least squares (`use_twosls = TRUE`), the shock variable is
 endogenous and `identify = iv()` names the instruments:
@@ -295,7 +305,11 @@ fit <- lp(
   outcome = c(Gov, Tax, GDP),
   shock = Gov_shock_mean,
   controls = GDP_MA,
-  lags = 4,
+  lags = lag_lengths(
+    3,
+    shock = 0,
+    controls = 4
+  ),
   horizons = 19,
   state = state(
     GDP_MA - 0.8,
@@ -308,11 +322,13 @@ fit <- lp(
 autoplot(fit)
 ```
 
-`lp()` uses one number of lags for all variables and adds the lags of the
-shock, unless `lp_options(shock_lags = FALSE)`; to have the lags of all endogenous variables in each equation, add
-them to `controls`. The estimates therefore differ from those of 0.2.6,
-whose regime 1 (`irf_s1_*`) is the regime with high values of the switching
-variable, here `"expansion"`.
+`lag_lengths(3, shock = 0, controls = 4)` gives three lags of the outcome,
+none of the shock and four of `GDP_MA`, as `lags_endog_nl = 3` and
+`lags_exog = 4`. Each equation has the lags of its own outcome; to have the
+lags of all endogenous variables in each equation, add them to `controls`,
+where they share the lags of that group. The estimates differ from those
+of 0.2.6, whose regime 1 (`irf_s1_*`) is the regime with high values of the
+switching variable, here `"expansion"`.
 
 ### `lp_lin_panel()`
 
@@ -366,7 +382,11 @@ periods of a unit.
   time.
 * `l_exog_data` with `lags_exog_data` becomes `controls` with `lags`, and
   `c_exog_data` becomes `contemporaneous`. With `lags = p`, `lp()` also adds
-  `p` lags of the outcome and the shock. `c_fd_exog_data` and
+  `p` lags of the outcome and the shock and of the contemporaneous
+  controls; `lag_lengths()` sets them apart, e.g.
+  `lags = lag_lengths(0, controls = 2, contemporaneous = 0)` for two lags
+  of the controls only and the contemporaneous controls in `t`.
+  `c_fd_exog_data` and
   `l_fd_exog_data`: compute the first differences in the data and name them
   in `contemporaneous` or `controls`.
 * `iv_reg = TRUE` with `instrum = "z"` becomes `identify = iv(z)`.
@@ -494,6 +514,7 @@ lists and can still be read. To plot them or call `summary()`, use lpirfs
 |---|---|
 | `endog_data` | `data` and `outcome` |
 | `lags_endog_lin = p`, `lags_endog_nl = p` | `lags = p` |
+| different lag lengths per group of variables | `lags = lag_lengths(p, outcome = , shock = , controls = , contemporaneous = )` |
 | `lags_criterion = "BIC"`, `max_lags = 8` | `lags = select_lags("BIC", max = 8)` |
 | `trend = 0`, `1`, `2` | `options = lp_options(deterministic = "constant")`, `"trend"`, `"trend2"` |
 | `shock_type = 0`, `1` | `shock_size = "sd"`, `"unit"` |
@@ -503,17 +524,17 @@ lists and can still be read. To plot them or call `summary()`, use lpirfs
 | `nw_prewhite` | not available |
 | `adjust_se = TRUE` | no direct counterpart; `vcov = "HC1"` corrects heteroskedasticity-robust standard errors for degrees of freedom |
 | `hor = H` | `horizons = H` (`H - 1` for `lp_lin_iv()` and `lp_nl_iv()`) |
-| `exog_data`, `lags_exog` | `controls`, with the lags of `lags` |
-| `contemp_data` | `contemporaneous`, which also adds its lags |
+| `exog_data`, `lags_exog = q` | `controls`, with `lags = lag_lengths(p, controls = q)` |
+| `contemp_data` | `contemporaneous`, with `lags = lag_lengths(p, contemporaneous = 0)` for the value in `t` only |
 | lags of all endogenous variables | `controls` with the other endogenous variables |
-| `shock` (observed) | `shock`, which also adds its lags; without them `lp_options(shock_lags = FALSE)` |
+| `shock` (observed) | `shock`, which also adds its lags; without them `lags = lag_lengths(p, shock = 0)` |
 | `instr` (earlier name of `shock`) | `shock` |
 | `use_twosls = TRUE`, `instrum` | `shock` and `identify = iv(...)` |
 | `cumul_mult = TRUE` | `transform = "long_diff"` |
 | `switching`, `use_logistic`, `gamma` | `state = state(x, transition = "logistic", gamma = ...)` |
 | `use_hp = TRUE`, `lambda` | `state(as.numeric(scale(hp_cycle(x, lambda = ...))), ...)` |
 | `lag_switching = FALSE` | `state(..., lag = 0)` |
-| `lags_endog_nl` | `lags`, interacted with the regimes |
+| `lags_endog_nl` | `lags`, interacted with the regimes; `lag_lengths(p, ...)` for other lengths of the shock or the controls |
 | `num_cores` | not needed; `lp()` runs in the current session |
 
 ### Panel data
@@ -528,8 +549,8 @@ lists and can still be read. To plot them or call `summary()`, use lpirfs
 | `cumul_mult = TRUE` (default) | `transform = "long_diff"` |
 | `diff_shock = TRUE` (default) | difference the shock in the data |
 | `iv_reg = TRUE`, `instrum` | `identify = iv(...)` |
-| `l_exog_data`, `lags_exog_data` | `controls`, `lags` |
-| `c_exog_data` | `contemporaneous` |
+| `l_exog_data`, `lags_exog_data = q` | `controls`, `lags = lag_lengths(p, controls = q)` |
+| `c_exog_data` | `contemporaneous`, with `lag_lengths(p, contemporaneous = 0)` for the value in `t` only |
 | `c_fd_exog_data`, `l_fd_exog_data`, `lags_fd_exog_data` | first differences in the data |
 | `switching`, `use_logistic`, `use_hp`, `lambda`, `gamma`, `lag_switching` | `state()`, as for time series, evaluated within units |
 | `data_sample` | prepare the data |
