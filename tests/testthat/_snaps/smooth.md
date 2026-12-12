@@ -118,7 +118,6 @@
         sample:        varying
         nw_lag:        horizon h
         cluster:       unit
-        shock_lags:    TRUE
         smooth_order:  2
         smooth_lambda: 0.1, 1.0
 

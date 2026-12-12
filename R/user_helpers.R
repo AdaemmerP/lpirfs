@@ -247,6 +247,10 @@ panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
 #'   robust to that choice (Montiel Olea and Plagborg-Møller 2021, Section 6).
 #'   A generous fixed number of lags is the safer choice.
 #'
+#'   The chosen length applies to all groups of variables, and the VAR
+#'   always includes the shock. For different lengths per group, choose `p`
+#'   first and then use [lag_lengths()] with that number.
+#'
 #' @return An object describing the lag selection, for `lp()`.
 #'
 #' @references
@@ -276,6 +280,130 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
   lp_lag_select(criterion = criterion, max = max)
 }
 
+#' Lag lengths per group of variables
+#'
+#' Sets the number of lags separately for the outcome, the shock, the
+#' controls and the contemporaneous controls. Use it in the `lags` argument
+#' of `lp()`; `lags = p` is the same as `lags = lag_lengths(p)`.
+#'
+#' @param default The number of lags of every group that is not named.
+#' @param outcome The lags of the outcome in its own equation.
+#' @param shock The lags of the observed or instrumented shock. With
+#'   [recursive()], the lags of the variables of the ordering, which must
+#'   equal `default`.
+#' @param controls The lags of `controls`.
+#' @param contemporaneous The lags of `contemporaneous`, which enter in `t`
+#'   in any case: `0` gives only the value in `t`.
+#'
+#' @details Each value is a whole number of at least 0. The instruments of
+#'   [iv()] take `default`. The lengths apply per group, not per variable. A variable in two groups, such as an
+#'   outcome that is also a control, gets the lags of the first of them in
+#'   the order outcome, shock, controls, contemporaneous.
+#'
+#'   Montiel Olea and Plagborg-Moller (2021) show that heteroskedasticity-
+#'   robust standard errors are valid for local projections with the same
+#'   number of lags `p` of all variables, when `p` is at least the lag order
+#'   of the underlying system. Montiel Olea, Plagborg-Moller, Qian and Wolf
+#'   (2026, Section VII, recommendation g) advise controlling for several
+#'   lags of the outcome and of the shock. Shorter lags of the controls save
+#'   degrees of freedom; keep those of the outcome and the shock generous.
+#'
+#'   Restrictions:
+#'   * With [recursive()], all variables of the ordering share `default`:
+#'     the Cholesky interpretation and the equivalence of local projections
+#'     and VARs (Plagborg-Moller and Wolf 2021) rest on a common lag length,
+#'     so `shock` and `outcome` must equal `default`. `controls` may differ;
+#'     so may `contemporaneous` with `method = "controls"`. With
+#'     `method = "jorda"`, the VAR of the shock matrix then has the same
+#'     regressors in every equation, so least squares equation by equation
+#'     stays the estimator of the VAR.
+#'   * `inference = "bootstrap"` needs equal lengths, because the bootstrap
+#'     VAR simulates all variables with the same lags.
+#'   * [select_lags()] chooses one length for all groups and cannot be used
+#'     inside `lag_lengths()`. Choose `p` with [select_lags()] first, then
+#'     write `lag_lengths(p, ...)`.
+#'
+#' @section Lags of the shock:
+#' The lags of the shock make the regression a lag-augmented local
+#' projection (Montiel Olea and Plagborg-Moller 2021), for which
+#' heteroskedasticity-robust standard errors are valid. Leaving them out
+#' with `shock = 0` is common with shocks from high-frequency data (e.g.
+#' Inoue, Jorda and Kuersteiner 2026, Section 6.2) and is reasonable when
+#' the shock cannot be predicted from the other lags in the regression;
+#' otherwise the responses change. Without the lags of the shock, `lp()`
+#' uses Newey-West standard errors by default in time series and warns when
+#' `"HC0"`, `"HC1"` or `"iid"` are chosen. The instruments of [iv()] keep
+#' their lags.
+#'
+#' @return An object with the lag lengths, for the `lags` argument of
+#'   `lp()`.
+#'
+#' @references
+#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Projections. *Econometrics Journal* 29(1), 2-26.
+#' \doi{10.1093/ectj/utaf004}
+#'
+#' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+#' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
+#' 1789-1823. \doi{10.3982/ECTA18756}
+#'
+#' Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
+#' Local Projections or Vector Autoregressions? A Primer for
+#' Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
+#' \doi{10.1086/738945}
+#'
+#' Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
+#' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+#' @export
+#' @examples
+#' lag_lengths(4, controls = 2)
+#'
+#' # Without the lags of the shock
+#' lp(
+#'   interest_rules_var_data,
+#'   outcome = GDP_gap,
+#'   shock = FF,
+#'   lags = lag_lengths(4, shock = 0),
+#'   horizons = 12
+#' )
+#'
+#' # Two lags of a control, a contemporaneous control only in t
+#' lp(
+#'   ag_data,
+#'   outcome = GDP,
+#'   shock = Gov_shock_mean,
+#'   controls = Tax,
+#'   contemporaneous = GDP_MA,
+#'   lags = lag_lengths(
+#'     4,
+#'     controls = 2,
+#'     contemporaneous = 0
+#'   ),
+#'   horizons = 12
+#' )
+lag_lengths <- function(default, outcome = default, shock = default,
+                        controls = default, contemporaneous = default) {
+  if (missing(default)) {
+    abort_missing("default", hint_lags())
+  }
+  call <- rlang::current_env()
+  groups <- c("default", "outcome", "shock", "controls", "contemporaneous")
+  values <- list()
+  for (g in groups) {
+    x <- get(g, inherits = FALSE)
+    if (S7::S7_inherits(x, lp_lag_select)) {
+      cli_abort(c(
+        "{.fn select_lags} cannot be used inside {.fn lag_lengths}.",
+        "x" = "{.arg {g}} is a lag selection.",
+        "i" = "Choose the number of lags with {.fn select_lags} first, then
+               write {.code lag_lengths(p, ...)} with that number."
+      ), call = call)
+    }
+    values[[g]] <- check_whole(x, arg = g, call = call)
+  }
+  do.call(lp_lag_lengths, values)
+}
+
 #' Further options for lp()
 #'
 #' Settings that most estimations leave at their defaults.
@@ -293,10 +421,6 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' @param cluster <[`tidy-select`][tidyselect::language]> A column with the
 #'   clusters for `vcov = "cluster"` in a panel. `NULL` (default) clusters by
 #'   unit.
-#' @param shock_lags `TRUE` (default) includes lags `1, ..., lags` of the
-#'   observed or instrumented shock in every equation. With `FALSE` they are
-#'   left out; the lags of instruments stay. Only for an observed shock and
-#'   [iv()], with `lags >= 1`.
 #' @param smooth_order The order of the differences that the penalty of
 #'   `estimator = "smooth"` shrinks: a large `lambda` pulls the response
 #'   towards a polynomial of degree `smooth_order - 1` in the horizon, a
@@ -339,16 +463,10 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' estimates on the others. `lp()` warns if the chosen value is the smallest
 #' or largest of the grid, unless it is `0` or `Inf`.
 #'
-#' @section Lags of the shock:
-#' The lags of the shock make the regression a lag-augmented local
-#' projection (Montiel Olea and Plagborg-Moller 2021), for which
-#' heteroskedasticity-robust standard errors are valid. Leaving them out is
-#' common with shocks from high-frequency data (e.g. Inoue, Jorda and
-#' Kuersteiner 2026, Section 6.2) and is reasonable when the shock cannot be
-#' predicted from the other lags in the regression; otherwise the responses
-#' change. Without the lags of the shock, `lp()` uses Newey-West standard
-#' errors by default in time series and warns when `"HC0"`, `"HC1"` or
-#' `"iid"` are chosen.
+#' @section Lag lengths:
+#' The number of lags is the `lags` argument of [lp()]. Different lengths
+#' for the outcome, the shock, the controls and the contemporaneous controls,
+#' including leaving out the lags of the shock, come from [lag_lengths()].
 #'
 #' @references
 #' Almon, S. (1965). The Distributed Lag Between Capital Appropriations and
@@ -357,14 +475,6 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 #' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
 #' 522-530. \doi{10.1162/rest_a_00778}
-#'
-#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
-#' Projections. *Econometrics Journal* 29(1), 2-26.
-#' \doi{10.1093/ectj/utaf004}
-#'
-#' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
-#' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
-#' 1789-1823. \doi{10.3982/ECTA18756}
 #'
 #' @return An object with the options, for the `options` argument of `lp()`.
 #' @export
@@ -402,8 +512,8 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #' )
 lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        sample = c("varying", "fixed"), nw_lag = NULL,
-                       cluster = NULL, shock_lags = TRUE, smooth_order = 3,
-                       smooth_lambda = NULL, smooth_folds = 5,
+                       cluster = NULL, smooth_order = 3, smooth_lambda = NULL,
+                       smooth_folds = 5,
                        smooth_bands = c("ols", "smooth"), boot_reps = 1000,
                        threads = 1) {
   given <- intersect(as.character(names(match.call())[-1]),
@@ -411,7 +521,6 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
   deterministic <- rlang::arg_match(deterministic)
   sample <- rlang::arg_match(sample)
   if (!is.null(nw_lag)) nw_lag <- check_whole(nw_lag)
-  shock_lags <- check_flag(shock_lags)
   smooth_order <- check_whole(smooth_order, min = 1)
   if (!is.null(smooth_lambda)) smooth_lambda <- check_lambda(smooth_lambda)
   if (!(is.numeric(smooth_folds) && length(smooth_folds) == 1 &&
@@ -429,7 +538,7 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
   threads <- check_whole(threads, min = 1)
   lp_options_class(deterministic = deterministic, sample = sample,
                    nw_lag = nw_lag, cluster = rlang::enquo(cluster),
-                   shock_lags = shock_lags, smooth_order = smooth_order,
+                   smooth_order = smooth_order,
                    smooth_lambda = smooth_lambda, smooth_folds = smooth_folds,
                    smooth_bands = smooth_bands, boot_reps = boot_reps,
                    threads = threads, given = given)
@@ -518,13 +627,23 @@ S7::`method<-`(print, lp_lag_select, value = function(x, ...) {
   invisible(x)
 })
 
+S7::`method<-`(print, lp_lag_lengths, value = function(x, ...) {
+  print_fields("lag lengths", list(
+    default         = as.character(x@default),
+    outcome         = as.character(x@outcome),
+    shock           = as.character(x@shock),
+    controls        = as.character(x@controls),
+    contemporaneous = paste(x@contemporaneous, "and the value in t")
+  ))
+  invisible(x)
+})
+
 S7::`method<-`(print, lp_options_class, value = function(x, ...) {
   print_fields("lp options", list(
     deterministic = x@deterministic,
     sample        = x@sample,
     nw_lag        = if (is.null(x@nw_lag)) "horizon h" else as.character(x@nw_lag),
     cluster       = quo_label(x@cluster) %||% "unit",
-    shock_lags    = as.character(x@shock_lags),
     smooth_order  = if ("smooth_order" %in% x@given) {
       as.character(x@smooth_order)
     },

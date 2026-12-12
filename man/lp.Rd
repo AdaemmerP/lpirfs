@@ -38,9 +38,10 @@ variables.}
 subset of the ordering; \code{NULL} (default) estimates the responses to all
 variables of the ordering.}
 
-\item{lags}{The number of lags \code{p} of the variables in each equation, a
-whole number \verb{>= 0}, or \code{\link[=select_lags]{select_lags()}}. There is no default; typical
-values are 2 for annual, 4 for quarterly and 12 for monthly data.}
+\item{lags}{The number of lags \code{p} of the variables in each equation: a
+whole number \verb{>= 0}, \code{\link[=lag_lengths]{lag_lengths()}} for a number per group of
+variables, or \code{\link[=select_lags]{select_lags()}}. There is no default; typical values are
+2 for annual, 4 for quarterly and 12 for monthly data.}
 
 \item{controls}{<\code{\link[tidyselect:language]{tidy-select}}> Further variables
 that enter every equation with their lags \verb{1, ..., p}.}
@@ -48,7 +49,9 @@ that enter every equation with their lags \verb{1, ..., p}.}
 \item{contemporaneous}{<\code{\link[tidyselect:language]{tidy-select}}> Control
 variables that also enter with their value in \code{t}. Only for variables
 that the shock does not move in the same period. With \code{\link[=recursive]{recursive()}}
-they are ordered before all variables of the ordering.}
+they are ordered before all variables of the ordering; not available
+with \code{recursive(method = "jorda")}, whose regressions are dated one
+period after the shock.}
 
 \item{horizons}{The largest horizon \code{H}; responses are estimated for
 \verb{h = 0, 1, ..., H}.}
@@ -110,15 +113,21 @@ from the influence functions of the responses.
 
 In the equation for an outcome, lags \verb{1, ..., lags} enter of the outcome
 itself, of the shock (with \code{\link[=recursive]{recursive()}}: of all variables of the
-ordering), of \code{controls} and of \code{contemporaneous}. Together with the shock
-in \code{t}, this is the lag-augmented local projection of Montiel Olea and
-Plagborg-Moller (2021) when \code{lags} is at least the lag order of the
-underlying system; choose it generously. The response of an outcome does
-not depend on the other outcomes in the call. To have the lags of further
-variables in every equation, name them in \code{controls}. To leave out the
-lags of an observed or instrumented shock, use
-\code{lp_options(shock_lags = FALSE)}; see \code{\link[=lp_options]{lp_options()}} for when this is
-reasonable.
+ordering), of \code{controls}, of \code{contemporaneous} and of the instruments of
+\code{\link[=iv]{iv()}}. Together with the shock in \code{t}, this is the lag-augmented local
+projection of Montiel Olea and Plagborg-Moller (2021) when \code{lags} is at
+least the lag order of the underlying system; choose it generously. The
+response of an outcome does not depend on the other outcomes in the call.
+To have the lags of further variables in every equation, name them in
+\code{controls}.
+
+\code{\link[=lag_lengths]{lag_lengths()}} sets the number of lags per group: for the outcome, the
+shock, the controls and the contemporaneous controls, e.g.
+\code{lag_lengths(4, controls = 2)}. \code{lag_lengths(4, shock = 0)} leaves out
+the lags of an observed or instrumented shock; see \code{\link[=lag_lengths]{lag_lengths()}} for
+when this is reasonable and for the combinations that need equal
+lengths. With \code{\link[=recursive]{recursive()}}, the variables of the ordering share one
+length. \code{\link[=select_lags]{select_lags()}} chooses one length for all groups.
 }
 
 \section{Identification}{
@@ -132,7 +141,7 @@ Wolf 2021). Outcomes need not be part of the ordering.
 \item \code{\link[=recursive]{recursive()}} with \code{method = "jorda"}: the method of Jorda (2005). The
 responses are the coefficients on the first lags times the shock matrix
 from the Cholesky decomposition of the residual covariance of a VAR
-with the same lags. The response at \code{h = 0} is the shock matrix; its
+with the same regressors. The response at \code{h = 0} is the shock matrix; its
 estimation uncertainty is not part of the standard errors.
 \item \code{\link[=iv]{iv()}}: the shock variable is endogenous and instrumented by two-stage
 least squares (Stock and Watson 2018). The instruments enter the first
@@ -202,8 +211,9 @@ horizon with \link[stats:lm]{lm()}, as in the examples. With a binary outcome,
 With \code{vcov = NULL}, \code{lp()} uses heteroskedasticity-robust standard errors
 (\code{"HC1"}) where lag augmentation makes them valid (Montiel Olea and
 Plagborg-Moller 2021): an observed shock, \code{\link[=recursive]{recursive()}} with
-\code{method = "controls"} or \code{\link[=iv]{iv()}}, with \code{lags >= 1}, with the lags of the
-shock and without \code{state}.
+\code{method = "controls"} or \code{\link[=iv]{iv()}}, with at least one lag of the shock and
+without \code{state}. Montiel Olea and Plagborg-Moller (2021) prove this for
+the same number of lags of all variables.
 For \code{\link[=iv]{iv()}} this requires that the instruments cannot be predicted from the
 lags in the regression. Otherwise \code{lp()} uses Newey-West (\code{"NW"}) with
 bandwidth \code{h} at horizon \code{h}, which \code{\link[=lp_options]{lp_options()}} can change. With
@@ -403,10 +413,10 @@ regression is rank deficient are left out, with a warning from 1\% of
 \code{boot_reps}.
 
 The bootstrap is available for time series with an observed shock or
-\code{\link[=recursive]{recursive()}}, with \code{lags >= 1}, the lags of the shock and
+\code{\link[=recursive]{recursive()}}, with \code{lags >= 1}, the same number of lags for all
+variables (no \code{\link[=lag_lengths]{lag_lengths()}} with different lengths) and
 \code{deterministic = "constant"}, without \code{state}, \code{\link[=iv]{iv()}} and
-\code{estimator = "smooth"}, and with \code{recursive(method = "jorda")} only
-without \code{contemporaneous}. The variables of each VAR must not have gaps;
+\code{estimator = "smooth"}. The variables of each VAR must not have gaps;
 missing values at the start and the end are left out.
 }
 

@@ -6,22 +6,57 @@
 # regressions run together; an outcome's own lags enter only its own
 # equation, which keeps its response independent of the other outcomes.
 
-# Lag specification of the equation for outcome k with p lags.
-#   role "lag"              lags 1..p of a variable
+# Lag lengths per group as a named integer vector: default, outcome, shock,
+# controls, contemporaneous. `p` is a number (the same length for every
+# group), a lag_lengths() object or such a vector already.
+lag_groups <- c("default", "outcome", "shock", "controls", "contemporaneous")
+
+lag_vector <- function(p) {
+  if (S7::S7_inherits(p, lp_lag_lengths)) {
+    p <- c(p@default, p@outcome, p@shock, p@controls, p@contemporaneous)
+  } else if (length(p) == 1) {
+    p <- rep(p, length(lag_groups))
+  }
+  stats::setNames(as.integer(p), lag_groups)
+}
+
+# Lag specification of the equation for outcome k with lag lengths p per
+# group (see lag_vector()).
+#   role "lag"              lags 1..p_g of a variable of group g
 #   role "contemporaneous"  value in t of a contemporaneous control
 #   role "shock"            observed or instrumented shock in t
 #   role "system"           system variable in t, recursive identification
+# Instruments take the default length, so that leaving out the lags of the
+# shock keeps those of the instruments. With recursive(), the variables of
+# the ordering take the default length, which resolve_spec() requires for
+# the shock and the outcome as well. A variable in several groups keeps the
+# length of its first group. Lags are ordered by lag, then by variable.
 lag_spec <- function(spec, k, p) {
   type <- identification_type(spec@identify)
-  shock <- if (spec@options@shock_lags) spec@shock
-  lagged <- switch(type,
-    observed           = c(k, shock, spec@controls, spec@contemporaneous),
-    iv                 = c(k, shock, spec@controls, spec@contemporaneous,
-                           spec@instruments),
-    recursive_controls = c(spec@order, k, spec@controls, spec@contemporaneous),
-    recursive_jorda    = c(spec@order, spec@controls, spec@contemporaneous)
+  p <- lag_vector(p)
+  groups <- switch(type,
+    observed           = list(k, spec@shock, spec@controls,
+                              spec@contemporaneous),
+    iv                 = list(k, spec@shock, spec@controls,
+                              spec@contemporaneous, spec@instruments),
+    recursive_controls = list(spec@order, k, spec@controls,
+                              spec@contemporaneous),
+    recursive_jorda    = list(spec@order, spec@controls, spec@contemporaneous)
   )
-  lagged <- unique(lagged)
+  glen <- switch(type,
+    observed           = p[c("outcome", "shock", "controls",
+                             "contemporaneous")],
+    iv                 = p[c("outcome", "shock", "controls",
+                             "contemporaneous", "default")],
+    recursive_controls = p[c("default", "outcome", "controls",
+                             "contemporaneous")],
+    recursive_jorda    = p[c("default", "controls", "contemporaneous")]
+  )
+  lagged <- unlist(groups)
+  len <- rep(unname(glen), lengths(groups))
+  first <- !duplicated(lagged)
+  lagged <- lagged[first]
+  len <- len[first]
   now <- c(spec@contemporaneous,
            if (type %in% c("observed", "iv")) spec@shock,
            if (type == "recursive_controls") spec@order)
@@ -29,10 +64,14 @@ lag_spec <- function(spec, k, p) {
                 rep(if (type == "recursive_controls") "system" else "shock",
                     length(now) - length(spec@contemporaneous)))
 
+  lag <- unlist(lapply(seq_len(max(len, 0L)), function(l) {
+    rep(l, sum(len >= l))
+  }))
+  var <- unlist(lapply(seq_len(max(len, 0L)), function(l) lagged[len >= l]))
   list2DF(list(
-    var  = c(rep(lagged, times = p), now),
-    lag  = c(rep(seq_len(p), each = length(lagged)), integer(length(now))),
-    role = c(rep("lag", length(lagged) * p), now_role)
+    var  = c(as.character(var), now),
+    lag  = c(as.integer(lag), integer(length(now))),
+    role = c(rep("lag", length(var)), now_role)
   ))
 }
 

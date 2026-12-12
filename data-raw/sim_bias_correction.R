@@ -10,8 +10,8 @@
 # 1,000,000 replications and also rho = 0.99 and T = 50.
 #
 # Two specifications on the same draws:
-#   paper:   lags = 1 and lp_options(shock_lags = FALSE), so that the only
-#            control is y_{t-1}, as in the paper (p. 5);
+#   paper:   lags = lag_lengths(1, shock = 0), so that the only control is
+#            y_{t-1}, as in the paper (p. 5);
 #   default: lags = 1 with the default controls y_{t-1} and eps_{t-1}.
 # The approximate bias B_h of their eq. (3) uses the population
 # autocovariances of the controls; for y_{t-1} alone it is their eq. (6).
@@ -35,7 +35,7 @@ pkgload::load_all(quiet = TRUE)
 H <- 20
 reps <- 5000
 grid <- expand.grid(T = c(100, 200), rho = c(0.9, 0.95))
-specs <- list(paper = lp_options(shock_lags = FALSE), default = lp_options())
+specs <- list(paper = lag_lengths(1, shock = 0), default = lag_lengths(1))
 
 simulate_ar1 <- function(T, rho, theta0 = 1) {
   eps <- stats::rnorm(T)
@@ -89,10 +89,9 @@ for (i in seq_len(nrow(grid))) {
         d,
         outcome = y,
         shock = eps,
-        lags = 1,
+        lags = specs[[s]],
         horizons = H,
-        estimator = "bias_corrected",
-        options = specs[[s]]
+        estimator = "bias_corrected"
       )
       est[[s]]$bcc[r, ] <- fit@irf$estimate
       est[[s]]$ols[r, ] <- fit@estimator_info$ols$estimate

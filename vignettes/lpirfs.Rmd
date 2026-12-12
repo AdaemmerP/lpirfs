@@ -73,7 +73,8 @@ lags:
   of the data: typically 2 for annual, 4 for quarterly and 12 for monthly
   data. Each equation contains the lags of the outcome and the shock; with
   `recursive()`, of all variables in the ordering. `select_lags("BIC",
-  max = 8)` chooses the number from the data instead.
+  max = 8)` chooses the number from the data instead, and
+  `lag_lengths(4, shock = 0)` sets it per group of variables.
 * **`horizons`** is the largest horizon, 20 by default.
 * **`controls`** enter every equation with their lags,
   **`contemporaneous`** controls also with their value in `t`.

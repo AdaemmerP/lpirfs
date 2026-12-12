@@ -68,6 +68,24 @@ test_that("the method of Jorda (2005) holds for a large, persistent system", {
   }
 })
 
+test_that("shorter lags of the controls reproduce lags_exog of lp_lin()", {
+  # Two lags of the exogenous variable, four of the system; the VAR of the
+  # shock matrix has the same regressors.
+  case <- golden_case("lin_exog")
+  a <- case$args
+  ref <- golden_bands("lin_exog")
+  fit <- lp(cbind(as.data.frame(a$endog_data), a$exog_data),
+            outcome = c(GDP_gap, Infl, FF),
+            controls = xx,
+            lags = lag_lengths(a$lags_endog_lin, controls = a$lags_exog),
+            horizons = a$hor,
+            identify = recursive(method = "jorda"))
+  expect_irf_equal(irf_array(fit), case$result$irf_lin_mean)
+  expect_irf_equal(fit@shock_matrix, ref$shock_matrix)
+  expect_irf_equal(irf_array(fit, "std.error"),
+                   (ref$irf_lin_up - ref$irf_lin_mean) / a$confint)
+})
+
 test_that("a shock of one standard deviation is a column of the Cholesky factor", {
   # The reference scales column s by the standard deviation of the
   # reduced-form residual of variable s, sqrt(sum_j A[s, j]^2); lp() scales
@@ -199,6 +217,31 @@ test_that("an observed shock reproduces lp_lin_iv() of lpirfs 0.2.5", {
   }, numeric(3))
   expect_irf_equal(se, (ref$irf_lin_up - ref$irf_lin_mean) / case$args$confint,
                    tolerance = 1e-6)
+})
+
+test_that("shorter lags of the shock reproduce lags_exog of lp_lin_iv()", {
+  # The shock enters as exog_data with two lags, the outcomes with four.
+  case <- golden_case("liniv_example_exog")
+  a <- case$args
+  ref <- case$result
+  run <- function(horizons, nw_lag = NULL) {
+    lp(cbind(a$shock, as.data.frame(a$endog_data)),
+       outcome = c(Tax, GDP),
+       shock = Gov,
+       controls = c(Tax, GDP),
+       lags = lag_lengths(a$lags_endog_lin, shock = a$lags_exog),
+       horizons = horizons,
+       vcov = "NW",
+       options = lp_options(nw_lag = nw_lag))
+  }
+  expect_irf_equal(irf_array(run(a$hor - 1))[, , 1], ref$irf_lin_mean)
+
+  # Bandwidth h + 1 at horizon h, one horizon at a time
+  se <- vapply(0:(a$hor - 1), function(h) {
+    fit <- run(h, nw_lag = h + 1)
+    fit@irf$std.error[fit@irf$h == h]
+  }, numeric(2))
+  expect_irf_equal(se, (ref$irf_lin_up - ref$irf_lin_mean) / a$confint)
 })
 
 test_that("long differences reproduce cumul_mult of lp_lin_iv()", {

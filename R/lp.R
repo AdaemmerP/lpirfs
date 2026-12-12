@@ -8,15 +8,21 @@
 #' @section Lags:
 #' In the equation for an outcome, lags `1, ..., lags` enter of the outcome
 #' itself, of the shock (with [recursive()]: of all variables of the
-#' ordering), of `controls` and of `contemporaneous`. Together with the shock
-#' in `t`, this is the lag-augmented local projection of Montiel Olea and
-#' Plagborg-Moller (2021) when `lags` is at least the lag order of the
-#' underlying system; choose it generously. The response of an outcome does
-#' not depend on the other outcomes in the call. To have the lags of further
-#' variables in every equation, name them in `controls`. To leave out the
-#' lags of an observed or instrumented shock, use
-#' `lp_options(shock_lags = FALSE)`; see [lp_options()] for when this is
-#' reasonable.
+#' ordering), of `controls`, of `contemporaneous` and of the instruments of
+#' [iv()]. Together with the shock in `t`, this is the lag-augmented local
+#' projection of Montiel Olea and Plagborg-Moller (2021) when `lags` is at
+#' least the lag order of the underlying system; choose it generously. The
+#' response of an outcome does not depend on the other outcomes in the call.
+#' To have the lags of further variables in every equation, name them in
+#' `controls`.
+#'
+#' [lag_lengths()] sets the number of lags per group: for the outcome, the
+#' shock, the controls and the contemporaneous controls, e.g.
+#' `lag_lengths(4, controls = 2)`. `lag_lengths(4, shock = 0)` leaves out
+#' the lags of an observed or instrumented shock; see [lag_lengths()] for
+#' when this is reasonable and for the combinations that need equal
+#' lengths. With [recursive()], the variables of the ordering share one
+#' length. [select_lags()] chooses one length for all groups.
 #'
 #' @section Identification:
 #' * `identify = NULL`: the shock is observed and enters in `t`.
@@ -27,7 +33,7 @@
 #' * [recursive()] with `method = "jorda"`: the method of Jorda (2005). The
 #'   responses are the coefficients on the first lags times the shock matrix
 #'   from the Cholesky decomposition of the residual covariance of a VAR
-#'   with the same lags. The response at `h = 0` is the shock matrix; its
+#'   with the same regressors. The response at `h = 0` is the shock matrix; its
 #'   estimation uncertainty is not part of the standard errors.
 #' * [iv()]: the shock variable is endogenous and instrumented by two-stage
 #'   least squares (Stock and Watson 2018). The instruments enter the first
@@ -86,8 +92,9 @@
 #' With `vcov = NULL`, `lp()` uses heteroskedasticity-robust standard errors
 #' (`"HC1"`) where lag augmentation makes them valid (Montiel Olea and
 #' Plagborg-Moller 2021): an observed shock, [recursive()] with
-#' `method = "controls"` or [iv()], with `lags >= 1`, with the lags of the
-#' shock and without `state`.
+#' `method = "controls"` or [iv()], with at least one lag of the shock and
+#' without `state`. Montiel Olea and Plagborg-Moller (2021) prove this for
+#' the same number of lags of all variables.
 #' For [iv()] this requires that the instruments cannot be predicted from the
 #' lags in the regression. Otherwise `lp()` uses Newey-West (`"NW"`) with
 #' bandwidth `h` at horizon `h`, which [lp_options()] can change. With
@@ -275,10 +282,10 @@
 #' `boot_reps`.
 #'
 #' The bootstrap is available for time series with an observed shock or
-#' [recursive()], with `lags >= 1`, the lags of the shock and
+#' [recursive()], with `lags >= 1`, the same number of lags for all
+#' variables (no [lag_lengths()] with different lengths) and
 #' `deterministic = "constant"`, without `state`, [iv()] and
-#' `estimator = "smooth"`, and with `recursive(method = "jorda")` only
-#' without `contemporaneous`. The variables of each VAR must not have gaps;
+#' `estimator = "smooth"`. The variables of each VAR must not have gaps;
 #' missing values at the start and the end are left out.
 #'
 #' @section Functions with the same name:
@@ -297,15 +304,18 @@
 #'   `identify`, exactly one observed shock variable. With [recursive()], a
 #'   subset of the ordering; `NULL` (default) estimates the responses to all
 #'   variables of the ordering.
-#' @param lags The number of lags `p` of the variables in each equation, a
-#'   whole number `>= 0`, or [select_lags()]. There is no default; typical
-#'   values are 2 for annual, 4 for quarterly and 12 for monthly data.
+#' @param lags The number of lags `p` of the variables in each equation: a
+#'   whole number `>= 0`, [lag_lengths()] for a number per group of
+#'   variables, or [select_lags()]. There is no default; typical values are
+#'   2 for annual, 4 for quarterly and 12 for monthly data.
 #' @param controls <[`tidy-select`][tidyselect::language]> Further variables
 #'   that enter every equation with their lags `1, ..., p`.
 #' @param contemporaneous <[`tidy-select`][tidyselect::language]> Control
 #'   variables that also enter with their value in `t`. Only for variables
 #'   that the shock does not move in the same period. With [recursive()]
-#'   they are ordered before all variables of the ordering.
+#'   they are ordered before all variables of the ordering; not available
+#'   with `recursive(method = "jorda")`, whose regressions are dated one
+#'   period after the shock.
 #' @param horizons The largest horizon `H`; responses are estimated for
 #'   `h = 0, 1, ..., H`.
 #' @param identify `NULL` for an observed shock, [recursive()] or [iv()].
@@ -590,8 +600,12 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   type <- identification_type(spec@identify)
   is_panel <- !is.null(spec@panel)
 
-  p <- if (S7::S7_inherits(spec@lags, lp_lag_select)) choose_lags(spec) else
+  # Lag length per group; select_lags() chooses one for all.
+  p <- lag_vector(if (S7::S7_inherits(spec@lags, lp_lag_select)) {
+    choose_lags(spec)
+  } else {
     spec@lags
+  })
   d <- if (type == "recursive_jorda") shock_matrix(spec, p, error_call) else NULL
   if (spec@bands == "supt") check_supt_storage(spec, p, error_call)
   frames <- design_frames(spec, p)
@@ -685,7 +699,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
                          critical = numeric(0))
   fit <- lp_result(irf = irf, influence = influence, diagnostics = diag,
                    shock_matrix = d, critical = critical,
-                   lags = as.integer(p), bootstrap = NULL, spec = spec,
+                   lags = p, bootstrap = NULL, spec = spec,
                    call = call)
   fit <- lp_combine(spec@estimator, fit, kept, error_call)
   if (spec@inference == "bootstrap") {
@@ -714,7 +728,7 @@ check_supt_storage <- function(spec, p, call) {
   }
   periods <- tabulate(unit_codes(spec))
   rows <- sum(vapply(0:spec@horizons, function(h) {
-    sum(pmax(periods - p - h, 0))
+    sum(pmax(periods - max(p) - h, 0))
   }, numeric(1)))
   targets <- length(spec@shock) * ncol(regime_contrasts(spec))
   bytes <- 8 * rows * targets * length(spec@outcome)

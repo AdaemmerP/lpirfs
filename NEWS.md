@@ -9,8 +9,9 @@
   To keep using these functions, install lpirfs 0.2.6 with
   `pak::pak("lpirfs@0.2.6")`. In 1.0.x, a startup message points to `lp()`
   and the migration guide.
-* No longer available: prewhitening, different lag lengths per variable, lag
-  selection per regression, GMM, random effects and other panel models besides
+* No longer available: prewhitening, a different lag length for each
+  variable (`lag_lengths()` sets them per group of variables), lag selection
+  per regression, GMM, random effects and other panel models besides
   fixed effects, `vcovBK` and `vcovG`.
 * Internal helper functions are no longer exported. `get_robust_cov_panel()`
   and `get_robust_vcxt_panel()` have been removed.
@@ -57,9 +58,11 @@
 * Recursive identification controls for the variables ordered before the
   shock (Plagborg-Møller and Wolf, 2021); `recursive(method = "jorda")`
   uses the shock matrix of a VAR as in Jordà (2005).
-* `lp_options(shock_lags = FALSE)` leaves out the lags of an observed or
-  instrumented shock, as is common with high-frequency shocks; the default
-  standard errors are then Newey-West.
+* `lag_lengths()` sets the number of lags per group of variables: outcome,
+  shock, controls and contemporaneous controls. `lag_lengths(p, shock = 0)`
+  leaves out the lags of an observed or instrumented shock, as is common
+  with high-frequency shocks; the default standard errors are then
+  Newey-West.
 * `vcov()` returns the joint covariance of the responses across horizons,
   from the influence functions aligned by the date of the shock (Inoue,
   Jordà and Kuersteiner, 2026, Section 5.1). With `bands = "supt"`, `lp()`
