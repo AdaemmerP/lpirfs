@@ -102,10 +102,11 @@ test_that("lag_lengths(p, shock = 0) reproduces the saved responses", {
   )
   expect_setequal(names(fits), names(ref))
   # The fixture was computed on one platform; linear algebra libraries
-  # differ in the last digits.
+  # differ in the last digits, most in the weakly instrumented regime of
+  # iv_state. The tolerance is that of the golden tests.
   for (nm in names(fits)) {
     expect_equal(fits[[nm]]@irf[names(ref[[nm]])], ref[[nm]],
-                 tolerance = 1e-10, label = nm)
+                 tolerance = 1e-8, label = nm)
   }
 })
 
