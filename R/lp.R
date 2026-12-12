@@ -102,6 +102,21 @@
 #' the number of clusters `G` (for `"twoway"` the smaller of the two) and
 #' count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
 #'
+#' @section Estimator and inference:
+#' The defaults are least squares at each horizon (`estimator = "ols"`)
+#' with bands from the standard errors (`inference = "analytic"`). For
+#' time series with an observed shock or `recursive(method = "controls")`,
+#' Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII,
+#' recommendation h) recommend the bias-corrected local projection with
+#' heteroskedasticity-robust standard errors, or better with bootstrap
+#' bands: `estimator = "bias_corrected"` and `inference = "bootstrap"`. They
+#' are not the default because they cover fewer models, the correction adds
+#' variance and the bootstrap depends on random numbers. Each has limits,
+#' described in its section below: the bias correction removes only the
+#' small-sample bias of order `1/T`, the bootstrap takes the lag length as
+#' fixed and uses a VAR only to generate data, and bands around smooth
+#' local projections have no frequentist guarantee of coverage.
+#'
 #' @section Bands:
 #' With `bands = "pointwise"`, the band at each horizon covers the response
 #' at that horizon with probability `level`: estimate +- z * std.error. With

@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# lpirfs <a href="https://journal.r-project.org/articles/RJ-2019-052/"><img src="man/figures/lpirfs_logo.png" align="right" height="180" alt="lpirfs logo" /></a>
+# lpirfs <a href="https://journal.r-project.org/articles/RJ-2019-052/"><img src="man/figures/logo.png" align="right" height="139" alt="lpirfs logo: an impulse response with bands in a hexagon" /></a>
 
 <!-- badges: start -->
 [![CRAN Version](https://www.r-pkg.org/badges/version/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
@@ -39,11 +39,22 @@ function, `lp()`, covers
 * observed shocks, recursive identification and instrumental variables,
 * responses that differ between two states,
 
-with standard errors from the recent literature on local projections:
-heteroskedasticity-robust standard errors for lag-augmented local
-projections (Montiel Olea and Plagborg-Møller 2021), Newey-West,
-clustered and Driscoll-Kraay standard errors. The results work with
-`tidy()`, `glance()` and `autoplot()`.
+with inference from the recent literature on local projections:
+
+* heteroskedasticity-robust standard errors for lag-augmented local
+  projections (Montiel Olea and Plagborg-Møller 2021), Newey-West,
+  clustered and Driscoll-Kraay standard errors,
+* the joint covariance of the responses across horizons (`vcov()`) and
+  simultaneous sup-t bands (Montiel Olea and Plagborg-Møller 2019),
+* significance bands (Inoue, Jordà and Kuersteiner 2026),
+* the bias correction of Herbst and Johannsen (2024) and bootstrap bands
+  from a recursive VAR bootstrap, as recommended by Montiel Olea,
+  Plagborg-Møller, Qian and Wolf (2026),
+* smooth local projections for point estimates (Barnichon and Brownlees
+  2019).
+
+Each of these methods is checked against the authors' code or published
+results. The results work with `tidy()`, `glance()` and `autoplot()`.
 
 
 ## Installation
@@ -98,9 +109,12 @@ them with their standard errors.
 * [Migrating to lpirfs 1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html):
   each function of lpirfs 0.2.6 written with `lp()`.
 * [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html):
-  identification, lags, standard errors, states and panels.
+  identification, lags, standard errors, states, panels, bands across
+  horizons, the bias correction, the bootstrap and smooth local
+  projections.
 * [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
-  Jordà (2005) and Ramey and Zubairy (2018).
+  classic applications and the comparisons of the new methods with the
+  authors' code.
 
 
 ## Citation
@@ -122,16 +136,30 @@ All remaining errors are obviously mine.
 
 ## References
 
+Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+Smooth Local Projections. *Review of Economics and Statistics* 101(3),
+522-530.
+
+Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
+*Journal of Econometrics* 240(1), 105655.
+
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
+Projections. *Econometrics Journal* 29(1), 2-26.
+
 Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. *American Economic Review* 95(1), 161-182.
+
+Montiel Olea, J. L. and Plagborg-Møller, M. (2019). Simultaneous Confidence
+Bands: Theory, Implementation, and an Application to SVARs. *Journal of
+Applied Econometrics* 34(1), 1-17.
 
 Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 1789-1823.
 
-Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in Good
-Times and in Bad: Evidence from US Historical Data. *Journal of Political
-Economy* 126(2), 850-901.
+Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+*NBER Macroeconomics Annual* 40, 111-152.
 
 
 ## Author

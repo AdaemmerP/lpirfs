@@ -18,7 +18,7 @@
   and also accepts a numeric vector.
 * dplyr, foreach, doParallel, gridExtra, plm, lmtest and sandwich are no
   longer imported. lpirfs now imports cli, fixest, generics, lifecycle,
-  rlang, S7 and tidyselect.
+  rlang, S7, tidyselect and withr.
 
 ## Bug fixes
 
@@ -57,6 +57,38 @@
 * Recursive identification controls for the variables ordered before the
   shock (Plagborg-Møller and Wolf, 2021); `recursive(method = "jorda")`
   uses the shock matrix of a VAR as in Jordà (2005).
+* `lp_options(shock_lags = FALSE)` leaves out the lags of an observed or
+  instrumented shock, as is common with high-frequency shocks; the default
+  standard errors are then Newey-West.
+* `vcov()` returns the joint covariance of the responses across horizons,
+  from the influence functions aligned by the date of the shock (Inoue,
+  Jordà and Kuersteiner, 2026, Section 5.1). With `bands = "supt"`, `lp()`
+  reports simultaneous bands that cover all horizons of a response
+  together (Montiel Olea and Plagborg-Møller, 2019).
+* `tidy(significance = TRUE)` and `autoplot(significance = TRUE)` add the
+  significance bands of Inoue, Jordà and Kuersteiner (2026): bands around
+  zero that test whether the shock has an effect at any horizon.
+* `estimator = "bias_corrected"` applies the bias correction of Herbst and
+  Johannsen (2024) for an observed shock and
+  `recursive(method = "controls")`, with the standard errors of the
+  ordinary local projection.
+* `inference = "bootstrap"` computes percentile-t bands from a recursive
+  VAR bootstrap (Montiel Olea and Plagborg-Møller, 2021; Montiel Olea,
+  Plagborg-Møller, Qian and Wolf, 2026), with a bias-corrected VAR (Pope,
+  1990) and residual vectors drawn with replacement. It works with the
+  bias correction and with `bands = "supt"`. `lp_options(boot_reps,
+  threads)` set the number of samples and threads; `set.seed()` makes the
+  bands reproducible, whatever the number of threads.
+* `estimator = "smooth"` estimates smooth local projections (Barnichon and
+  Brownlees, 2019), with the smoothing parameter chosen by cross-validation.
+  By default the bands are those of the ordinary local projection, since
+  bands around a shrunk estimate have no guarantee of coverage;
+  `lp_options()` sets the order of the penalty, the smoothing parameter,
+  the number of blocks and the bands.
+* The defaults stay `estimator = "ols"`, `bands = "pointwise"` and
+  `inference = "analytic"`. `?lp` and the methods article describe the
+  limits of each option and the recommendations of Montiel Olea,
+  Plagborg-Møller, Qian and Wolf (2026).
 * Panel models with fixed effects, partialled out with `fixest::demean()`,
   and clustered, two-way clustered and Driscoll-Kraay standard errors.
 * `transform = "long_diff"` and `transform = "cumulative"` estimate
@@ -68,8 +100,10 @@
   `nobs()` work on the result of `lp()`.
 * New pkgdown site with a guide to get started and articles on the
   motivation for 1.0.0, migrating from earlier versions, the methods,
-  replications and performance.
-* New simulated panel data set `sim_panel` for examples.
+  replications and performance. The replications compare each new method
+  with the authors' code or published results.
+* New simulated panel data set `sim_panel` for examples, and `us_macro`,
+  the quarterly US data of Barnichon and Brownlees (2019).
 
 # lpirfs 0.2.6
 

@@ -194,21 +194,66 @@ Driscoll-Kraay standard errors, `vcov = "twoway"` clusters by unit and
 period.
 
 
+## Beyond the defaults
+
+Three arguments change the estimator and the bands. `bands = "supt"`
+gives bands that cover all horizons of a response together,
+`estimator = "bias_corrected"` corrects the responses for their
+small-sample bias, and `inference = "bootstrap"` computes the bands from
+a VAR bootstrap. Montiel Olea, Plagborg-Møller, Qian and Wolf (2026)
+recommend the last two for applied work. The bootstrap draws random
+numbers, so `set.seed()` makes it reproducible; 200 samples keep this
+example short, the default is 1000:
+
+```{r}
+set.seed(1)
+fit_boot <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected",
+  inference = "bootstrap",
+  options = lp_options(boot_reps = 200)
+)
+autoplot(fit_boot, significance = TRUE)
+```
+
+`significance = TRUE` adds significance bands around zero (Inoue, Jordà
+and Kuersteiner 2026). `estimator = "smooth"` smooths the response across
+horizons (Barnichon and Brownlees 2019).
+
+
 ## Where to go next
 
 * `vignette("migration", package = "lpirfs")` shows how to write the models
   of `lp_lin()` and the other functions of lpirfs 0.2.6 with `lp()`.
 * The article on methods explains the identification, the lags, the
-  default standard errors, states and panels in more detail.
+  default standard errors, states and panels in more detail, and each of
+  the options above with its limits.
 * The article on replications estimates the models of Jordà (2005) and
-  Ramey and Zubairy (2018).
+  Ramey and Zubairy (2018) and compares the options above with the
+  authors' code.
 * `?lp` documents every argument.
 
 
 ## References
 
+Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
+Smooth Local Projections. *Review of Economics and Statistics* 101(3),
+522-530.
+
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
+Projections. *Econometrics Journal* 29(1), 2-26.
+
 Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. *American Economic Review* 95(1), 161-182.
+
+Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+*NBER Macroeconomics Annual* 40, 111-152.
 
 Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in Good
 Times and in Bad: Evidence from US Historical Data. *Journal of Political

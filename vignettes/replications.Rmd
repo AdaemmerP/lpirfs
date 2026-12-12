@@ -12,23 +12,50 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
                       fig.height = 6, fig.align = "center")
 ```
 
-This article estimates the impulse responses of two classic applications of
-local projections with `lp()`: the monetary policy example of Jordà (2005)
-and the government spending multipliers of Ramey and Zubairy (2018), with
-the data of Auerbach and Gorodnichenko (2012). Both data sets come with
-lpirfs. It then checks the significance bands of Inoue, Jordà and
-Kuersteiner (2026) against the authors' replication code, compares the
-critical value of simultaneous bands with the code of Montiel Olea and
-Plagborg-Møller (2019), reproduces the smooth local projections of
-Barnichon and Brownlees (2019) with their code and the bias correction of
-Herbst and Johannsen (2024) with the code of Montiel Olea, Plagborg-Møller,
-Qian and Wolf (2026). Finally, it compares the bootstrap bands with the code
-of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) and of Montiel Olea
-and Plagborg-Møller (2021), and the coverage of the bootstrap with Table I
-of the latter.
+This article estimates published applications of local projections with
+`lp()` and compares the results of lpirfs with those of the original
+authors. The first two sections are classic applications: the monetary
+policy example of Jordà (2005) and the government spending multipliers of
+Ramey and Zubairy (2018). Both papers report their results as figures, so
+these sections show the estimates without a comparison table. Each of the
+remaining sections takes one of the methods added in lpirfs 1.0 and
+compares it with a computation that lpirfs did not write: the authors' code,
+run unchanged, or a table of the paper.
+
+| Paper | In `lp()` | Compared with | Tolerance in the tests |
+|---|---|---|---|
+| Jordà (2005) | `recursive(method = "jorda")` | figures only | |
+| Ramey and Zubairy (2018) | `state()` | figures only | |
+| Montiel Olea and Plagborg-Møller (2019) | `bands = "supt"` | authors' Matlab code in GNU Octave | Monte Carlo error |
+| Inoue, Jordà and Kuersteiner (2026) | `significance = TRUE` | authors' Stata code, transcribed to R; `sandwich::NeweyWest()` | `1e-8` |
+| Barnichon and Brownlees (2019) | `estimator = "smooth"` | authors' R code; their Matlab code in Octave | `1e-8` |
+| Herbst and Johannsen (2024) | `estimator = "bias_corrected"` | code of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) in Octave; Monte Carlo of the paper | `1e-10`; Monte Carlo error |
+| Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) | `inference = "bootstrap"` | authors' Matlab code in Octave | `1e-10` |
+| Montiel Olea and Plagborg-Møller (2021) | `inference = "bootstrap"` | authors' Matlab code in Octave; Table I of the paper | `1e-10`; 0.03 |
+
+The results of the authors' code were computed once, in a separate
+process, by the scripts in
+[data-raw/](https://github.com/adaemmerp/lpirfs/tree/master/data-raw), and
+are stored with the tests of lpirfs; the tests compare them with `lp()` at
+the tolerances above. In the tables below, the column `original` comes from
+these stored results, `lpirfs` is computed when this article is built, and
+`difference` is `lpirfs - original`. The figures are drawn with lpirfs and
+point to the figure of the paper they correspond to. Monte Carlo studies
+take too long to run here; their results are stored as well, and the
+scripts are linked.
 
 ```{r}
 library(lpirfs)
+
+fixture <- function(file) {
+  readRDS(file.path("..", "tests", "testthat", "fixtures", file))
+}
+
+# The table format of every comparison
+compare <- function(..., original, lpirfs) {
+  data.frame(..., original = original, lpirfs = lpirfs,
+             difference = lpirfs - original)
+}
 ```
 
 
@@ -107,9 +134,11 @@ autoplot(fit_state, shock = FF)
 `ag_data` contains quarterly government purchases (`Gov`), taxes (`Tax`) and
 GDP (`GDP`), all in logs, the seven-quarter moving average of GDP growth
 (`GDP_MA`) and the government spending shock identified by Ramey and
-Zubairy (2018) (`Gov_shock_mean`), from 1948:IV to 2008:IV. The examples
-follow the Supplementary Appendix of Ramey and Zubairy (2018) and start in
-the seventh quarter.
+Zubairy (2018) (`Gov_shock_mean`), from 1948:IV to 2008:IV. These are the
+data of Auerbach and Gorodnichenko (2012), not those of Ramey and Zubairy,
+so the responses illustrate their method rather than reproduce their
+results. The examples follow the Supplementary Appendix of Ramey and
+Zubairy (2018) and start in the seventh quarter.
 
 ```{r}
 rz <- ag_data[-(1:6), ]
@@ -167,11 +196,87 @@ irf[irf$outcome == "GDP" & irf$h %in% c(4, 8, 12), ]
 ```
 
 
+## Montiel Olea and Plagborg-Møller (2019)
+
+With `bands = "supt"`, the bands cover the whole response with the given
+probability rather than each horizon separately (Montiel Olea and
+Plagborg-Møller 2019). They use one critical value for all horizons of a
+response, from the correlation of the estimates across horizons. For the
+example of Jordà (2005):
+
+```{r, fig.height = 4}
+fit_supt <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  bands = "supt"
+)
+autoplot(fit_supt)
+```
+
+Montiel Olea and Plagborg-Møller (2019) illustrate their bands with the
+response of industrial production to a monetary policy shock in the VAR of
+Gertler and Karadi (2015), identified with an external instrument (their
+Figure 2, p. 14) and recursively (their Figure 3, p. 14). Their code
+(github.com/jm4474/Confidence_Bands, BSD-3) runs unchanged in GNU Octave
+and gives the estimated response at horizons 0 to 36 with its covariance
+matrix. The figure draws 68% bands around their estimate for the external
+instrument: pointwise, Bonferroni and sup-t, with the critical value of
+lpirfs. It corresponds to their Figure 2.
+
+```{r, fig.height = 4}
+gk <- fixture("supt_gertler_karadi.rds")
+se <- sqrt(diag(gk$iv$sigma))
+crit <- c(pointwise = gk$iv$critical[["Pwise"]],
+          Bonferroni = gk$iv$critical[["Bonferroni"]],
+          `sup-t (lpirfs)` = gk$iv$lpirfs_supt)
+bands_gk <- do.call(rbind, lapply(names(crit), function(b) {
+  data.frame(h = 0:36, estimate = gk$iv$estimate, band = b,
+             low = gk$iv$estimate - crit[[b]] * se,
+             high = gk$iv$estimate + crit[[b]] * se)
+}))
+bands_gk$band <- factor(bands_gk$band, levels = names(crit))
+ggplot2::ggplot(bands_gk, ggplot2::aes(h)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
+  ggplot2::geom_line(ggplot2::aes(y = low, colour = band)) +
+  ggplot2::geom_line(ggplot2::aes(y = high, colour = band)) +
+  ggplot2::geom_line(ggplot2::aes(y = estimate), linewidth = 1) +
+  ggplot2::scale_colour_manual(
+    values = c("#E69F00", "#56B4E9", "#009E73")
+  ) +
+  ggplot2::labs(x = "Months", y = "Industrial production", colour = NULL) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
+```
+
+**Original against lpirfs.** The 68% sup-t critical values of the authors'
+code (100,000 draws) and of lpirfs (10,000 draws), on the authors'
+covariance matrix:
+
+```{r}
+compare(
+  identification = c("external instrument", "recursive"),
+  original = c(gk$iv$critical[["supt"]], gk$recursive$critical[["supt"]]),
+  lpirfs = c(gk$iv$lpirfs_supt, gk$recursive$lpirfs_supt)
+)
+```
+
+The differences are within the Monte Carlo error of the draws. The sup-t
+critical value of the external instrument lies well below Bonferroni's
+(`r round(gk$iv$critical[["Bonferroni"]], 2)`) and not far above the
+pointwise one (`r round(gk$iv$critical[["Pwise"]], 2)`), because the
+estimates of neighbouring horizons are strongly correlated. The script is
+[data-raw/make_supt_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_supt_reference.R).
+
+
 ## Inoue, Jordà and Kuersteiner (2026)
 
 Inoue, Jordà and Kuersteiner (2026, Section 6) propose significance bands:
 bands around zero that show how far the estimates would spread if the shock
-had no effect at any horizon. The example below estimates the response of
+had no effect at any horizon. The example estimates the response of
 shelter prices to the monetary policy shocks of Bauer and Swanson (2023),
 monthly from January 1988 to December 2019, with the data of the authors'
 replication files (github.com/ojorda/Econometrics-Journal, CC0). These data
@@ -181,9 +286,7 @@ expenditures, `urate` the unemployment rate, `stir` the federal funds rate
 and `shock` the shock of Bauer and Swanson.
 
 ```{r}
-shelter <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "sigband_shelter.rds")
-)
+shelter <- fixture("sigband_shelter.rds")
 ```
 
 The outcome is the cumulative percentage change of shelter prices,
@@ -193,7 +296,10 @@ controls are 12 lags of shelter inflation, the unemployment rate and the
 federal funds rate. The shock enters only in `t`, without its lags
 (`shock_lags = FALSE`), as in the authors' code; the default standard
 errors are then Newey-West, here with 48 lags as there. The figure shows
-bands of one and two standard errors and significance bands at 5%.
+bands of one and two standard errors and significance bands at 5%. The
+paper's Figure 4 shows a different outcome, housing units completed, with
+bootstrap significance bands, so the figure has no counterpart in the
+paper.
 
 ```{r, fig.height = 4}
 fit_shelter <- lp(
@@ -245,61 +351,38 @@ fit_script <- lp(
 autoplot(fit_script, significance = TRUE)
 ```
 
-For both specifications, the estimates and Newey-West standard errors
-agree with a transcription of the analytic part of `Figure4.do`, up to
-Stata's small-sample factor. `Figure4.do` nets the shock of the controls
-once, on the sample of the first horizon, while `lp()` does so on the
-sample of each horizon; with the latter, the standard errors under the null
-agree as well, and the authors' choice changes them by up to 7%. The
-paper's Figure 4 shows a different outcome, housing units completed, with
-bootstrap significance bands.
-
-
-## Montiel Olea and Plagborg-Møller (2019)
-
-With `bands = "supt"`, the bands cover the whole response with the given
-probability rather than each horizon separately (Montiel Olea and
-Plagborg-Møller 2019). For the example of Jordà (2005):
+**Original against lpirfs.** The authors' code is written in Stata. Its
+analytic part, transcribed line by line to R, gives the estimates and the
+upper limit of the 5% significance band with Bonferroni's split for the
+first specification; the table removes the small-sample factor
+`n / (n - 1)` of Stata's `newey`, which `lp()` does not apply:
 
 ```{r}
-fit_supt <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  shock = FF,
-  lags = 4,
-  horizons = 12,
-  identify = recursive(),
-  bands = "supt"
-)
-autoplot(fit_supt)
-```
-
-Montiel Olea and Plagborg-Møller (2019) illustrate their bands with the
-response of industrial production to a monetary policy shock in the VAR of
-Gertler and Karadi (2015), identified with an external instrument (their
-Figure 2) and recursively (their Figure 3). Their code
-(github.com/jm4474/Confidence_Bands, BSD-3) runs unchanged in GNU Octave.
-On their estimated covariance matrix of the response at horizons 0 to 36,
-the 68% critical values of their code (100,000 draws) and of lpirfs (10,000
-draws) are:
-
-```{r}
-gk <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "supt_gertler_karadi.rds")
-)
-data.frame(
-  identification = c("external instrument", "recursive"),
-  pointwise = c(gk$iv$critical[["Pwise"]], gk$recursive$critical[["Pwise"]]),
-  bonferroni = c(gk$iv$critical[["Bonferroni"]],
-                 gk$recursive$critical[["Bonferroni"]]),
-  sup_t_authors = c(gk$iv$critical[["supt"]], gk$recursive$critical[["supt"]]),
-  sup_t_lpirfs = c(gk$iv$lpirfs_supt, gk$recursive$lpirfs_supt)
+sig_ref <- fixture("sigband_reference.rds")
+ref <- sig_ref$variants$horizon
+stata <- sqrt(ref$n_eta / (ref$n_eta - 1))
+at <- ref$h %in% c(0, 12, 24, 36, 48)
+ours <- tidy(fit_shelter, conf.level = 0.95, significance = TRUE)
+rbind(
+  compare(quantity = "estimate", h = ref$h[at],
+          original = ref$estimate[at],
+          lpirfs = ours$estimate[at]),
+  compare(quantity = "sig.high", h = ref$h[at],
+          original = (ref$sig.high.bonf / stata)[at],
+          lpirfs = ours$sig.high[at])
 )
 ```
 
-The differences are within the Monte Carlo error of the draws. The sup-t
-critical values lie well below Bonferroni's, because the estimates of
-neighbouring horizons are strongly correlated.
+The tests compare all horizons of both specifications, with and without
+the lags of the shock, and check the standard error under the null against
+`sandwich::NeweyWest()` on the regression of `eta` on a constant, the
+formula of Section 6.1. `Figure4.do` nets the shock of the controls once,
+on the sample of the first horizon, while `lp()` does so on the sample of
+each horizon; with the authors' choice, the standard errors under the null
+change by up to
+`r sprintf("%.0f%%", 100 * max(abs(sig_ref$variants$authors$sig.se / ref$sig.se - 1)))`.
+The script is
+[data-raw/make_sigband_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_sigband_reference.R).
 
 
 ## Barnichon and Brownlees (2019)
@@ -367,26 +450,35 @@ projection and have no guarantee of coverage; by default
 (`smooth_bands = "ols"`), `lp()` reports the bands of the ordinary local
 projection instead.
 
-The authors' `demo.R`, run unchanged with their `lproj.R`, chooses the same
-smoothing parameter and gives the same response. Its results are stored
-with the tests of lpirfs:
+**Original against lpirfs.** The authors' `demo.R`, run unchanged with
+their `lproj.R`, chooses the smoothing parameter
 
 ```{r}
-bb <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "slp_reference.rds")
-)
+bb <- fixture("slp_reference.rds")
 chosen <- bb$demo$idx_opt
-c(lambda_original = bb$demo$lambda[chosen],
-  lambda_lpirfs = glance(fit_bb)$lambda[1] * shock_ms)
-
-irf_bb <- tidy(fit_bb)
-data.frame(
-  h = irf_bb$h,
-  original = bb$demo$ir[, chosen],
-  lpirfs = irf_bb$estimate,
-  difference = irf_bb$estimate - bb$demo$ir[, chosen]
+compare(
+  quantity = "lambda",
+  original = bb$demo$lambda[chosen],
+  lpirfs = glance(fit_bb)$lambda[1] * shock_ms
 )
 ```
+
+and gives the response
+
+```{r}
+irf_bb <- tidy(fit_bb)
+compare(
+  h = irf_bb$h,
+  original = bb$demo$ir[, chosen],
+  lpirfs = irf_bb$estimate
+)
+```
+
+The tests also compare the cross-validation error of each of the 13
+values, and the standard errors of `smooth_bands = "smooth"` with the
+authors' Matlab code (`locproj.m` and `locproj_conf.m`) run unchanged in
+Octave. The script is
+[data-raw/make_slp_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_slp_reference.R).
 
 
 ## Herbst and Johannsen (2024)
@@ -401,7 +493,7 @@ recommend the correction and carry it over to recursive identification in
 their code (github.com/ckwolf92/lp_var_nberma, MIT). `estimator =
 "bias_corrected"` applies it; the standard errors and bands are those of
 the ordinary local projection, as in that code. For the example of Jordà
-(2005):
+(2005), with no counterpart in the paper:
 
 ```{r, fig.height = 4}
 fit_hj <- lp(
@@ -432,22 +524,18 @@ gap <- data.frame(
 gap[gap$h %in% c(4, 8, 12, 16, 20), ]
 ```
 
-The code of the Primer, `ir_estim(..., 'bias_corr', true)`, runs unchanged
-in GNU Octave for every response to every shock of this example and of
-`us_macro`, with four lags and horizons 0 to 20. Its results are stored with
-the tests of lpirfs. For the response of the output gap to the federal
-funds rate:
+**Original against lpirfs.** The code of Montiel Olea, Plagborg-Møller,
+Qian and Wolf (2026), `ir_estim(..., 'bias_corr', true)`, runs unchanged in
+GNU Octave for every response to every shock of this example and of
+`us_macro`, with four lags and horizons 0 to 20. For the response of the
+output gap to the federal funds rate:
 
 ```{r}
-hj <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "bc_octave.rds")
-)
-original <- unname(hj$jorda$corrected["GDP_gap:FF", ])
-data.frame(
+hj <- fixture("bc_octave.rds")
+compare(
   h = irf_hj$h,
-  original = original,
-  lpirfs = irf_hj$estimate,
-  difference = irf_hj$estimate - original
+  original = unname(hj$jorda$corrected["GDP_gap:FF", ]),
+  lpirfs = irf_hj$estimate
 )
 ```
 
@@ -477,26 +565,30 @@ largest <- sapply(c("jorda", "us_macro"), function(name) {
 signif(largest, 2)
 ```
 
+The scripts are
+[data-raw/make_bc_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_bc_octave.R)
+and, as a second check that transcribes the same code to R,
+[data-raw/make_bc_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_bc_reference.R).
+
+### The Monte Carlo of the paper
+
 Herbst and Johannsen (2024, Section 3.2) illustrate the bias with an AR(1),
 `y[t] = theta_0 eps[t] + rho y[t - 1] + nu[t]` with standard normal `eps`
 and `nu` and `theta_0 = 1`, where the researcher observes the shock `eps`
 and controls for `y[t - 1]`. Their approximate bias `B_h` (eq. 6) is a good
 guide to the bias of the ordinary local projection, and the correction
-removes most of it. The figure below repeats their Monte Carlo with `lp()`
-for two of their values of `rho` and `T`, with 5000 replications: the mean
-bias of the ordinary and of the corrected local projection and `B_h`. With
+removes most of it. The figure repeats their Monte Carlo with `lp()` for two
+of their values of `rho` and `T`, with 5000 replications: the mean bias of
+the ordinary and of the corrected local projection and `B_h`. With
 `lags = 1` and `shock_lags = FALSE`, the only control is `y[t - 1]`, as in
 the paper. It corresponds to their Figure 2 (p. 6) for the ordinary local
 projection and the left column of Figure 3 (p. 8) for the corrected one,
 which show 1,000,000 replications and also `rho = 0.99` and `T = 50`. The
-simulation takes several minutes and is not run here; its results are
-stored with the tests, and the script is
+script is
 [data-raw/sim_bias_correction.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bias_correction.R).
 
 ```{r, fig.height = 5}
-ar1 <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "bc_ar1.rds")
-)
+ar1 <- fixture("bc_ar1.rds")
 res <- ar1$results[ar1$results$spec == "paper", ]
 long <- rbind(
   data.frame(res[c("rho", "T", "h")], series = "B_h (eq. 6)",
@@ -519,35 +611,35 @@ ggplot2::ggplot(long, ggplot2::aes(h, bias, colour = series,
   ggplot2::theme(legend.position = "bottom")
 ```
 
-The table compares the mean bias of the ordinary local projection with
-`B_h` and with the bias after the correction, at selected horizons, with
-the Monte Carlo standard errors:
+**Original against lpirfs.** The bias `B_h` of eq. (6) against the mean
+bias of the ordinary local projection in the simulation with `lp()`, at
+selected horizons, with the Monte Carlo standard error and the mean bias
+after the correction:
 
 ```{r}
 sel <- res[res$h %in% c(1, 5, 10, 20), ]
-data.frame(
-  rho = sel$rho,
-  T = sel$T,
-  h = sel$h,
-  B_h = round(sel$approx, 3),
-  bias_ols = round(sel$bias_ols, 3),
-  se_ols = round(sel$se_ols, 4),
-  bias_corrected = round(sel$bias_bcc, 3),
-  se_corrected = round(sel$se_bcc, 4)
+cbind(
+  compare(rho = sel$rho, T = sel$T, h = sel$h,
+          original = sel$approx, lpirfs = sel$bias_ols),
+  mc.error = sel$se_ols,
+  bias_corrected = sel$bias_bcc
 )
 ```
 
-As in the paper, the correction removes most of the bias but not all of
-it, and it adds variance: the ratio of the mean squared errors of the
-corrected and the ordinary estimate rises above one at long horizons, as
-in the right column of their Figure 3. With the default controls of
-`lp()`, which add `eps[t - 1]`, the approximate bias is the same: the
-autocovariance term of eq. (3), `tr(Sigma_0^-1 Sigma_j)`, is `rho^j` for both
-sets of controls. The simulation stored with the tests gives nearly the same
-results for that specification.
+The tests require the mean bias to lie within 25% of `B_h` plus three
+Monte Carlo errors at every horizon from 1 to 20, as in their Figure 2, and
+the correction to reduce the absolute bias at every horizon from 2, as in
+their Figure 3. As in the paper, the correction removes most of the bias
+but not all of it, and it adds variance: the ratio of the mean squared
+errors of the corrected and the ordinary estimate rises above one at long
+horizons, as in the right column of their Figure 3. With the default
+controls of `lp()`, which add `eps[t - 1]`, the approximate bias is the
+same: the autocovariance term of eq. (3), `tr(Sigma_0^-1 Sigma_j)`, is
+`rho^j` for both sets of controls. The simulation stored with the tests
+gives nearly the same results for that specification.
 
 
-## Bootstrap bands of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026)
+## Montiel Olea, Plagborg-Møller, Qian and Wolf (2026)
 
 Montiel Olea, Plagborg-Møller, Qian and Wolf (2026, Section VII,
 recommendation h) recommend bias-corrected local projections with
@@ -558,7 +650,8 @@ projection and the bias correction of Pope (1990) generates the bootstrap
 samples, the same local projection is estimated on each sample, and the
 band comes from the quantiles of the t statistics around the response of
 the VAR. The residual vectors are drawn with replacement, as in their
-`var_boot.m` with block length 1. For the example of Jordà (2005):
+`var_boot.m` with block length 1. For the example of Jordà (2005), with no
+counterpart in the paper:
 
 ```{r, fig.height = 4}
 set.seed(2026)
@@ -575,53 +668,124 @@ fit_boot <- lp(
 autoplot(fit_boot)
 ```
 
-Their functions run unchanged in GNU Octave with the random numbers of R:
-`var_ir_estim.m` for the bootstrap VAR, `var_boot.m` for the samples,
-`ir_estim.m` on each sample and `boot_ci.m` for the bands. Their
-`ir_estim.m` corrects the bootstrap VAR only when it also corrects the
-local projections; the comparison calls these functions in turn, with the
-corrected VAR also for the uncorrected local projections, as `lp()` does.
-The results for every response to every shock of the example, with 200
-bootstrap samples, are stored with the tests. For the response of the output
-gap to the federal funds rate with the bias correction:
+**Original against lpirfs.** Their functions run unchanged in GNU Octave
+with the random numbers of R: `var_ir_estim.m` for the bootstrap VAR,
+`var_boot.m` for the samples, `ir_estim.m` on each sample and `boot_ci.m`
+for the bands. Their `ir_estim.m` corrects the bootstrap VAR only when it
+also corrects the local projections; the comparison calls these functions
+in turn, with the corrected VAR also for the uncorrected local projections,
+as `lp()` does. With 200 bootstrap samples and the same random numbers, the
+90% band of the bias-corrected response of the output gap to the federal
+funds rate is
 
 ```{r}
-boot_ref <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "boot_octave.rds")
-)
-case <- boot_ref$primer_recursive
-set.seed(case$seed)
-fit_ref <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  lags = 4,
-  horizons = 12,
-  identify = recursive(),
-  vcov = "HC1",
-  estimator = "bias_corrected",
-  inference = "bootstrap",
-  options = lp_options(boot_reps = boot_ref$settings$reps)
-)
+boot_ref <- fixture("boot_octave.rds")
+reps <- boot_ref$settings$reps
+
+# lp() for a case of the stored results, with the same random numbers
+boot_fit <- function(name, bc) {
+  case <- boot_ref[[name]]
+  set.seed(case$seed)
+  estimator <- if (bc) "bias_corrected" else "ols"
+  options <- lp_options(boot_reps = reps)
+  switch(name,
+    primer_recursive = lp(
+      interest_rules_var_data,
+      outcome = c(GDP_gap, Infl, FF),
+      lags = 4,
+      horizons = 12,
+      identify = recursive(),
+      vcov = "HC1",
+      estimator = estimator,
+      inference = "bootstrap",
+      options = options
+    ),
+    primer_observed = lp(
+      interest_rules_var_data,
+      outcome = c(GDP_gap, Infl, FF),
+      shock = GDP_gap,
+      controls = c(Infl, FF),
+      lags = 4,
+      horizons = 12,
+      vcov = "HC1",
+      estimator = estimator,
+      inference = "bootstrap",
+      options = options
+    ),
+    mopm_jorda = lp(
+      interest_rules_var_data,
+      outcome = c(GDP_gap, Infl, FF),
+      shock = FF,
+      lags = 4,
+      horizons = 12,
+      identify = recursive(),
+      vcov = "iid",
+      inference = "bootstrap",
+      options = options
+    ),
+    mopm_ar1 = lp(
+      case$data,
+      outcome = y,
+      lags = 1,
+      horizons = 12,
+      identify = recursive(),
+      vcov = "iid",
+      inference = "bootstrap",
+      options = options
+    )
+  )
+}
+
+# Largest difference of the bands over all responses and both levels,
+# relative to the width of the band. The responses are compared from h = 1:
+# at h = 0 they are set to 0 or 1, and the original has rounding noise.
+largest_band_difference <- function(name, bc) {
+  case <- boot_ref[[name]]
+  fit <- boot_fit(name, bc)
+  alphas <- boot_ref$settings$alphas
+  td <- tidy(fit, conf.level = 1 - alphas)
+  runs <- Filter(function(r) r$bc == bc, case$runs)
+  max(sapply(runs, function(run) {
+    max(sapply(seq_along(alphas), function(a) {
+      b <- td[td$outcome == case$vars[run$resp] &
+                td$shock == case$vars[run$innov] &
+                abs(td$conf.level - (1 - alphas[a])) < 1e-12, ]
+      b <- b[base::order(b$h), ][-1, ]
+      width <- (run$upper[, a] - run$lower[, a])[-1]
+      max(abs(b$conf.low - run$lower[-1, a]) / width,
+          abs(b$conf.high - run$upper[-1, a]) / width)
+    }))
+  }))
+}
+
+fit_ref <- boot_fit("primer_recursive", bc = TRUE)
 run <- Filter(function(r) r$bc && r$resp == 1 && r$innov == 3,
-              case$runs)[[1]]
+              boot_ref$primer_recursive$runs)[[1]]
 band <- tidy(fit_ref, conf.level = 0.9)
 band <- band[band$outcome == "GDP_gap" & band$shock == "FF", ]
-data.frame(
-  h = band$h,
-  original_low = run$lower[, "alpha0.1"],
-  lpirfs_low = band$conf.low,
-  original_high = run$upper[, "alpha0.1"],
-  lpirfs_high = band$conf.high,
-  difference = pmax(abs(band$conf.low - run$lower[, "alpha0.1"]),
-                    abs(band$conf.high - run$upper[, "alpha0.1"]))
+rbind(
+  compare(bound = "lower", h = band$h,
+          original = run$lower[, "alpha0.1"], lpirfs = band$conf.low),
+  compare(bound = "upper", h = band$h,
+          original = run$upper[, "alpha0.1"], lpirfs = band$conf.high)
 )
 ```
 
-The tests compare the bands at 90% and 68%, the response of the bootstrap
-VAR, the bootstrap samples and the estimates on the first samples for all
-nine responses, with and without the bias correction, and for an observed
-shock; the largest difference is of the order of `1e-12` relative to the
-width of the band. The scripts are
+Over all nine responses of the example and an observed shock, at 90% and
+68%, with and without the bias correction, the largest difference relative
+to the width of the band is
+
+```{r}
+signif(c(
+  recursive = max(largest_band_difference("primer_recursive", TRUE),
+                  largest_band_difference("primer_recursive", FALSE)),
+  observed = max(largest_band_difference("primer_observed", TRUE),
+                 largest_band_difference("primer_observed", FALSE))
+), 2)
+```
+
+The tests also compare the response of the bootstrap VAR, the bootstrap
+samples and the estimates on the first samples. The scripts are
 [data-raw/make_boot_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_boot_octave.R)
 and, as a second check that transcribes the same code to R,
 [data-raw/make_boot_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_boot_reference.R).
@@ -635,38 +799,21 @@ projections. Their `ir_estim.m` (github.com/jm4474/Lag-augmented_LocalProjection
 MIT) estimates the response to the reduced-form innovation of one variable,
 which is `recursive()` with this variable ordered last; with
 `se_homosk = true` it draws whole residual vectors with replacement and uses
-homoskedastic standard errors (`vcov = "iid"` in `lp()`). Run in Octave
-with the random numbers of R, it gives the same bands for the response of
-each variable of `interest_rules_var_data` to the federal funds rate and for
-an AR(1); the largest difference relative to the width of the band is
+homoskedastic standard errors (`vcov = "iid"` in `lp()`).
+
+**Original against lpirfs.** Run in Octave with the random numbers of R,
+their code gives the same bands for the response of each variable of
+`interest_rules_var_data` to the federal funds rate and for an AR(1). The
+largest difference relative to the width of the band is
 
 ```{r}
-largest_mopm <- sapply(c("mopm_jorda", "mopm_ar1"), function(name) {
-  case <- boot_ref[[name]]
-  data <- if (name == "mopm_ar1") case$data else interest_rules_var_data
-  set.seed(case$seed)
-  fit <- lp(
-    data,
-    outcome = tidyselect::all_of(case$vars),
-    shock = tidyselect::all_of(case$vars[case$runs[[1]]$innov]),
-    lags = case$lags,
-    horizons = 12,
-    identify = recursive(order = tidyselect::all_of(case$vars)),
-    vcov = "iid",
-    inference = "bootstrap",
-    options = lp_options(boot_reps = boot_ref$settings$reps)
-  )
-  band <- tidy(fit, conf.level = 0.9)
-  max(sapply(case$runs, function(run) {
-    b <- band[band$outcome == case$vars[run$resp], ]
-    w <- run$upper[, 1] - run$lower[, 1]
-    k <- -1 # their responses start at h = 1
-    max(abs(b$conf.low[k] - run$lower[k, 1]) / w[k],
-        abs(b$conf.high[k] - run$upper[k, 1]) / w[k])
-  }))
-})
-signif(largest_mopm, 2)
+signif(c(
+  jorda = largest_band_difference("mopm_jorda", FALSE),
+  ar1 = largest_band_difference("mopm_ar1", FALSE)
+), 2)
 ```
+
+### Table I of the paper
 
 Table I of the paper (p. 1797) reports the coverage of 90% intervals in
 an AR(1), `y[t] = rho y[t - 1] + u[t]` with standard normal `u` and
@@ -680,19 +827,15 @@ coverage of `lp()` in 5000 repetitions with 1000 bootstrap samples each,
 next to the published column (5000 repetitions with 2000 samples) and next
 to the authors' code with the i.i.d. bootstrap and homoskedastic standard
 errors (`dgp.type = 'homosk'` in their `run_sim_ar1.m`; 500 repetitions
-with 1000 samples). The simulations take long and are not run here; the
+with 1000 samples). It corresponds to the column LP-LA_b of Table I. The
 scripts are
 [data-raw/sim_bootstrap.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap.R)
 and
 [data-raw/sim_bootstrap_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap_octave.R).
 
 ```{r, fig.height = 4}
-sim <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "boot_sim.rds")
-)
-sim_oct <- readRDS(
-  file.path("..", "tests", "testthat", "fixtures", "boot_sim_octave.rds")
-)
+sim <- fixture("boot_sim.rds")
+sim_oct <- fixture("boot_sim_octave.rds")
 hc1 <- sim$table1
 oct <- sim_oct$results
 cov_long <- rbind(
@@ -719,25 +862,27 @@ ggplot2::ggplot(cov_long, ggplot2::aes(h, coverage, colour = series,
   ggplot2::theme(legend.position = "bottom")
 ```
 
-Coverage and median length of the 90% intervals, Table I against `lp()`
-with HC1:
+**Original against lpirfs.** The coverage of the 90% intervals in Table I
+against that of `lp()` with HC1:
 
 ```{r}
-data.frame(
+compare(
   rho = hc1$rho,
   h = hc1$h,
-  coverage_original = hc1$coverage_published,
-  coverage_lpirfs = round(hc1$coverage, 3),
-  difference = round(hc1$coverage - hc1$coverage_published, 3),
-  length_original = hc1$median_length_published,
-  length_lpirfs = round(hc1$median_length, 3)
+  original = hc1$coverage_published,
+  lpirfs = hc1$coverage
 )
 ```
 
-In every cell, the coverage of `lp()` lies within 0.03 of the table, about
-three Monte Carlo errors. As in the paper, the intervals cover clearly too
-rarely only with a unit root at long horizons (`rho = 1`, `h >= 36`), which
-the authors explain with their theory (p. 1798).
+In every cell, the coverage of `lp()` lies within
+`r sprintf("%.3f", max(abs(hc1$coverage - hc1$coverage_published)))` of
+the table, at most about three Monte Carlo errors (0.03 is the tolerance).
+The median length of the intervals differs from that in the table by at
+most
+`r sprintf("%.0f%%", 100 * max(abs(hc1$median_length / hc1$median_length_published - 1)))`.
+As in the paper, the intervals cover clearly too rarely only with a unit
+root at long horizons (`rho = 1`, `h >= 36`), which the authors explain with
+their theory (p. 1798).
 
 
 ## References
@@ -784,12 +929,12 @@ Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
 Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
 *NBER Macroeconomics Annual* 40, 111-152. https://doi.org/10.1086/738945
 
+Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
+Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+
 Pope, A. L. (1990). Biases of Estimators in Multivariate Non-Gaussian
 Autoregressions. *Journal of Time Series Analysis* 11(3), 249-258.
 https://doi.org/10.1111/j.1467-9892.1990.tb00056.x
-
-Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
-Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
 
 Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in Good
 Times and in Bad: Evidence from US Historical Data. *Journal of Political
