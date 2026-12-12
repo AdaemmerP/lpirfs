@@ -101,8 +101,11 @@ test_that("lag_lengths(p, shock = 0) reproduces the saved responses", {
                   panel = panel(id, year, fe = "twoways"))
   )
   expect_setequal(names(fits), names(ref))
+  # The fixture was computed on one platform; linear algebra libraries
+  # differ in the last digits.
   for (nm in names(fits)) {
-    expect_identical(fits[[nm]]@irf[names(ref[[nm]])], ref[[nm]], label = nm)
+    expect_equal(fits[[nm]]@irf[names(ref[[nm]])], ref[[nm]],
+                 tolerance = 1e-10, label = nm)
   }
 })
 
