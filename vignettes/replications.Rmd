@@ -14,11 +14,13 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
 
 This article estimates published applications of local projections with
 `lp()` and compares the results of lpirfs with those of the original
-authors. The first two sections are classic applications: the monetary
-policy example of Jordà (2005) and the government spending multipliers of
-Ramey and Zubairy (2018). Both papers report their results as figures, so
-these sections show the estimates without a comparison table. Each of the
-remaining sections takes one of the methods added in lpirfs 1.0 and
+authors. The first three sections are classic applications: the monetary
+policy example of Jordà (2005), the government spending multipliers of
+Ramey and Zubairy (2018) and the panel LP-IV of Jordà, Schularick and
+Taylor (2020). The first two papers report their results as figures, so
+these sections show the estimates without a comparison table; the third
+compares `lp()` with `fixest::feols()` and sets its results beside the
+table of the paper. Each of the remaining sections takes one of the methods added in lpirfs 1.0 and
 compares it with a computation that lpirfs did not write: the authors' code,
 run unchanged, or a table of the paper.
 
@@ -26,6 +28,7 @@ run unchanged, or a table of the paper.
 |---|---|---|---|
 | Jordà (2005) | `recursive(method = "jorda")` | figures only | |
 | Ramey and Zubairy (2018) | `state()` | figures only | |
+| Jordà, Schularick and Taylor (2020) | `panel()` with `iv()` | `fixest::feols()`; Table 4 of the paper, approximately | `1e-8` |
 | Montiel Olea and Plagborg-Møller (2019) | `bands = "supt"` | authors' Matlab code in GNU Octave | Monte Carlo error |
 | Inoue, Jordà and Kuersteiner (2026) | `significance = TRUE` | authors' Stata code, transcribed to R; `sandwich::NeweyWest()` | `1e-8` |
 | Barnichon and Brownlees (2019) | `estimator = "smooth"` | authors' R code; their Matlab code in Octave | `1e-8` |
@@ -280,6 +283,218 @@ example to compare the regimes at selected horizons:
 irf <- tidy(fit_rz)
 irf[irf$outcome == "GDP" & irf$h %in% c(4, 8, 12), ]
 ```
+
+
+## Jordà, Schularick and Taylor (2020)
+
+Jordà, Schularick and Taylor (2020) estimate the effect of monetary policy
+in a panel of 17 advanced economies from 1870 to 2006. Their instrument
+comes from the trilemma of international finance: a country that pegs its
+exchange rate and allows capital to move freely has to follow the interest
+rate of the base country it pegs to. Changes in the base rate that the base
+country's own economy does not predict move the short rate of the pegging
+country for reasons that have nothing to do with its own economy. The
+responses are local average treatment effects for pegs, estimated by panel
+LP-IV with country fixed effects and standard errors clustered by country
+(Sections 2 to 4 of the paper).
+
+This section re-estimates Table 4 of the paper (p. 31), the responses of
+real GDP per capita and of consumer prices to a rise in the short rate by
+one percentage point, by LP-OLS and LP-IV. It is an approximate
+re-estimation, for two reasons. The authors publish no code, so the
+specification follows the text of the paper. And the data are those of
+release R6 of the JST Macrohistory Database (Jordà, Schularick and Taylor
+2017), which has been revised since the paper was written. The database is
+licensed CC BY-NC-SA 4.0 and is not part of lpirfs: the code below
+downloads it, together with the instrument that the authors provide on
+their website, and this article shows results that were computed in
+advance.
+
+```{r, eval = FALSE}
+library(dplyr)
+
+r6_file <- tempfile(fileext = ".dta")
+iv_file <- tempfile(fileext = ".csv")
+download.file(
+  "https://www.macrohistory.net/app/download/9834512469/JSTdatasetR6.dta",
+  r6_file,
+  mode = "wb"
+)
+download.file(
+  "https://drive.google.com/uc?export=download&id=1SvJ7oZ-3ROnSHXWFhSmiPhcgYC0Cm0uw",
+  iv_file,
+  mode = "wb"
+)
+```
+
+The data preparation follows Section 4 of the paper. The outcome at
+horizon `h` is the change of the log level from `t - 1` to `t + h`, in
+percent; it is the sum of the first differences from `t` to `t + h`
+(`transform = "cumulative"`). The shock is the change in the short rate in
+`t`, instrumented by the trilemma instrument. The controls are the first
+differences of nine variables in `t`, except the outcome and the short
+rate, two lags of all of them and world GDP growth with two lags. Their
+coefficients may differ in 1973-1980, the years of the two oil crises, as
+in the paper. Real stock prices are not in release R6; the code
+builds them from the capital gains on equity. The shock dates are the years
+in which a country pegs in `t` and in `t - 1`, without the world wars.
+
+```{r, file = file.path("..", "tests", "testthat", "jst_trilemma_data.R"), eval = FALSE}
+```
+
+Two steps of this preparation let `lp()` estimate on the pegs only. The
+shock `d_stir_peg` is missing outside the shock dates, so these years drop
+out of the regressions. They stay in the data, because the outcomes of the
+following years and the lags of the controls come from them. And the lags
+are built as columns and enter, like the values in `t`, through
+`contemporaneous`, so `lp()` itself adds no lags (`lags = 0`). The LP-IV
+response of GDP is then:
+
+```{r, eval = FALSE}
+fit_gdp <- lp(
+  jst,
+  outcome = d_lgdp,
+  shock = d_stir_peg,
+  lags = 0,
+  contemporaneous = all_of(jst_controls("d_lgdp")),
+  horizons = 4,
+  identify = iv(z),
+  panel = panel(iso, year, fe = "individual"),
+  transform = "cumulative",
+  vcov = "cluster",
+  level = c(0.68, 0.90),
+  options = lp_options(sample = "fixed")
+)
+```
+
+Without `identify`, the same call gives LP-OLS on the same years. For the
+sample after the Second World War, `d_stir_peg` is set to missing before
+1948. All eight specifications were estimated with lp() and with
+`fixest::feols()` on the same rows; the results are stored with the tests
+of lpirfs
+([data-raw/make_jst_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_jst_reference.R)).
+
+```{r}
+jst_ref <- fixture("jst_trilemma_reference.rds")
+lpirfs_jst <- jst_ref$lpirfs[jst_ref$lpirfs$conf.level == 0.90, ]
+```
+
+The figure corresponds to Figure 1 of the paper (p. 34): the full sample
+and the sample after WW2 in the columns, GDP and prices in the rows, LP-IV
+with bands of 68% and 90% (one standard error and 90% in the paper), and
+LP-OLS as a dashed line. The
+points are the estimates of Table 4. The vertical axes extend below those
+of Figure 1 (-4 for GDP, -6 for prices) where the bands on release R6
+reach further.
+
+```{r, fig.width = 7, fig.height = 6}
+panels <- function(d) {
+  d$sample <- factor(d$sample, c("full", "postwar"),
+                     c("Full sample", "Post-WW2"))
+  d$outcome <- factor(d$outcome, c("gdp", "cpi"),
+                      c("Real GDP per capita", "Price level"))
+  d$method <- factor(d$method, c("iv", "ols"), c("LP-IV", "LP-OLS"))
+  d
+}
+lines <- panels(lpirfs_jst)
+bands <- panels(jst_ref$lpirfs[jst_ref$lpirfs$method == "iv", ])
+paper <- panels(jst_ref$paper)
+# The axes of Figure 1, extended where the bands reach further
+corners <- panels(data.frame(
+  sample = rep(c("full", "postwar"), each = 4),
+  outcome = rep(c("gdp", "gdp", "cpi", "cpi"), 2),
+  method = "iv",
+  h = 0,
+  estimate = rep(c(-4, 0.5, -6, 0.5), 2)
+))
+colours <- c("LP-IV" = "#0072B2", "LP-OLS" = "#D55E00")
+
+ggplot2::ggplot(lines, ggplot2::aes(h, estimate)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_blank(data = corners) +
+  ggplot2::geom_ribbon(
+    data = bands[bands$conf.level == 0.90, ],
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    fill = "#0072B2", alpha = 0.15
+  ) +
+  ggplot2::geom_ribbon(
+    data = bands[bands$conf.level == 0.68, ],
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    fill = "#0072B2", alpha = 0.25
+  ) +
+  ggplot2::geom_line(
+    ggplot2::aes(colour = method, linetype = method),
+    linewidth = 0.7
+  ) +
+  ggplot2::geom_point(
+    data = paper,
+    ggplot2::aes(colour = method, shape = "Table 4 of the paper"),
+    size = 1.8
+  ) +
+  ggplot2::facet_grid(outcome ~ sample, scales = "free_y") +
+  ggplot2::scale_colour_manual(values = colours) +
+  ggplot2::scale_linetype_manual(values = c("LP-IV" = "solid",
+                                            "LP-OLS" = "dashed")) +
+  ggplot2::scale_shape_manual(values = 1) +
+  ggplot2::labs(x = "Year", y = "Percent", colour = NULL, linetype = NULL,
+                shape = NULL) +
+  ggplot2::theme_bw() +
+  ggplot2::theme(legend.position = "bottom",
+                 panel.grid.major.y = ggplot2::element_blank(),
+                 panel.grid.minor.y = ggplot2::element_blank())
+```
+
+**Table 4 against lpirfs.** The estimates of the paper and of `lp()` on
+release R6, with their standard errors:
+
+```{r}
+table4 <- merge(jst_ref$paper, lpirfs_jst,
+                by = c("sample", "outcome", "method", "h"),
+                suffixes = c(".paper", ".lpirfs"))
+table4 <- table4[order(table4$sample, -xtfrm(table4$outcome),
+                       -xtfrm(table4$method), table4$h), ]
+table4 <- data.frame(
+  table4[c("sample", "outcome", "method", "h")],
+  paper = sprintf("%.2f (%.2f)", table4$estimate.paper,
+                  table4$std.error.paper),
+  lpirfs = sprintf("%.2f (%.2f)", table4$estimate.lpirfs,
+                   table4$std.error.lpirfs)
+)
+rownames(table4) <- NULL
+table4
+```
+
+The results on release R6 tell the story of the paper. LP-OLS finds small
+responses, close to zero for prices. LP-IV finds that output falls by
+3.4% in the full sample and by 1.5% after WW2 over four years, against
+2.6% and 1.7% in the paper. Prices
+fall by more than in the paper after WW2 (by 3.9% against 1.5%) and by
+less in the full sample (by 1.1% against 3.2%), where the response is not
+different from zero at the usual levels. The regressions use
+`r lpirfs_jst$n[lpirfs_jst$sample == "full"][1]` observations in the full
+sample and `r lpirfs_jst$n[lpirfs_jst$sample == "postwar"][1]` after WW2,
+against 639 and 497 in the paper. The differences have several possible
+sources: the data revisions since the paper, the stock prices built from
+capital gains, and details that the paper does not spell out, such as the
+construction of world GDP growth and of the sample.
+
+**`fixest` against lpirfs.** The comparison that tests `lp()` is the one
+with `feols()` on the same data and rows. Over all eight specifications and
+five horizons, the largest relative differences are:
+
+```{r}
+both <- merge(jst_ref$fixest, lpirfs_jst,
+              by = c("sample", "outcome", "method", "h"),
+              suffixes = c(".fixest", ".lpirfs"))
+c(
+  estimate = max(abs(both$estimate.lpirfs / both$estimate.fixest - 1)),
+  std.error = max(abs(both$std.error.lpirfs / both$std.error.fixest - 1)),
+  observations = max(abs(both$n.lpirfs - both$n.fixest))
+)
+```
+
+The tests repeat this comparison at a relative tolerance of `1e-8` when
+the data can be downloaded; they are skipped on CRAN and offline.
 
 
 ## Montiel Olea and Plagborg-Møller (2019)
@@ -1057,6 +1272,14 @@ https://doi.org/10.1093/ectj/utaf004
 
 Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
 Projections. *American Economic Review* 95(1), 161-182.
+
+Jordà, Ò., Schularick, M. and Taylor, A. M. (2017). Macrofinancial History
+and the New Business Cycle Facts. *NBER Macroeconomics Annual 2016* 31,
+213-263. https://doi.org/10.1086/690241
+
+Jordà, Ò., Schularick, M. and Taylor, A. M. (2020). The Effects of
+Quasi-Random Monetary Experiments. *Journal of Monetary Economics* 112,
+22-40. https://doi.org/10.1016/j.jmoneco.2019.01.021
 
 Montiel Olea, J. L. and Plagborg-Møller, M. (2019). Simultaneous Confidence
 Bands: Theory, Implementation, and an Application to SVARs. *Journal of
