@@ -3,7 +3,7 @@
 # pkgload::load_all() compiles the C++ code without optimisation, so this
 # script uses the installed package:
 #
-#   R CMD INSTALL .
+#   R CMD INSTALL --preclean .
 #   Rscript bench/lp_bootstrap.R
 
 library(lpirfs)

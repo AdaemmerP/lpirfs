@@ -11,9 +11,23 @@ loaded by `pkgload::load_all()`.
 | `lp_panel.R` | `lp()` for a large panel with two-way fixed effects, with one and with the default number of fixest threads |
 | `demean.R` | `fixest::demean()` against alternating projections in base R, per horizon |
 | `lp_bootstrap.R` | `lp(inference = "bootstrap")` with B = 1000 for the example of Jordà (2005), with one and two threads; needs the installed package, since `pkgload::load_all()` compiles the C++ code without optimisation |
+| `compare_0.2.6.R` | The functions of lpirfs 0.2.6, for the comparison with `compare_1.0.R`; run with `R_LIBS=~/R/lpirfs-0.2.6` |
+| `compare_1.0.R` | `lp()` for the same models as `compare_0.2.6.R`, and the methods added in 1.0, including the bootstrap for a large system (about half an hour in total); needs the installed package |
+| `compare_fixest.R` | `lp()` against `fixest::feols()` for panel local projections |
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
 
+`bench_data.R` holds the data and the timing function of the `compare_*`
+scripts. With `BENCH_LOG` set to a file name, they append each case to it as
+soon as it finishes.
+
+`devtools::load_all()` and `devtools::test()` compile the C++ code without
+optimisation and leave the object files in `src/`. Install with
+`R CMD INSTALL --preclean .` before timing, which compiles them again.
+
 ## Results
+
+The results of the `compare_*` scripts are reported in the article
+"Performance" of the website.
 
 Medians from `bench::mark()`, 10 December 2026: R 4.6.0 on Ubuntu 26.04,
 Intel Core Ultra 7 258V (8 cores), OpenBLAS 0.3.32 (pthreads).
