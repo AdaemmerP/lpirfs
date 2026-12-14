@@ -1,8 +1,8 @@
-# lp() with recursive(method = "jorda") against lpirfs 0.2.5. The point
+# lp() with recursive(method = "jorda") against lpirfs 0.2.6. The point
 # estimates must agree; the bands against the variance d' V d of the linear
 # combination of the first-lag coefficients (Jorda 2005).
 
-# Responses as an array outcome x horizon x shock, the layout of 0.2.5.
+# Responses as an array outcome x horizon x shock, the layout of 0.2.6.
 irf_array <- function(fit, what = "estimate", state = NA) {
   irf <- tidy(fit)
   irf <- irf[if (is.na(state)) is.na(irf$state) else irf$state %in% state, ]
@@ -36,7 +36,7 @@ expect_golden_jorda <- function(id, tolerance = 1e-8) {
   invisible(fit)
 }
 
-test_that("the method of Jorda (2005) reproduces lpirfs 0.2.5", {
+test_that("the method of Jorda (2005) reproduces lpirfs 0.2.6", {
   for (id in c("lin_example", "lin_trend_1", "lin_trend_2", "lin_nw_lag")) {
     expect_golden_jorda(id)
   }
@@ -102,7 +102,7 @@ test_that("a shock of one standard deviation is a column of the Cholesky factor"
   expect_irf_equal(irf, case$result$irf_lin_mean)
 })
 
-test_that("select_lags() chooses the lag length of the VAR as 0.2.5 does", {
+test_that("select_lags() chooses the lag length of the VAR as 0.2.6 does", {
   for (crit in c("AIC", "AICc", "BIC")) {
     case <- golden_case(paste0("lin_", crit))
     a <- case$args
@@ -142,7 +142,7 @@ state_array <- function(fit, state, what = "estimate") {
   irf_array(fit, what, state)
 }
 
-test_that("state() reproduces lp_nl() of lpirfs 0.2.5", {
+test_that("state() reproduces lp_nl() of lpirfs 0.2.6", {
   for (id in c("nl_dummy_vignette", "nl_dummy_lagged", "nl_equal_lags")) {
     case <- golden_case(id)
     fit  <- lp_nl_case(case)
@@ -192,7 +192,7 @@ lp_iv_case <- function(case, data = as.data.frame(case$args$endog_data),
                           nw_lag = nw_lag))
 }
 
-test_that("an observed shock reproduces lp_lin_iv() of lpirfs 0.2.5", {
+test_that("an observed shock reproduces lp_lin_iv() of lpirfs 0.2.6", {
   for (id in c("liniv_example", "liniv_trend_1", "liniv_trend_2")) {
     case <- golden_case(id)
     expect_irf_equal(irf_array(lp_iv_case(case))[, , 1],
@@ -290,7 +290,7 @@ lp_panel_case <- function(id, vcov, lags = 0, ...) {
      vcov = vcov, options = lp_options(nw_lag = 2), ...)
 }
 
-test_that("lp() reproduces lp_lin_panel() of lpirfs 0.2.5", {
+test_that("lp() reproduces lp_lin_panel() of lpirfs 0.2.6", {
   # Classical standard errors with the absorbed fixed effects in the degrees
   # of freedom, as plm
   expect_golden_panel("pan_plain", lp_panel_case("pan_plain", "iid"))
@@ -320,7 +320,7 @@ test_that("lp() reproduces lp_lin_panel() of lpirfs 0.2.5", {
                                     contemporaneous = w))
 })
 
-test_that("state() reproduces lp_nl_panel() of lpirfs 0.2.5", {
+test_that("state() reproduces lp_nl_panel() of lpirfs 0.2.6", {
   logistic <- function(lag = 1) {
     state(w, transition = "logistic", gamma = 3, lag = lag)
   }

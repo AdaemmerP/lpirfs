@@ -1,7 +1,7 @@
-test_that("golden fixtures cover all six functions of 0.2.5", {
-  golden <- read_golden("golden_0.2.5.rds")
+test_that("golden fixtures cover all six functions of 0.2.6", {
+  golden <- read_golden("golden_0.2.6.rds")
 
-  expect_equal(golden$meta$lpirfs, "0.2.5")
+  expect_equal(golden$meta$lpirfs, "0.2.6")
   funs <- vapply(golden$cases, `[[`, "", "fun")
   expect_setequal(
     unique(funs),
@@ -15,26 +15,21 @@ test_that("golden fixtures cover all six functions of 0.2.5", {
   }
 })
 
-test_that("corrected bands keep the point estimates and the last shock", {
-  bands <- read_golden("golden_bands_corrected.rds")
+test_that("Cholesky cases keep the shock matrix and ordered bands", {
+  golden <- read_golden("golden_0.2.6.rds")$cases
+  ids <- names(golden)[vapply(golden, function(x) !is.null(x$result$shock_matrix), TRUE)]
+  expect_gt(length(ids), 0)
 
-  for (id in names(bands$cases)) {
-    b   <- bands$cases[[id]]
-    old <- golden_case(id)$result
-    nms <- grep("^irf_", names(b), value = TRUE)
-    K   <- ncol(b$shock_matrix)
-
-    for (nm in grep("_mean$", nms, value = TRUE)) {
-      expect_irf_equal(b[[nm]], old[[nm]])
-    }
-    # The last-ordered shock is a unit vector in d, so d' V d is the
-    # variance of a single coefficient.
-    for (prefix in sub("_mean$", "", grep("_mean$", nms, value = TRUE))) {
-      low <- paste0(prefix, "_low")
-      up  <- paste0(prefix, "_up")
-      expect_irf_equal(b[[low]][, , K], old[[low]][, , K])
-      expect_irf_equal(b[[up]][, , K], old[[up]][, , K])
-      expect_true(all(b[[low]] <= b[[up]]), info = id)
+  for (id in ids) {
+    res <- golden[[id]]$result
+    K   <- ncol(res$shock_matrix)
+    # The shock matrix is lower triangular, as from a Cholesky factor.
+    expect_true(all(res$shock_matrix[upper.tri(res$shock_matrix)] == 0),
+                info = id)
+    for (prefix in sub("_mean$", "", grep("^irf_.*_mean$", names(res), value = TRUE))) {
+      expect_equal(dim(res[[paste0(prefix, "_low")]])[3], K, info = id)
+      expect_true(all(res[[paste0(prefix, "_low")]] <= res[[paste0(prefix, "_up")]]),
+                  info = id)
     }
   }
 })

@@ -1,24 +1,20 @@
-# Reference values from lpirfs 0.2.5 for the tests of lp().
+# Reference values from lpirfs 0.2.6 for the tests of lp().
 #
 # Run from the package root, after data-raw/make_sim_panel.R, with lpirfs
-# 0.2.5 installed in a separate library:
+# 0.2.6 installed in a separate library:
 #
-#   R_LIBS=~/R/lpirfs-0.2.5 Rscript data-raw/make_golden.R
+#   R_LIBS=~/R/lpirfs-0.2.6 Rscript data-raw/make_golden.R
 #
-# The lp_*() functions of 0.2.5 start worker processes, which find that
+# The lp_*() functions of 0.2.6 start worker processes, which find that
 # library only through R_LIBS.
 #
-# Writes
-#   tests/testthat/fixtures/golden_0.2.5.rds
-#     One entry per case: the function, its arguments (including generated
-#     inputs, so that tests do not depend on the state of the random number
-#     generator) and the impulse responses, bands and diagnostics.
-#   tests/testthat/fixtures/golden_bands_corrected.rds
-#     Bands for the Cholesky-identified cases of lp_lin() and lp_nl(), based
-#     on the variance of the linear combination d' V d of the coefficients
-#     on the first lag (Jorda 2005), with the same Newey-West covariance V.
+# Writes tests/testthat/fixtures/golden_0.2.6.rds: one entry per case with
+# the function, its arguments (including generated inputs, so that tests do
+# not depend on the state of the random number generator) and the impulse
+# responses, bands and diagnostics. Cases of lp_lin() and lp_nl() also keep
+# the shock matrix of the Cholesky identification.
 
-stopifnot(packageVersion("lpirfs") == "0.2.5")
+stopifnot(packageVersion("lpirfs") == "0.2.6")
 suppressPackageStartupMessages(library(lpirfs))
 
 load("data/sim_panel.rda")
@@ -340,8 +336,11 @@ for (id in names(cases)) {
 # For lp_lin() and lp_nl() with Cholesky identification, the response of
 # variable k to shock s at horizon h is b' d_s, where b holds the
 # coefficients on the first lag (per state for lp_nl()) and d_s is column s
-# of the shock matrix. Its variance is d_s' V d_s (Jorda 2005).
-lc_bands <- function(res, case) {
+# of the shock matrix. Its variance is d_s' V d_s (Jorda 2005). The
+# half-widths computed here from the Newey-West covariance V must reproduce
+# the bands of 0.2.6; this confirms that d, V and the coefficient positions
+# are read correctly. The tests of lp() need d.
+check_bands <- function(id, res, case) {
   sp   <- res$specs
   args <- case$args
   K    <- sp$endog
@@ -360,48 +359,30 @@ lc_bands <- function(res, case) {
     blocks <- list(s1 = 2:(K + 1), s2 = s2:(s2 + K - 1))
   }
 
-  hw_sum <- hw_lc <- lapply(blocks, function(b) array(NA_real_, c(K, H, K)))
-  for (h in seq_len(H)) {
-    yy <- y[h:nrow(y), , drop = FALSE]
-    xx <- x[seq_len(nrow(x) - h + 1), , drop = FALSE]
-    lag_nw <- if (is.null(args$nw_lag)) h else args$nw_lag
-    for (k in seq_len(K)) {
-      V <- lpirfs:::newey_west(yy[, k], xx, lag_nw)[[2]]
-      for (b in names(blocks)) {
-        Vb <- V[blocks[[b]], blocks[[b]]]
-        se <- sqrt(diag(Vb))
+  for (b in names(blocks)) {
+    nm <- if (b == "lin") "irf_lin" else paste0("irf_", b)
+    hw <- array(NA_real_, c(K, H, K))
+    for (h in seq_len(H)) {
+      yy <- y[h:nrow(y), , drop = FALSE]
+      xx <- x[seq_len(nrow(x) - h + 1), , drop = FALSE]
+      lag_nw <- if (is.null(args$nw_lag)) h else args$nw_lag
+      for (k in seq_len(K)) {
+        Vb <- lpirfs:::newey_west(yy[, k], xx, lag_nw)[[2]][blocks[[b]],
+                                                           blocks[[b]]]
         for (s in seq_len(K)) {
-          hw_sum[[b]][k, h, s] <- cz * sum(se * d[, s])
-          hw_lc[[b]][k, h, s]  <- cz * sqrt(drop(t(d[, s]) %*% Vb %*% d[, s]))
+          hw[k, h, s] <- cz * sqrt(drop(t(d[, s]) %*% Vb %*% d[, s]))
         }
       }
     }
-  }
-
-  out <- list()
-  for (b in names(blocks)) {
-    nm   <- if (b == "lin") "irf_lin" else paste0("irf_", b)
     mean <- res[[paste0(nm, "_mean")]]
     up   <- res[[paste0(nm, "_up")]]
-
-    # The half-widths sum(se * d) must reproduce the bands of 0.2.5; this
-    # confirms that d, V and the coefficient positions are read correctly.
-    dev <- max(abs(up[, -1, , drop = FALSE] - mean[, -1, , drop = FALSE] -
-                     hw_sum[[b]]))
+    dev  <- max(abs(up[, -1, , drop = FALSE] - mean[, -1, , drop = FALSE] - hw))
     if (dev > 1e-10) {
-      stop("Bands of 0.2.5 not reproduced for block ", b, " (max. dev. ",
-           signif(dev, 3), ")", call. = FALSE)
+      stop("Case '", id, "': bands of 0.2.6 not reproduced for block ", b,
+           " (max. dev. ", signif(dev, 3), ")", call. = FALSE)
     }
-
-    low_lc <- up_lc <- mean
-    low_lc[, -1, ] <- mean[, -1, , drop = FALSE] - hw_lc[[b]]
-    up_lc[, -1, ]  <- mean[, -1, , drop = FALSE] + hw_lc[[b]]
-    out[[paste0(nm, "_mean")]] <- mean
-    out[[paste0(nm, "_low")]]  <- low_lc
-    out[[paste0(nm, "_up")]]   <- up_lc
   }
-  out$shock_matrix <- d
-  out
+  d
 }
 
 # Fixed lag lengths and plain Newey-West covariance, as in lp().
@@ -413,11 +394,9 @@ lc_ids <- names(cases)[vapply(names(cases), function(id) {
     !isFALSE(a$use_nw) && !isTRUE(a$nw_prewhite) && !isTRUE(a$adjust_se)
 }, logical(1))]
 
-bands_corrected <- list()
 for (id in lc_ids) {
   message("Bands from d' V d for ", id)
-  bands_corrected[[id]] <- c(list(fun = cases[[id]]$fun),
-                             lc_bands(fitted[[id]], cases[[id]]))
+  golden[[id]]$result$shock_matrix <- check_bands(id, fitted[[id]], cases[[id]])
 }
 
 
@@ -429,9 +408,7 @@ meta <- list(lpirfs = as.character(packageVersion("lpirfs")),
 
 dir.create("tests/testthat/fixtures", showWarnings = FALSE, recursive = TRUE)
 saveRDS(list(meta = meta, cases = golden),
-        "tests/testthat/fixtures/golden_0.2.5.rds", compress = "xz")
-saveRDS(list(meta = meta, cases = bands_corrected),
-        "tests/testthat/fixtures/golden_bands_corrected.rds", compress = "xz")
+        "tests/testthat/fixtures/golden_0.2.6.rds", compress = "xz")
 
-message(length(golden), " cases and ", length(bands_corrected),
-        " sets of corrected bands written.")
+message(length(golden), " cases written; bands of ", length(lc_ids),
+        " Cholesky cases checked against d' V d.")
