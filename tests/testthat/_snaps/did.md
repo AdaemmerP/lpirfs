@@ -1,3 +1,11 @@
+# outcomes that the lags reproduce are set to zero
+
+    Code
+      fit <- did_fit(d, lags = 2, identify = diff_in_diff(pre = 3))
+    Message
+      Set the estimate at horizon -2 to zero: the lagged outcomes in the regression reproduce `y[t + h] - y[t - 1]` there.
+      i It carries no information about pre-trends.
+
 # a horizon without clean controls gives NA with a warning
 
     Code

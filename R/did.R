@@ -767,10 +767,16 @@ did_fit <- function(spec, des, call) {
   out$r2 <- unname(fit$stats[1, "r2"])
   out$adj_r2 <- unname(fit$stats[1, "adj_r2"])
   psi <- fit$psi
-  if (set_by_construction(fit$resid, des$Y)) {
+  others <- des$X[, colnames(des$X) != "treat", drop = FALSE]
+  without_treatment <- if (ncol(others) > 0) {
+    base::qr.resid(base::qr(others), des$Y)
+  } else {
+    des$Y
+  }
+  if (set_by_construction(without_treatment, des$Y)) {
     out$estimate <- 0
     out$se <- 0
-    out$by_construction <- TRUE
+    out$by_construction <- ncol(others) > 0
     psi[] <- 0
   }
   out$influence <- panel_influence(psi, des, spec@vcov)
@@ -792,7 +798,9 @@ note_by_construction <- function(h) {
 
 # An outcome that the regressors besides the treatment reproduce exactly,
 # such as y[t - 2] - y[t - 1] with two lags of the outcome, has the effect
-# zero by construction.
+# zero by construction. `resid` is the outcome net of those regressors,
+# without the treatment: an outcome that the treatment explains is not
+# reproduced by the others.
 set_by_construction <- function(resid, Y) {
   scale <- sqrt(sum(Y^2))
   sqrt(sum(resid^2)) <= 1e-7 * scale || scale == 0
@@ -879,9 +887,13 @@ did_fit_ra <- function(spec, des, out, call) {
   out$n_treated <- n_t
   out$n_controls <- n - n_t
   out$estimate <- att
-  if (set_by_construction(c(gap, e), cbind(c(y[treated] - mean(y[treated]),
-                                             yc - ybar_c[idx_c, 1])))) {
+  # Treated rows are compared with their prediction, which is the outcome
+  # without the treatment; the scale is the outcome net of period means.
+  ybar <- rowsum(y, period, reorder = FALSE) /
+    as.vector(rowsum(rep(1, n), period, reorder = FALSE))
+  if (set_by_construction(c(gap, e), y - ybar[match(period, rownames(ybar)), 1])) {
     out$estimate <- 0
+    out$by_construction <- ncol(W) > 0
     psi[] <- 0
   }
   P <- array(psi, c(n, 1, 1), dimnames = list(NULL, spec@shock, des$outcomes))

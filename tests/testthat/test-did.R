@@ -335,6 +335,56 @@ test_that("lp() reproduces the R example scripts of lpdid", {
   }
 })
 
+# --- Horizons that are zero by construction --------------------------------
+
+test_that("a noise-free outcome keeps its effect", {
+  # z0 responds to the current and two lagged values of policy, so a switch
+  # raises it by 1/3, 2/3 and then 1: the effects are known exactly.
+  d <- did_data()
+  lagged <- function(k) did_shift(d$policy, d$unit, k)
+  d$z0 <- (d$policy + ifelse(is.na(lagged(1)), 0, lagged(1)) +
+             ifelse(is.na(lagged(2)), 0, lagged(2))) / 3
+  for (weights in c("variance", "equal")) {
+    fit <- did_fit(d, outcome = "z0", shock = "policy", horizons = 5,
+                   identify = diff_in_diff(pre = 5, stable_after = 2,
+                                           weights = weights))
+    irf <- tidy(fit)
+    expect_equal(irf$estimate, c(rep(0, 5), 1 / 3, 2 / 3, rep(1, 4)),
+                 tolerance = 1e-8)
+  }
+  # the effect of sim_did is not reproduced by anything but the treatment
+  fit <- did_fit(d, outcome = "effect", horizons = 3,
+                 identify = diff_in_diff(pre = 0))
+  expect_true(all(tidy(fit)$estimate[tidy(fit)$h >= 0] < -0.3))
+})
+
+test_that("a three-unit panel without noise gives its exact effects", {
+  # E adopts in period 2, L in period 3, N never.
+  d <- data.frame(unit = rep(1:3, each = 4), time = rep(1:4, 3),
+                  treat = c(0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0),
+                  y = c(0, 1, 3, 3, 0, 0, 1, 1, 0, 0, 0, 0))
+  for (weights in c("variance", "equal")) {
+    fit <- lp(d, outcome = y, shock = treat, horizons = 1,
+              panel = panel(unit, time, fe = "time"),
+              identify = diff_in_diff(pre = 0, weights = weights))
+    expect_true(all(abs(tidy(fit)$estimate) > 0.5))
+  }
+})
+
+test_that("outcomes that the lags reproduce are set to zero", {
+  d <- did_data()
+  for (weights in c("variance", "equal")) {
+    fit <- suppressMessages(did_fit(
+      d, lags = 2, identify = diff_in_diff(pre = 3, weights = weights)
+    ))
+    irf <- tidy(fit)
+    expect_equal(irf$estimate[irf$h == -2], 0)
+    expect_true(abs(irf$estimate[irf$h == 0]) > 0)
+  }
+  expect_snapshot(fit <- did_fit(d, lags = 2,
+                                 identify = diff_in_diff(pre = 3)))
+})
+
 # --- Properties -------------------------------------------------------------
 
 test_that("sample = \"fixed\" uses the same rows at every horizon", {
