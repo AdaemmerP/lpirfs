@@ -104,12 +104,33 @@
 #' `"cluster"` and `n / (n - 1)` with `"HC1"`. `bands = "supt"` gives bands
 #' that hold for all horizons before and after the treatment together.
 #'
+#' @section Few treated clusters:
+#' Clustered standard errors treat each cluster as one independent
+#' observation of the treatment effect. When only a few clusters contain
+#' treated rows, or only a few contain controls, the estimate rests on
+#' these few, and the standard errors can be far too small, even with
+#' many clusters in total (MacKinnon and Webb 2017; 2018). `glance()` shows
+#' the number of clusters at each horizon in `clusters`, and those with
+#' treated and with control rows in `clusters.treated` and
+#' `clusters.control`; `lp()` notes horizons where either is below 4.
+#'
+#' With `weights = "variance"`, `inference = "bootstrap"` gives bands from
+#' the wild cluster bootstrap with the null hypothesis imposed, described
+#' in the section on the bootstrap in [lp()]. It holds its level better
+#' than clustered standard errors with few treated clusters, but errs on
+#' the other side: its bands tend to be too wide below about 7 treated
+#' clusters (MacKinnon and Webb 2017, p. 248), and can be unbounded. With
+#' one treated cluster no method gives reliable bands. The bootstrap is not
+#' available with `weights = "equal"` or `bands = "supt"`.
+#'
 #' @section Pooled estimates:
 #' With `pooled = TRUE`, [tidy()][generics::tidy] adds two rows with
 #' `h = NA`: the effect averaged over the horizons `0, ..., horizons`
 #' (`window = "post"`), estimated on the clean sample of the largest
 #' horizon, and the average of the horizons `-pre, ..., -2`
-#' (`window = "pre"`). Both use pointwise bands.
+#' (`window = "pre"`). Both use pointwise bands; with
+#' `inference = "bootstrap"`, from the wild cluster bootstrap of the pooled
+#' regressions, with the same random signs as the horizons.
 #'
 #' @section Relation to other estimators:
 #' Without controls, the equally weighted estimate equals the estimator of
@@ -167,6 +188,14 @@
 #' Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
 #' Projections Approach to Difference-in-Differences. *Journal of Applied
 #' Econometrics* 40(7), 741-758. \doi{10.1002/jae.70000}
+#'
+#' MacKinnon, J. G. and Webb, M. D. (2017). Wild Bootstrap Inference for
+#' Wildly Different Cluster Sizes. *Journal of Applied Econometrics* 32(2),
+#' 233-254. \doi{10.1002/jae.2508}
+#'
+#' MacKinnon, J. G. and Webb, M. D. (2018). The Wild Bootstrap for Few
+#' (Treated) Clusters. *Econometrics Journal* 21(2), 114-135.
+#' \doi{10.1111/ectj.12107}
 #' @export
 #' @examples
 #' diff_in_diff(pre = 5)
@@ -210,6 +239,21 @@
 #'     stable_after = 2
 #'   )
 #' )
+#'
+#' # Wild cluster bootstrap bands
+#' set.seed(1)
+#' fit <- lp(
+#'   sim_did,
+#'   outcome = y,
+#'   shock = treat,
+#'   horizons = 5,
+#'   panel = panel(unit, time, fe = "time"),
+#'   identify = diff_in_diff(pre = 5),
+#'   inference = "bootstrap",
+#'   options = lp_options(boot_reps = 999)
+#' )
+#' glance(fit)[, c("h", "clusters.treated", "clusters.control")]
+#' tidy(fit)
 diff_in_diff <- function(pre, weights = c("variance", "equal"), baseline = 1,
                          control = c("clean", "untreated", "never"),
                          stable_after = NULL,
@@ -370,14 +414,6 @@ check_did_args <- function(dd, panel, state, transform, shock_size,
       "{.code estimator = \"{estimator}\"} is not available with
        {.fn diff_in_diff}.",
       "i" = "Use {.code estimator = \"ols\"}."
-    ), call = call)
-  }
-  if (inference != "analytic") {
-    cli_abort(c(
-      "{.code inference = \"bootstrap\"} is not available with
-       {.fn diff_in_diff}.",
-      "i" = "Use {.code inference = \"analytic\"}; the standard errors are
-             clustered by unit."
     ), call = call)
   }
   if (!is.null(p) && p[["shock"]] > 0 && p[["shock"]] != p[["default"]]) {
@@ -629,6 +665,7 @@ estimate_did <- function(spec, call, error_call = rlang::caller_env()) {
   stored_bytes <- 0
   dropped_ra <- integer(0)
   zero_h <- integer(0)
+  wild_regs <- list()
   for (k in spec@outcome) {
     for (h in hs) {
       if (h %in% set) {
@@ -640,13 +677,16 @@ estimate_did <- function(spec, call, error_call = rlang::caller_env()) {
       dropped_ra[as.character(h)] <- sum(dropped_ra[as.character(h)],
                                          fit$dropped, na.rm = TRUE)
       if (isTRUE(fit$by_construction)) zero_h <- union(zero_h, h)
+      if (!is.null(fit$wild)) wild_regs[[length(wild_regs) + 1]] <- fit$wild
       irf[[length(irf) + 1]] <- did_irf_row(spec, k, h, fit$estimate, fit$se,
                                             fit$n)
       diag[[length(diag) + 1]] <- list(
         outcome = k, shock = spec@shock, state = NA_character_, h = h,
         r.squared = fit$r2, adj.r.squared = fit$adj_r2,
         first_stage_F = NA_real_, nobs = fit$n,
-        n.treated = fit$n_treated, n.controls = fit$n_controls
+        n.treated = fit$n_treated, n.controls = fit$n_controls,
+        clusters = fit$clusters, clusters.treated = fit$clusters_treated,
+        clusters.control = fit$clusters_control
       )
       if (!is.null(fit$influence)) {
         infl <- c(fit$influence, h = h)
@@ -668,9 +708,15 @@ estimate_did <- function(spec, call, error_call = rlang::caller_env()) {
   diag <- bind_columns(diag)
   diag$n.treated  <- as.integer(diag$n.treated)
   diag$n.controls <- as.integer(diag$n.controls)
+  for (v in c("clusters", "clusters.treated", "clusters.control")) {
+    diag[[v]] <- as.integer(diag[[v]])
+  }
+  note_few_clusters(diag, spec@inference)
 
   pooled <- if (dd@pooled) did_pooled(spec, p, unit, rule, error_call)
   info <- list(pooled = pooled)
+  pooled_regs <- attr(pooled, "wild")
+  attr(info$pooled, "wild") <- NULL
 
   critical <- data.frame(outcome = character(0), shock = character(0),
                          state = character(0), level = numeric(0),
@@ -679,10 +725,37 @@ estimate_did <- function(spec, call, error_call = rlang::caller_env()) {
                    shock_matrix = NULL, critical = critical, lags = p,
                    estimator_info = info, bootstrap = NULL, spec = spec,
                    call = call)
-  if (spec@bands == "supt") {
+  if (spec@inference == "bootstrap") {
+    fit <- wild_inference(fit, wild_regs, pooled_regs, call = error_call)
+  } else if (spec@bands == "supt") {
     fit@critical <- supt_critical(fit, spec@level, error_call)
   }
   fit
+}
+
+# Clustered standard errors are too small, and the wild cluster bootstrap
+# unreliable, when few clusters are treated or untreated: for
+# difference-in-differences with equal-sized clusters, MacKinnon and Webb
+# (2017, p. 248) find the wild cluster bootstrap seriously misleading below
+# four. Horizons without an estimate are left out.
+note_few_clusters <- function(diag, inference) {
+  few <- !is.na(diag$clusters.treated) &
+    pmin(diag$clusters.treated, diag$clusters.control) < 4 &
+    pmin(diag$clusters.treated, diag$clusters.control) > 0
+  if (!any(few)) return(invisible())
+  h <- as.character(sort(unique(diag$h[few])))
+  hint <- if (inference == "bootstrap") {
+    "The wild cluster bootstrap then tends to give bands that are too wide,
+     and with one treated cluster no method is reliable."
+  } else {
+    "Clustered standard errors can then be far too small; consider
+     {.code inference = \"bootstrap\"}."
+  }
+  cli::cli_inform(c(
+    "i" = "{cli::qty(length(h))}Fewer than 4 treated or 4 control clusters at
+           horizon{?s} {h}.",
+    " " = hint
+  ))
 }
 
 did_key <- function(k, h) paste(k, h, sep = "\r")
@@ -735,9 +808,13 @@ did_fit <- function(spec, des, call) {
     if (!all(keep)) des <- did_subset(des, keep)
   }
   treated <- des$X[, "treat"] == 1
+  cl <- des$cluster %||% des$unit
   out <- list(n = nrow(des$X), n_treated = sum(treated),
               n_controls = sum(!treated), estimate = NA_real_, se = NA_real_,
-              r2 = NA_real_, adj_r2 = NA_real_, dropped = 0L)
+              r2 = NA_real_, adj_r2 = NA_real_, dropped = 0L,
+              clusters = length(unique(cl)),
+              clusters_treated = length(unique(cl[treated])),
+              clusters_control = length(unique(cl[!treated])))
   both <- intersect(des$period[treated], des$period[!treated])
   if (length(both) == 0) {
     what <- if (!any(treated)) "no treated units" else if (all(treated))
@@ -778,6 +855,9 @@ did_fit <- function(spec, des, call) {
     out$se <- 0
     out$by_construction <- ncol(others) > 0
     psi[] <- 0
+  } else if (spec@inference == "bootstrap") {
+    out$wild <- wild_regression(des, fit, V, spec,
+                                wild_key(des$outcomes, des$h))
   }
   out$influence <- panel_influence(psi, des, spec@vcov)
   out
@@ -923,7 +1003,7 @@ note_dropped_ra <- function(dropped) {
 # and the mean over t - pre, ..., t - 2 on the sample of horizon -pre.
 did_pooled <- function(spec, p, unit, rule, call) {
   dd <- spec@identify
-  out <- list()
+  out <- wild <- list()
   for (k in spec@outcome) {
     y <- spec@data[[k]]
     b <- did_baseline(y, dd@baseline, unit)
@@ -940,12 +1020,15 @@ did_pooled <- function(spec, p, unit, rule, call) {
                         outcome = ybar - b)
       des$h <- paste("pooled", w)
       fit <- suppressWarnings(did_fit(spec, des, call))
+      if (!is.null(fit$wild)) wild[[length(wild) + 1]] <- fit$wild
       out[[length(out) + 1]] <- list(outcome = k, shock = spec@shock,
                                      window = w, estimate = fit$estimate,
                                      std.error = fit$se, nobs = fit$n)
     }
   }
-  bind_columns(out)
+  out <- bind_columns(out)
+  attr(out, "wild") <- wild
+  out
 }
 
 
@@ -976,6 +1059,9 @@ did_header_lines <- function(x) {
   lines <- c(lines, panel_label(sp))
   bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
   if (sp@bands == "supt") bands <- paste(bands, "(sup-t)")
+  if (!is.null(x@bootstrap)) {
+    bands <- paste(bands, "(wild cluster bootstrap, test inversion)")
+  }
   lines <- c(lines, sprintf("Lags: %s | Standard errors: %s | Bands: %s",
                             did_lag_label(x@lags), vcov_label(sp@vcov),
                             bands))
@@ -986,6 +1072,10 @@ did_header_lines <- function(x) {
   lines <- c(lines, sprintf("Treated: %s | Clean controls: %s per horizon",
                             count_range(dg$n.treated),
                             count_range(dg$n.controls)))
+  lines <- c(lines, sprintf("Clusters with treated: %s | with controls: %s per horizon",
+                            count_range(dg$clusters.treated),
+                            count_range(dg$clusters.control)))
+  if (!is.null(x@bootstrap)) lines <- c(lines, wild_label(x@bootstrap))
   set <- x@irf$h[!is.na(x@irf$std.error) & x@irf$std.error == 0]
   set <- setdiff(unique(set), -1L)
   if (length(set) > 0) {

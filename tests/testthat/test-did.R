@@ -364,9 +364,12 @@ test_that("a three-unit panel without noise gives its exact effects", {
                   treat = c(0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0),
                   y = c(0, 1, 3, 3, 0, 0, 1, 1, 0, 0, 0, 0))
   for (weights in c("variance", "equal")) {
-    fit <- lp(d, outcome = y, shock = treat, horizons = 1,
-              panel = panel(unit, time, fe = "time"),
-              identify = diff_in_diff(pre = 0, weights = weights))
+    expect_message(
+      fit <- lp(d, outcome = y, shock = treat, horizons = 1,
+                panel = panel(unit, time, fe = "time"),
+                identify = diff_in_diff(pre = 0, weights = weights)),
+      "Fewer than 4 treated"
+    )
     expect_true(all(abs(tidy(fit)$estimate) > 0.5))
   }
 })
@@ -484,8 +487,6 @@ test_that("lp() rejects combinations that LP-DiD does not support", {
                                     lags = select_lags("AIC", max = 4)))
   expect_snapshot(error = TRUE, run(panel = p, identify = dd,
                                     estimator = "bias_corrected"))
-  expect_snapshot(error = TRUE, run(panel = p, identify = dd,
-                                    inference = "bootstrap"))
   expect_snapshot(error = TRUE, run(panel = p, vcov = "iid",
                                     identify = diff_in_diff(pre = 2,
                                                             weights = "equal")))

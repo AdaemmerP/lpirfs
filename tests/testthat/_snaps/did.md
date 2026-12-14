@@ -71,6 +71,7 @@
       Panel: 40 units, 1 to 30 | Fixed effects: time
       Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%
       Treated: 32 | Clean controls: 456 to 616 per horizon
+      Clusters with treated: 32 | with controls: 40 per horizon
       Use summary(), tidy() or autoplot() to inspect the results.
 
 ---
@@ -85,6 +86,7 @@
       Panel: 40 units, 1 to 30 | Fixed effects: time
       Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%
       Treated: 32 | Clean controls: 456 to 616 per horizon
+      Clusters with treated: 32 | with controls: 40 per horizon
       
       Effects of the treatment treat (standard errors):
                           y
@@ -260,15 +262,6 @@
       Error in `lp()`:
       ! `estimator = "bias_corrected"` is not available with `diff_in_diff()`.
       i Use `estimator = "ols"`.
-
----
-
-    Code
-      run(panel = p, identify = dd, inference = "bootstrap")
-    Condition
-      Error in `lp()`:
-      ! `inference = "bootstrap"` is not available with `diff_in_diff()`.
-      i Use `inference = "analytic"`; the standard errors are clustered by unit.
 
 ---
 

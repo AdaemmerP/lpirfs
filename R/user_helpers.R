@@ -440,7 +440,16 @@ lag_lengths <- function(default, outcome = default, shock = default,
 #'   `"smooth"` those of the smooth estimate, with Newey-West; see the
 #'   section on smooth local projections in [lp()].
 #' @param boot_reps The number of bootstrap replications of
-#'   `inference = "bootstrap"` (default 1000).
+#'   `inference = "bootstrap"`. `NULL` (default) uses 1000 for time series
+#'   and 9999 for panels, where each replication is cheap and MacKinnon,
+#'   Nielsen and Webb (2023) recommend at least 9999.
+#' @param boot_weights The weights of the wild cluster bootstrap for panels:
+#'   `"rademacher"` (default), +1 or -1 with equal probability, or `"webb"`,
+#'   the six values plus or minus sqrt(3/2), 1 and sqrt(1/2) of Webb (2023),
+#'   which give
+#'   more distinct replications when there are few clusters. With
+#'   Rademacher weights and at most `log2(boot_reps)` clusters, all sign
+#'   vectors are used once instead of random draws.
 #' @param threads The number of threads for the bootstrap replications
 #'   (default 1). The results do not depend on it.
 #'
@@ -475,6 +484,14 @@ lag_lengths <- function(default, outcome = default, shock = default,
 #' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 #' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
 #' 522-530. \doi{10.1162/rest_a_00778}
+#'
+#' MacKinnon, J. G., Nielsen, M. O. and Webb, M. D. (2023). Cluster-Robust
+#' Inference: A Guide to Empirical Practice. *Journal of Econometrics*
+#' 232(2), 272-299. \doi{10.1016/j.jeconom.2022.04.001}
+#'
+#' Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for
+#' Clustered Errors. *Canadian Journal of Economics* 56(3), 839-858.
+#' \doi{10.1111/caje.12661}
 #'
 #' @return An object with the options, for the `options` argument of `lp()`.
 #' @export
@@ -514,8 +531,8 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        sample = c("varying", "fixed"), nw_lag = NULL,
                        cluster = NULL, smooth_order = 3, smooth_lambda = NULL,
                        smooth_folds = 5,
-                       smooth_bands = c("ols", "smooth"), boot_reps = 1000,
-                       threads = 1) {
+                       smooth_bands = c("ols", "smooth"), boot_reps = NULL,
+                       boot_weights = c("rademacher", "webb"), threads = 1) {
   given <- intersect(as.character(names(match.call())[-1]),
                      c(smooth_args, boot_args))
   deterministic <- rlang::arg_match(deterministic)
@@ -534,21 +551,23 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
   }
   smooth_folds <- as.integer(smooth_folds)
   smooth_bands <- rlang::arg_match(smooth_bands)
-  boot_reps <- check_whole(boot_reps, min = 1)
+  if (!is.null(boot_reps)) boot_reps <- check_whole(boot_reps, min = 1)
+  boot_weights <- rlang::arg_match(boot_weights)
   threads <- check_whole(threads, min = 1)
   lp_options_class(deterministic = deterministic, sample = sample,
                    nw_lag = nw_lag, cluster = rlang::enquo(cluster),
                    smooth_order = smooth_order,
                    smooth_lambda = smooth_lambda, smooth_folds = smooth_folds,
                    smooth_bands = smooth_bands, boot_reps = boot_reps,
-                   threads = threads, given = given)
+                   boot_weights = boot_weights, threads = threads,
+                   given = given)
 }
 
 # Settings that belong to estimator = "smooth" and inference = "bootstrap";
 # lp() stops if they are set without it.
 smooth_args <- c("smooth_order", "smooth_lambda", "smooth_folds",
                  "smooth_bands")
-boot_args <- c("boot_reps", "threads")
+boot_args <- c("boot_reps", "boot_weights", "threads")
 
 check_lambda <- function(x, arg = rlang::caller_arg(x),
                          call = rlang::caller_env()) {
@@ -654,7 +673,10 @@ S7::`method<-`(print, lp_options_class, value = function(x, ...) {
       as.character(x@smooth_folds)
     },
     smooth_bands  = if ("smooth_bands" %in% x@given) x@smooth_bands,
-    boot_reps     = if ("boot_reps" %in% x@given) as.character(x@boot_reps),
+    boot_reps     = if ("boot_reps" %in% x@given && !is.null(x@boot_reps)) {
+      as.character(x@boot_reps)
+    },
+    boot_weights  = if ("boot_weights" %in% x@given) x@boot_weights,
     threads       = if ("threads" %in% x@given) as.character(x@threads)
   ))
   invisible(x)

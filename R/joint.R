@@ -216,10 +216,15 @@ critical_values <- function(x, level, call = rlang::caller_env()) {
 }
 
 # Lower and upper limit of the band of each response: symmetric around the
-# estimate with a normal or sup-t critical value, or from the t statistics of
-# the bootstrap.
+# estimate with a normal or sup-t critical value, from the t statistics of
+# the VAR bootstrap, or by inverting the wild cluster bootstrap test.
 band_limits <- function(x, level, call = rlang::caller_env()) {
-  if (!is.null(x@bootstrap)) return(boot_limits(x, level))
+  if (!is.null(x@bootstrap)) {
+    if (identical(x@bootstrap$scheme, "wild_cluster")) {
+      return(wild_limits(x, level))
+    }
+    return(boot_limits(x, level))
+  }
   half <- band_halfwidth(x, level, call)
   list(low = x@irf$estimate - half, high = x@irf$estimate + half)
 }

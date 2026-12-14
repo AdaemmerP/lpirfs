@@ -52,13 +52,6 @@
 # the bootstrap rejects what its VAR cannot simulate
 
     Code
-      lp(sim_panel, outcome = y, shock = x, lags = 2, panel = panel(id, year),
-      inference = "bootstrap")
-    Condition
-      Error in `lp()`:
-      ! `inference = "bootstrap"` is only available for time series.
-      i Use `inference = "analytic"` for panels.
-    Code
       lp(ag_data, outcome = GDP, shock = Gov, lags = 4, identify = iv(Gov_shock_mean),
       inference = "bootstrap")
     Condition
