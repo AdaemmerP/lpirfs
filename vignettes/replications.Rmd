@@ -35,6 +35,7 @@ run unchanged, or a table of the paper.
 | Herbst and Johannsen (2024) | `estimator = "bias_corrected"` | code of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) in Octave; Monte Carlo of the paper | `1e-10`; Monte Carlo error |
 | Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) | `inference = "bootstrap"` | authors' Matlab code in Octave | `1e-10` |
 | Montiel Olea and Plagborg-Møller (2021) | `inference = "bootstrap"` | authors' Matlab code in Octave; Table I of the paper | `1e-10`; 0.03 |
+| Cameron, Gelbach and Miller (2008) | `inference = "bootstrap"` in panels | fwildclusterboot; Table 2 of the paper | `1e-8`; Monte Carlo error |
 | Dube, Girardi, Jordà and Taylor (2025) | `diff_in_diff()` | authors' R code; authors' estimates in their simulations; their Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of the paper | `1e-8`; `2.5e-7` relative to the stored floats |
 
 The results of the authors' code were computed once, in a separate
@@ -1531,6 +1532,83 @@ The estimates in Figure 3 are shares between about -0.04 and 0.01, those
 in Figure 4 range from about -8 to 30.
 
 
+## Cameron, Gelbach and Miller (2008)
+
+Cameron, Gelbach and Miller (2008) introduce the wild cluster bootstrap-t
+with the null hypothesis imposed, which `lp()` uses in panels with
+`inference = "bootstrap"`. It inverts the bootstrap test into a band in
+the same way as boottest (Roodman, Nielsen, MacKinnon and Webb 2019).
+
+**Original against lpirfs.** The R package fwildclusterboot (version
+0.14.3, Fischer and Roodman, GPL-3) implements the same bootstrap for
+regressions estimated with `lm()`. The script
+[data-raw/make_wild_fwcb.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_fwcb.R)
+runs its `boottest()` on the LP-DiD regressions of eight units of
+`sim_did`, with time effects and standard errors clustered by unit. With
+eight clusters, both use all 2^8 = 256 sign vectors, so there is no
+simulation error and the bands must agree:
+
+```{r}
+fwcb <- fixture("wild_fwcb.rds")$did_enumerated
+set.seed(1)
+fit <- lp(
+  sim_did[sim_did$unit %in% fwcb$units, ],
+  outcome = y,
+  shock = treat,
+  horizons = 2,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(pre = 2),
+  inference = "bootstrap"
+)
+bands <- do.call(rbind, lapply(fwcb$horizons, function(r) {
+  ours <- tidy(fit, conf.level = r$levels)
+  ours <- ours[ours$h == r$h, ]
+  rbind(
+    compare(h = r$h, level = r$levels, end = "low",
+            original = r$ci[, 1], lpirfs = ours$conf.low),
+    compare(h = r$h, level = r$levels, end = "high",
+            original = r$ci[, 2], lpirfs = ours$conf.high)
+  )
+}))
+bands[order(bands$h, bands$level), ]
+```
+
+At `h = 2` and 90%, fwildclusterboot returns no band (`NA`). The band of `lp()` there
+agrees with a transcription of the algorithm with `lm()` and
+`sandwich::vcovCL()`
+([data-raw/make_wild_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_reference.R)),
+against which the tests check all cases to `1e-8`. With 9999 random draws,
+the p-values of `lp()` and fwildclusterboot differ by at most 0.003, and
+the ends of the bands by at most 0.06 standard errors, which is
+simulation error.
+
+**Table 2 of the paper.** Table 2 (p. 419) reports how often tests of a
+true null hypothesis reject at 5% in a model with `G` clusters of 30
+observations, `y = x + u`, where both `x` and `u` have a component common
+to the cluster (eq. 7). Row 3 uses clustered standard errors, row 13 the
+wild cluster bootstrap-t with Rademacher weights. In `lp()`, each cluster
+is a panel unit, the regression has no lags and no fixed effects, and the
+null hypothesis is rejected when the true value 1 lies outside the 95%
+band. The table uses 1000 repetitions with 399 bootstrap samples; `lp()`
+uses the same, and all 32 sign vectors with `G = 5`. The script is
+[data-raw/sim_wild_cgm.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_wild_cgm.R).
+
+```{r}
+cgm <- fixture("wild_cgm.rds")
+rbind(
+  compare(row = "3 (clustered)", G = cgm$published$G,
+          original = cgm$published$row3, lpirfs = cgm$lpirfs$row3),
+  compare(row = "13 (wild cluster bootstrap)", G = cgm$published$G,
+          original = cgm$published$row13, lpirfs = cgm$lpirfs$row13)
+)
+```
+
+With 1000 repetitions, a rejection rate near 0.05 has a Monte Carlo error
+of about 0.007 in each column, and near 0.15 of about 0.011. All
+differences are within three standard errors of the difference. As in
+the paper, clustered standard errors reject far too often with few
+clusters, and the wild cluster bootstrap is close to 5%.
+
 ## References
 
 Acemoglu, D., Naidu, S., Restrepo, P. and Robinson, J. A. (2019).
@@ -1555,6 +1633,10 @@ Dynamic Effects of Changes in Government Spending and Taxes on Output.
 Callaway, B. and Sant'Anna, P. H. C. (2021). Difference-in-Differences
 with Multiple Time Periods. *Journal of Econometrics* 225(2), 200-230.
 https://doi.org/10.1016/j.jeconom.2020.12.001
+
+Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2008). Bootstrap-Based
+Improvements for Inference with Clustered Errors. *Review of Economics and
+Statistics* 90(3), 414-427. https://doi.org/10.1162/rest.90.3.414
 
 Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. *Journal of Applied
@@ -1605,3 +1687,7 @@ https://doi.org/10.1111/j.1467-9892.1990.tb00056.x
 Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in Good
 Times and in Bad: Evidence from US Historical Data. *Journal of Political
 Economy* 126(2), 850-901.
+
+Roodman, D., Nielsen, M. Ø., MacKinnon, J. G. and Webb, M. D. (2019). Fast
+and Wild: Bootstrap Inference in Stata Using boottest. *Stata Journal*
+19(1), 4-60. https://doi.org/10.1177/1536867X19830877
