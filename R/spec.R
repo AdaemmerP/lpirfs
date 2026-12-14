@@ -238,8 +238,11 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     check_bias_corrected(type, is_panel, state, p_groups, options, call)
   }
   check_bootstrap(inference, estimator, type, is_panel, state, p_groups,
-                  options, call)
-  if (inference == "bootstrap") {
+                  options, call, bands = bands, identify = identify)
+  if (inference == "bootstrap" && is.null(options@boot_reps)) {
+    options@boot_reps <- if (is_panel) 9999L else 1000L
+  }
+  if (inference == "bootstrap" && !is_panel) {
     check_boot_gaps(data, type, outcome, shock, order, controls,
                     contemporaneous, call)
   }
@@ -317,6 +320,9 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   vcov <- resolve_vcov(vcov, type, p_groups, state, is_panel, options,
                        cluster, call, smooth_bands = smooth_bands,
                        horizons = horizons)
+  if (inference == "bootstrap" && is_panel) {
+    check_wild_vcov(vcov, panel, data, id, cluster, call)
+  }
 
   spec <- lp_spec(
     data            = data,
@@ -887,7 +893,8 @@ check_bias_corrected <- function(type, is_panel, state, p, options, call) {
 # need other resampling schemes. The VAR has the same lags of all its
 # variables, so it reproduces only designs with equal lag lengths.
 check_bootstrap <- function(inference, estimator, type, is_panel, state,
-                            p, options, call) {
+                            p, options, call, bands = "pointwise",
+                            identify = NULL) {
   if (inference != "bootstrap") {
     given <- intersect(options@given, boot_args)
     if (length(given) > 0) {
@@ -901,10 +908,13 @@ check_bootstrap <- function(inference, estimator, type, is_panel, state,
     return(invisible())
   }
   name <- "{.code inference = \"bootstrap\"}"
-  if (is_panel) {
+  if (is_panel) return(check_wild(type, state, bands, identify, call))
+  if ("boot_weights" %in% options@given) {
     cli_abort(c(
-      paste(name, "is only available for time series."),
-      "i" = "Use {.code inference = \"analytic\"} for panels."
+      "{.arg boot_weights} in {.fn lp_options} applies only to the wild
+       cluster bootstrap for panels.",
+      "i" = "The bootstrap for time series draws whole residual vectors;
+             leave out {.arg boot_weights}."
     ), call = call)
   }
   if (type == "iv") {
@@ -951,6 +961,80 @@ check_bootstrap <- function(inference, estimator, type, is_panel, state,
       "i" = "The VAR of the bootstrap has a constant and no trends."
     ), call = call)
   }
+}
+
+# Combinations of the wild cluster bootstrap for panels. It resamples the
+# residuals of an OLS regression for one coefficient: an observed shock or
+# the treatment of diff_in_diff() with variance weights. Instruments need a
+# bootstrap that also resamples the first stage (Davidson and MacKinnon
+# 2010), and the regression adjustment of equal weights leaves the treated
+# units without residuals. Its bands invert a test for each response; no
+# published method inverts a joint test into simultaneous bands.
+check_wild <- function(type, state, bands, identify, call) {
+  name <- "{.code inference = \"bootstrap\"}"
+  if (type == "iv") {
+    cli_abort(c(
+      paste(name, "is not available with {.fn iv} in panels."),
+      "i" = "The wild cluster bootstrap covers OLS; instruments need a
+             bootstrap that also resamples the first stage. Use
+             {.code inference = \"analytic\"}."
+    ), call = call)
+  }
+  if (!is.null(state)) {
+    cli_abort(c(
+      paste(name, "is not available with {.fn state} in panels."),
+      "i" = "Use {.code inference = \"analytic\"}."
+    ), call = call)
+  }
+  if (type == "did" && identify@weights == "equal") {
+    cli_abort(c(
+      paste(name, "needs {.code weights = \"variance\"} in
+            {.fn diff_in_diff}."),
+      "x" = "{.arg weights} is {.val equal}.",
+      "i" = "The equally weighted effect compares each treated unit with
+             its own prediction, so the treated units have no residuals for
+             the wild cluster bootstrap to resample.",
+      "i" = "Use {.code weights = \"variance\"}, or
+             {.code inference = \"analytic\"}."
+    ), call = call)
+  }
+  if (bands == "supt") {
+    cli_abort(c(
+      "{.code bands = \"supt\"} is not available with the wild cluster
+       bootstrap.",
+      "i" = "Its bands invert a bootstrap test for each response separately.
+             Use {.code bands = \"pointwise\"}, or
+             {.code inference = \"analytic\"} for sup-t bands."
+    ), call = call)
+  }
+  invisible()
+}
+
+# The wild cluster bootstrap draws one weight per cluster of one-way
+# clustered standard errors. With two-way fixed effects, the unit effects
+# must lie within the clusters, so that they drop out of the bootstrap
+# scores (Roodman et al. 2019, Appendix A.1).
+check_wild_vcov <- function(vcov, panel, data, id, cluster, call) {
+  if (!S7::S7_inherits(vcov, lp_vcov_cluster) || vcov@type != "one") {
+    cli_abort(c(
+      "{.code inference = \"bootstrap\"} needs clustered standard errors in
+       panels.",
+      "x" = "{.arg vcov} is {.val {vcov_name(vcov)}}.",
+      "i" = "The wild cluster bootstrap draws one weight per cluster. Leave
+             {.arg vcov} at {.code NULL} or use {.code \"cluster\"}."
+    ), call = call)
+  }
+  if (panel@fe == "twoways" && !is_nested(data[[id]], data[[cluster]])) {
+    cli_abort(c(
+      "{.code inference = \"bootstrap\"} with {.code fe = \"twoways\"} needs
+       clusters that contain whole units.",
+      "x" = "Some units of {.var {id}} lie in several clusters of
+             {.var {cluster}}.",
+      "i" = "Cluster by unit or by a variable that groups units, or use
+             {.code fe = \"time\"}."
+    ), call = call)
+  }
+  invisible()
 }
 
 # The VAR of the bootstrap is simulated without gaps. Missing values before

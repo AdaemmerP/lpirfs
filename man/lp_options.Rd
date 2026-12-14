@@ -13,7 +13,8 @@ lp_options(
   smooth_lambda = NULL,
   smooth_folds = 5,
   smooth_bands = c("ols", "smooth"),
-  boot_reps = 1000,
+  boot_reps = NULL,
+  boot_weights = c("rademacher", "webb"),
   threads = 1
 )
 }
@@ -58,7 +59,17 @@ the cross-validation of \code{smooth_lambda}, at least 2 (default 5).}
 section on smooth local projections in \code{\link[=lp]{lp()}}.}
 
 \item{boot_reps}{The number of bootstrap replications of
-\code{inference = "bootstrap"} (default 1000).}
+\code{inference = "bootstrap"}. \code{NULL} (default) uses 1000 for time series
+and 9999 for panels, where each replication is cheap and MacKinnon,
+Nielsen and Webb (2023) recommend at least 9999.}
+
+\item{boot_weights}{The weights of the wild cluster bootstrap for panels:
+\code{"rademacher"} (default), +1 or -1 with equal probability, or \code{"webb"},
+the six values plus or minus sqrt(3/2), 1 and sqrt(1/2) of Webb (2023),
+which give
+more distinct replications when there are few clusters. With
+Rademacher weights and at most \code{log2(boot_reps)} clusters, all sign
+vectors are used once instead of random draws.}
 
 \item{threads}{The number of threads for the bootstrap replications
 (default 1). The results do not depend on it.}
@@ -137,4 +148,12 @@ Expenditures. \emph{Econometrica} 33(1), 178-196.
 Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 Smooth Local Projections. \emph{Review of Economics and Statistics} 101(3),
 522-530. \doi{10.1162/rest_a_00778}
+
+MacKinnon, J. G., Nielsen, M. O. and Webb, M. D. (2023). Cluster-Robust
+Inference: A Guide to Empirical Practice. \emph{Journal of Econometrics}
+232(2), 272-299. \doi{10.1016/j.jeconom.2022.04.001}
+
+Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for
+Clustered Errors. \emph{Canadian Journal of Economics} 56(3), 839-858.
+\doi{10.1111/caje.12661}
 }

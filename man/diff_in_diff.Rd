@@ -177,13 +177,36 @@ small-sample factor with \code{vcov = "HC0"}, the factor \code{G / (G - 1)} with
 that hold for all horizons before and after the treatment together.
 }
 
+\section{Few treated clusters}{
+
+Clustered standard errors treat each cluster as one independent
+observation of the treatment effect. When only a few clusters contain
+treated rows, or only a few contain controls, the estimate rests on
+these few, and the standard errors can be far too small, even with
+many clusters in total (MacKinnon and Webb 2017; 2018). \code{glance()} shows
+the number of clusters at each horizon in \code{clusters}, and those with
+treated and with control rows in \code{clusters.treated} and
+\code{clusters.control}; \code{lp()} notes horizons where either is below 4.
+
+With \code{weights = "variance"}, \code{inference = "bootstrap"} gives bands from
+the wild cluster bootstrap with the null hypothesis imposed, described
+in the section on the bootstrap in \code{\link[=lp]{lp()}}. It holds its level better
+than clustered standard errors with few treated clusters, but errs on
+the other side: its bands tend to be too wide below about 7 treated
+clusters (MacKinnon and Webb 2017, p. 248), and can be unbounded. With
+one treated cluster no method gives reliable bands. The bootstrap is not
+available with \code{weights = "equal"} or \code{bands = "supt"}.
+}
+
 \section{Pooled estimates}{
 
 With \code{pooled = TRUE}, \link[generics:tidy]{tidy()} adds two rows with
 \code{h = NA}: the effect averaged over the horizons \verb{0, ..., horizons}
 (\code{window = "post"}), estimated on the clean sample of the largest
 horizon, and the average of the horizons \verb{-pre, ..., -2}
-(\code{window = "pre"}). Both use pointwise bands.
+(\code{window = "pre"}). Both use pointwise bands; with
+\code{inference = "bootstrap"}, from the wild cluster bootstrap of the pooled
+regressions, with the same random signs as the horizons.
 }
 
 \section{Relation to other estimators}{
@@ -237,6 +260,21 @@ lp(
     stable_after = 2
   )
 )
+
+# Wild cluster bootstrap bands
+set.seed(1)
+fit <- lp(
+  sim_did,
+  outcome = y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(pre = 5),
+  inference = "bootstrap",
+  options = lp_options(boot_reps = 999)
+)
+glance(fit)[, c("h", "clusters.treated", "clusters.control")]
+tidy(fit)
 }
 \references{
 Acemoglu, D., Naidu, S., Restrepo, P. and Robinson, J. A. (2019).
@@ -254,4 +292,12 @@ Minimum Wages on Low-Wage Jobs. \emph{Quarterly Journal of Economics} 134(3),
 Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. \emph{Journal of Applied
 Econometrics} 40(7), 741-758. \doi{10.1002/jae.70000}
+
+MacKinnon, J. G. and Webb, M. D. (2017). Wild Bootstrap Inference for
+Wildly Different Cluster Sizes. \emph{Journal of Applied Econometrics} 32(2),
+233-254. \doi{10.1002/jae.2508}
+
+MacKinnon, J. G. and Webb, M. D. (2018). The Wild Bootstrap for Few
+(Treated) Clusters. \emph{Econometrics Journal} 21(2), 114-135.
+\doi{10.1111/ectj.12107}
 }

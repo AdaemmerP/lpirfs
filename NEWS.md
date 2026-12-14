@@ -82,6 +82,16 @@
   bias correction and with `bands = "supt"`. `lp_options(boot_reps,
   threads)` set the number of samples and threads; `set.seed()` makes the
   bands reproducible, whatever the number of threads.
+* In panels, `inference = "bootstrap"` computes bands from the wild
+  cluster bootstrap-t with the null hypothesis imposed (Cameron, Gelbach
+  and Miller, 2008), inverted to confidence sets as in boottest (Roodman,
+  Nielsen, MacKinnon and Webb, 2019). It is meant for few clusters, and
+  for few treated clusters in `diff_in_diff()` (MacKinnon and Webb, 2017).
+  Rademacher weights are enumerated when there are few clusters;
+  `lp_options(boot_weights = "webb")` selects the six-point weights of Webb
+  (2023). The default number of replications is 9999 for panels.
+  `glance()` of `diff_in_diff()` shows the number of clusters with treated
+  and with control rows, and `lp()` notes horizons where either is below 4.
 * `estimator = "smooth"` estimates smooth local projections (Barnichon and
   Brownlees, 2019), with the smoothing parameter chosen by cross-validation.
   By default the bands are those of the ordinary local projection, since

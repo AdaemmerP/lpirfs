@@ -94,8 +94,8 @@ for simultaneous bands that hold at all horizons of a response
 together; see the section on bands.}
 
 \item{inference}{\code{"analytic"} for bands from the standard errors,
-\code{"bootstrap"} for bands from a recursive VAR bootstrap; see the section
-on the bootstrap.}
+\code{"bootstrap"} for bands from a recursive VAR bootstrap (time series)
+or a wild cluster bootstrap (panels); see the section on the bootstrap.}
 
 \item{options}{Further settings from \code{\link[=lp_options]{lp_options()}}.}
 }
@@ -389,7 +389,8 @@ uncorrected responses in \code{ols.estimate}.
 
 \section{Bootstrap}{
 
-With \code{inference = "bootstrap"}, the bands come from a recursive VAR
+With \code{inference = "bootstrap"}, the bands of a time series come from a
+recursive VAR
 bootstrap with percentile-t intervals (Montiel Olea and Plagborg-Moller
 2021, Section 5; Montiel Olea, Plagborg-Moller, Qian and Wolf 2026,
 Section VI.A). For each outcome, or with \code{\link[=recursive]{recursive()}} for the variables
@@ -415,8 +416,8 @@ statistics of a response at all horizons together in a share \code{level} of
 the samples (Montiel Olea and Plagborg-Moller 2019, Algorithm 2, applied
 to the t statistics).
 
-The number of samples is \code{boot_reps} in \code{\link[=lp_options]{lp_options()}} (default 1000),
-and \code{threads} runs them in parallel. Use \code{\link[=set.seed]{set.seed()}} before \code{lp()} for
+The number of samples is \code{boot_reps} in \code{\link[=lp_options]{lp_options()}} (default 1000
+for time series, 9999 for panels), and \code{threads} runs them in parallel. Use \code{\link[=set.seed]{set.seed()}} before \code{lp()} for
 reproducible bands; they do not depend on the number of threads.
 \code{glance()} shows the response of the bootstrap VAR in \code{boot.truth}. The
 estimates, standard errors, \code{vcov()} and significance bands are those
@@ -444,6 +445,45 @@ variables (no \code{\link[=lag_lengths]{lag_lengths()}} with different lengths) 
 \code{deterministic = "constant"}, without \code{state}, \code{\link[=iv]{iv()}} and
 \code{estimator = "smooth"}. The variables of each VAR must not have gaps;
 missing values at the start and the end are left out.
+
+In a panel, the bands come from the wild cluster bootstrap-t with the
+null hypothesis imposed (Cameron, Gelbach and Miller 2008, Section
+III.B). Clustered standard errors rely on many clusters; with few
+clusters, or with few treated clusters in \code{\link[=diff_in_diff]{diff_in_diff()}}, they can be
+far too small (MacKinnon and Webb 2017; MacKinnon, Nielsen and Webb
+2023). To test whether the response equals a value \code{b}, the bootstrap
+re-estimates the regression without the shock, adds \code{b} times the shock
+and multiplies the residuals of each cluster by the same random sign,
++1 or -1, which keeps the dependence within clusters. On each sample it
+computes the clustered t statistic for \code{b}, and \code{b} is rejected when the
+t statistic of the data lies in the outer \code{1 - level} of these
+statistics, half in each tail (equal-tailed p-value with ties counted on
+neither side, Roodman, Nielsen, MacKinnon and Webb 2019, eq. 19). The
+band contains the values that are not rejected; \code{lp()} finds its ends by
+search and bisection (Roodman, Nielsen, MacKinnon and Webb 2019, Section
+3.5). It need not be symmetric around the estimate. The same signs serve
+all horizons and outcomes. With \code{G} clusters and \code{2^G <= boot_reps},
+\code{lp()} uses all \code{2^G} sign vectors instead of random draws, so the result
+does not depend on the seed. \code{boot_weights = "webb"} in \code{\link[=lp_options]{lp_options()}}
+draws from six values instead of two, which helps with very few
+clusters, where two signs give only \code{2^G} distinct samples (Webb 2023,
+p. 853). MacKinnon, Nielsen and Webb
+(2023, p. 288) recommend \code{boot_reps} of at least 9999.
+
+With few treated (or few control) clusters, the bootstrap is cautious: its
+bands tend to be too wide (MacKinnon and Webb 2017, p. 248, find it
+reliable with at least 7 treated and 7 control clusters and seriously
+misleading below 4), and with one treated cluster no method is reliable.
+\code{lp()} notes horizons with fewer than 4 treated or 4 control clusters. A
+band that cannot rule out any value far from the estimate is infinite on
+that side; if a value inside the band is rejected, the band covers the
+values not rejected and \code{lp()} says so. The estimates, standard errors,
+\code{vcov()}, significance bands and simultaneous inference across horizons
+stay analytic; \code{bands = "supt"} is not available with the bootstrap in a
+panel. The panel bootstrap needs an observed shock or \code{\link[=diff_in_diff]{diff_in_diff()}}
+with \code{weights = "variance"}, \code{vcov = "cluster"} (by unit or by a variable
+that groups units) and least squares, without \code{state} and \code{\link[=iv]{iv()}}. With
+two-way fixed effects, the clusters must contain whole units.
 }
 
 \section{Functions with the same name}{
@@ -610,6 +650,10 @@ Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 Smooth Local Projections. \emph{Review of Economics and Statistics} 101(3),
 522-530. \doi{10.1162/rest_a_00778}
 
+Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2008). Bootstrap-Based
+Improvements for Inference with Clustered Errors. \emph{Review of Economics
+and Statistics} 90(3), 414-427. \doi{10.1162/rest.90.3.414}
+
 Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
 With Multiway Clustering. \emph{Journal of Business & Economic Statistics}
 29(2), 238-249.
@@ -641,6 +685,14 @@ Economic Literature} 63(1), 59-110.
 
 Kilian, L. (1998). Small-Sample Confidence Intervals for Impulse Response
 Functions. \emph{Review of Economics and Statistics} 80(2), 218-230.
+
+MacKinnon, J. G., Nielsen, M. O. and Webb, M. D. (2023). Cluster-Robust
+Inference: A Guide to Empirical Practice. \emph{Journal of Econometrics}
+232(2), 272-299. \doi{10.1016/j.jeconom.2022.04.001}
+
+MacKinnon, J. G. and Webb, M. D. (2017). Wild Bootstrap Inference for
+Wildly Different Cluster Sizes. \emph{Journal of Applied Econometrics} 32(2),
+233-254. \doi{10.1002/jae.2508}
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
 Confidence Bands: Theory, Implementation, and an Application to SVARs.
@@ -676,7 +728,15 @@ Autoregressions. \emph{Journal of Time Series Analysis} 11(3), 249-258.
 Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
 Good Times and in Bad. \emph{Journal of Political Economy} 126(2), 850-901.
 
+Roodman, D., Nielsen, M. O., MacKinnon, J. G. and Webb, M. D. (2019).
+Fast and Wild: Bootstrap Inference in Stata Using boottest. \emph{Stata
+Journal} 19(1), 4-60. \doi{10.1177/1536867X19830877}
+
 Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.
 \emph{Economic Journal} 128(610), 917-948.
+
+Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for
+Clustered Errors. \emph{Canadian Journal of Economics} 56(3), 839-858.
+\doi{10.1111/caje.12661}
 }

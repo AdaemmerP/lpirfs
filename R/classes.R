@@ -144,7 +144,8 @@ lp_options_class <- S7::new_class("lp_options_class",
     smooth_lambda = NULL | S7::class_double,
     smooth_folds  = S7::class_integer,
     smooth_bands  = S7::class_character,
-    boot_reps     = S7::class_integer,
+    boot_reps     = NULL | S7::class_integer, # NULL: by bootstrap scheme
+    boot_weights  = S7::class_character,
     threads       = S7::class_integer,
     given         = S7::class_character  # arguments set in the call
   )

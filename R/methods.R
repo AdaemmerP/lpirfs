@@ -104,22 +104,31 @@ S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
   })
   out <- do.call(rbind, out)
   pooled <- x@estimator_info$pooled
-  if (!is.null(pooled)) out <- tidy_pooled(out, pooled, levels, significance)
+  if (!is.null(pooled)) {
+    out <- tidy_pooled(x, out, pooled, levels, significance)
+  }
   rownames(out) <- NULL
   out
 })
 
 # Pooled estimates of diff_in_diff() as rows with h = NA, marked by the
-# column window; their bands are pointwise.
-tidy_pooled <- function(out, pooled, levels, significance) {
+# column window; their bands are pointwise, from the normal distribution or
+# the wild cluster bootstrap.
+tidy_pooled <- function(x, out, pooled, levels, significance) {
   out$window <- NA_character_
+  wild <- identical(x@bootstrap$scheme, "wild_cluster")
   rows <- lapply(levels, function(l) {
-    half <- z_value(l) * pooled$std.error
+    band <- if (wild) {
+      wild_pooled_limits(x, pooled, l)
+    } else {
+      half <- z_value(l) * pooled$std.error
+      list(low = pooled$estimate - half, high = pooled$estimate + half)
+    }
     d <- data.frame(
       outcome = pooled$outcome, shock = pooled$shock, state = NA_character_,
       h = NA_integer_, estimate = pooled$estimate,
-      std.error = pooled$std.error, conf.low = pooled$estimate - half,
-      conf.high = pooled$estimate + half, conf.level = l
+      std.error = pooled$std.error, conf.low = band$low,
+      conf.high = band$high, conf.level = l
     )
     if (significance) d$sig.low <- d$sig.high <- NA_real_
     d$window <- pooled$window
@@ -271,7 +280,9 @@ header_lines <- function(x) {
     lags <- sprintf("%s (%s, max %d)", lags, sp@lags@criterion, sp@lags@max)
   }
   bands <- paste0(format(100 * sp@level, trim = TRUE), "%", collapse = ", ")
-  if (sp@inference == "bootstrap") {
+  if (identical(x@bootstrap$scheme, "wild_cluster")) {
+    bands <- paste(bands, "(wild cluster bootstrap, test inversion)")
+  } else if (sp@inference == "bootstrap") {
     bands <- paste(bands, if (sp@bands == "supt") "(bootstrap sup-t)" else
       "(bootstrap percentile-t)")
   } else if (sp@bands == "supt") {
@@ -372,6 +383,7 @@ vcov_label <- function(vcov) {
 # replications.
 boot_label <- function(x) {
   bt <- x@bootstrap
+  if (identical(bt$scheme, "wild_cluster")) return(wild_label(bt))
   out <- sprintf(paste("Bootstrap: %d replications, VAR(%d) with Pope",
                        "correction, residuals drawn i.i.d."), bt$reps,
                  x@lags[["default"]])

@@ -363,8 +363,6 @@ test_that("the bootstrap rejects what its VAR cannot simulate", {
   explosive <- data.frame(y = cumprod(rep(1.03, 120)) + stats::rnorm(120),
                           s = stats::rnorm(120))
   expect_snapshot(error = TRUE, {
-    lp(sim_panel, outcome = y, shock = x, lags = 2,
-       panel = panel(id, year), inference = "bootstrap")
     lp(ag_data, outcome = GDP, shock = Gov, lags = 4,
        identify = iv(Gov_shock_mean), inference = "bootstrap")
     lp(ir, outcome = GDP_gap, shock = FF, lags = 4,
