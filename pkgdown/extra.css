@@ -1,0 +1,8 @@
+/* The notice on moving to lpirfs 1.0 at the top of the home page. */
+.template-home .section.level1 > blockquote:first-of-type,
+.template-home main > blockquote:first-of-type {
+  border-left: 0.3rem solid #0072B2;
+  background-color: rgba(0, 114, 178, 0.08);
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+}

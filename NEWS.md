@@ -1,3 +1,132 @@
+# lpirfs 1.0.0
+
+## Breaking changes
+
+* `lp_lin()`, `lp_lin_iv()`, `lp_nl()`, `lp_nl_iv()`, `lp_lin_panel()`,
+  `lp_nl_panel()`, `plot_lin()` and `plot_nl()` have been removed and replaced
+  by `lp()` and `autoplot()`. Calling them gives an error that shows the
+  equivalent `lp()` call. See `vignette("migration", package = "lpirfs")`.
+  To keep using these functions, install lpirfs 0.2.6 with
+  `pak::pak("lpirfs@0.2.6")`. In 1.0.x, a startup message points to `lp()`
+  and the migration guide.
+* No longer available: prewhitening, a different lag length for each
+  variable (`lag_lengths()` sets them per group of variables), lag selection
+  per regression, GMM, random effects and other panel models besides
+  fixed effects, `vcovBK` and `vcovG`.
+* Internal helper functions are no longer exported. `get_robust_cov_panel()`
+  and `get_robust_vcxt_panel()` have been removed.
+* `hp_filter()` returns a named list with the elements `cycle` and `trend`
+  and also accepts a numeric vector.
+* dplyr, foreach, doParallel, gridExtra, plm, lmtest and sandwich are no
+  longer imported. lpirfs now imports cli, fixest, generics, lifecycle,
+  rlang, S7, tidyselect and withr.
+
+## Bug fixes
+
+* `lp()` computes the bands of `recursive(method = "jorda")` as lpirfs 0.2.6
+  does for `lp_lin()` and `lp_nl()`, from the variance of the linear
+  combination `d' V d` (Jordà 2005). We recommend recomputing results of
+  `lp_lin()` and `lp_nl()` from versions before 0.2.6.
+* In versions up to 0.2.6, `lp_lin_panel()` and `lp_nl_panel()` formed leads
+  and lags by row position within each unit. If periods were missing as rows
+  (rather than present with `NA`), leads and lags were misaligned. Results
+  are unaffected for data with one row per unit and period, which includes
+  the documented examples and samples restricted via `data_sample`. For a
+  time variable in whole numbers,
+  `any(tapply(data$year, data$id, function(t) any(diff(sort(t)) != 1)))`
+  returns `FALSE` if the data were not affected. `lp()` matches observations
+  on the time variable and stops if a unit has missing periods.
+* In versions up to 0.2.6, `lp_nl_panel()` did not pass `robust_cluster`,
+  `robust_type`, `robust_method` and `robust_maxlag` on to plm, so plm's
+  defaults were used (for `vcovHC`, clustering by unit). Point estimates
+  were not affected.
+
+## New features
+
+* New unified interface `lp()` for time series and panel data, linear and
+  state-dependent models, observed shocks, recursive identification
+  (`identify = recursive()`) and instrumental variables (`identify = iv()`).
+  A typical call needs only the data, the outcome(s), the shock and the
+  number of lags. `state()`, `panel()`, `select_lags()` and `lp_options()`
+  set the remaining parts of the model.
+* New estimation core: milliseconds instead of seconds for typical time
+  series applications. Inference is based on influence functions, for time
+  series and panel data alike. `lp()` starts no worker processes.
+* Lag-augmented local projections with heteroskedasticity-robust standard
+  errors (Montiel Olea and Plagborg-Møller, 2021) are the default in `lp()`
+  where the theory covers them; Newey-West standard errors otherwise.
+* Recursive identification controls for the variables ordered before the
+  shock (Plagborg-Møller and Wolf, 2021); `recursive(method = "jorda")`
+  uses the shock matrix of a VAR as in Jordà (2005).
+* `lag_lengths()` sets the number of lags per group of variables: outcome,
+  shock, controls and contemporaneous controls. `lag_lengths(p, shock = 0)`
+  leaves out the lags of an observed or instrumented shock, as is common
+  with high-frequency shocks; the default standard errors are then
+  Newey-West.
+* `vcov()` returns the joint covariance of the responses across horizons,
+  from the influence functions aligned by the date of the shock (Inoue,
+  Jordà and Kuersteiner, 2026, Section 5.1). With `bands = "supt"`, `lp()`
+  reports simultaneous bands that cover all horizons of a response
+  together (Montiel Olea and Plagborg-Møller, 2019).
+* `tidy(significance = TRUE)` and `autoplot(significance = TRUE)` add the
+  significance bands of Inoue, Jordà and Kuersteiner (2026): bands around
+  zero that test whether the shock has an effect at any horizon.
+* `estimator = "bias_corrected"` applies the bias correction of Herbst and
+  Johannsen (2024) for an observed shock and
+  `recursive(method = "controls")`, with the standard errors of the
+  ordinary local projection.
+* `inference = "bootstrap"` computes percentile-t bands from a recursive
+  VAR bootstrap (Montiel Olea and Plagborg-Møller, 2021; Montiel Olea,
+  Plagborg-Møller, Qian and Wolf, 2026), with a bias-corrected VAR (Pope,
+  1990) and residual vectors drawn with replacement. It works with the
+  bias correction and with `bands = "supt"`. `lp_options(boot_reps,
+  threads)` set the number of samples and threads; `set.seed()` makes the
+  bands reproducible, whatever the number of threads.
+* In panels, `inference = "bootstrap"` computes bands from the wild
+  cluster bootstrap-t with the null hypothesis imposed (Cameron, Gelbach
+  and Miller, 2008), inverted to confidence sets as in boottest (Roodman,
+  Nielsen, MacKinnon and Webb, 2019). It is meant for few clusters, and
+  for few treated clusters in `diff_in_diff()` (MacKinnon and Webb, 2017).
+  Rademacher weights are enumerated when there are few clusters;
+  `lp_options(boot_weights = "webb")` selects the six-point weights of Webb
+  (2023). The default number of replications is 9999 for panels.
+  `glance()` of `diff_in_diff()` shows the number of clusters with treated
+  and with control rows, and `lp()` notes horizons where either is below 4.
+* `estimator = "smooth"` estimates smooth local projections (Barnichon and
+  Brownlees, 2019), with the smoothing parameter chosen by cross-validation.
+  By default the bands are those of the ordinary local projection, since
+  bands around a shrunk estimate have no guarantee of coverage;
+  `lp_options()` sets the order of the penalty, the smoothing parameter,
+  the number of blocks and the bands.
+* `identify = diff_in_diff()` estimates the dynamic effect of a binary
+  treatment in a panel by local projections difference-in-differences
+  (Dube, Girardi, Jordà and Taylor, 2025): one regression per horizon on
+  newly treated units and clean controls, before and after the treatment.
+  It covers absorbing treatment and treatment that switches on and off,
+  variance-weighted and equally weighted effects (regression adjustment),
+  the baseline `y[t - 1]` or a pre-treatment mean, controls, a second
+  treatment as a control and pooled effects, with `vcov()` and sup-t bands.
+  New data set `sim_did`.
+* The defaults stay `estimator = "ols"`, `bands = "pointwise"` and
+  `inference = "analytic"`. `?lp` and the methods article describe the
+  limits of each option and the recommendations of Montiel Olea,
+  Plagborg-Møller, Qian and Wolf (2026).
+* Panel models with fixed effects, partialled out with `fixest::demean()`,
+  and clustered, two-way clustered and Driscoll-Kraay standard errors.
+* `transform = "long_diff"` and `transform = "cumulative"` estimate
+  responses of long differences and cumulative sums.
+* `hp_cycle()`, `hp_cycle_onesided()` and `hamilton_cycle()` compute state
+  variables from a series.
+* `tidy()`, `glance()` and `autoplot()` are available directly after
+  `library(lpirfs)`; `summary()`, `plot()`, `coef()`, `confint()` and
+  `nobs()` work on the result of `lp()`.
+* New pkgdown site with a guide to get started and articles on the
+  motivation for 1.0.0, migrating from earlier versions, the methods,
+  replications and performance. The replications compare each new method
+  with the authors' code or published results.
+* New simulated panel data set `sim_panel` for examples, and `us_macro`,
+  the quarterly US data of Barnichon and Brownlees (2019).
+
 # lpirfs 0.2.6
 
 * Fixed the confidence bands of `lp_lin()` and `lp_nl()`, which ignored the 

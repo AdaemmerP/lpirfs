@@ -1,51 +1,59 @@
 Package: lpirfs
 Type: Package
 Title: Local Projections Impulse Response Functions
-Version: 0.2.6.9000
-Authors@R: c(
-            person("Philipp", "Adämmer", 
-                    email   = "philipp.adaemmer@uni-greifswald.de", 
-                    role    = c("aut", "cre"),
-                    comment = c(ORCID = "0000-0003-3770-0097")),
-            person("James P.", "LeSage", 
-                    email   = "jlesage@spatial-econometrics.com", 
-                    role    = c("ctb")),
-            person("Mehmet", "Balcilar", 
-                    email   = "mbalcilar@yahoo.com", 
-                    role    = c("ctb")),
-            person("Jon", "Danielsson", 
-                    email   = "j.danielsson@lse.ac.uk", 
-                    role    = c("ctb"))) 
+Version: 0.99.0
+Authors@R:
+    person("Philipp", "Adämmer",
+           email   = "philipp.adaemmer@uni-greifswald.de",
+           role    = c("aut", "cre"),
+           comment = c(ORCID = "0000-0003-3770-0097"))
 Maintainer: Philipp Adämmer <philipp.adaemmer@uni-greifswald.de>
+URL: https://adaemmerp.github.io/lpirfs/, https://github.com/adaemmerp/lpirfs
 BugReports: https://github.com/adaemmerp/lpirfs/issues
-Description: Provides functions to estimate and visualize linear as well as nonlinear impulse 
-             responses based on local projections by Jordà (2005) <doi:10.1257/0002828053828518>.
-             The methods and the package are explained in detail in Adämmer (2019) <doi:10.32614/RJ-2019-052>.
+Description: Estimates impulse responses by local projections (Jordà 2005)
+    <doi:10.1257/0002828053828518> with one function for time series and
+    panel data: observed shocks, recursive identification and instrumental
+    variables, responses that depend on the state, and fixed effects for
+    panels. Standard errors are heteroskedasticity-robust for lag-augmented
+    local projections (Montiel Olea and Plagborg-Møller 2021)
+    <doi:10.3982/ECTA18756>, Newey-West, clustered or Driscoll-Kraay. The
+    package is described in Adämmer (2019) <doi:10.32614/RJ-2019-052>.
 License: GPL (>= 2)
-Depends: R (>= 3.1.2)
+Depends: R (>= 4.1.0)
 Encoding: UTF-8
 LazyData: true
 NeedsCompilation: yes
 Imports: 
-    doParallel(>= 1.0.15),
-    dplyr(>= 1.0.0),
-    foreach(>= 1.5.0),
+    cli (>= 3.6.0),
+    fixest (>= 0.12.0),
+    generics (>= 0.1.3),
     ggplot2(>= 3.3.0),
-    gridExtra(>= 2.3),
-    lmtest(>= 0.9-36), 
-    plm(>= 2.2-3),
-    sandwich(>= 2.5-1),
+    lifecycle (>= 1.0.3),
+    rlang (>= 1.1.0),
+    S7 (>= 0.2.0),
+    splines,
+    stats,
+    tidyselect (>= 1.2.0),
+    utils,
+    withr (>= 2.5.0),
     Rcpp(>= 1.0.4.6)
+Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
-LinkingTo: Rcpp, RcppArmadillo
+LinkingTo: Rcpp, RcppArmadillo, RcppEigen, RcppThread
 Suggests: 
     testthat (>= 3.0.0),
     AER(>= 1.2-12),
-    readxl,
+    callr,
+    curl,
+    data.table,
+    did,
+    dplyr,
+    haven,
+    tibble,
     knitr,
-    ggpubr,
+    mvtnorm,
     rmarkdown,
-    zoo,
-    vars
+    sandwich(>= 2.5-1)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
+Config/Needs/website: gt

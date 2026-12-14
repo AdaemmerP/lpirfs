@@ -1,0 +1,60 @@
+url: https://adaemmerp.github.io/lpirfs/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - articles/why-lpirfs-1-0
+  - migration
+  - articles/methods
+  - articles/replications
+  - articles/performance
+
+reference:
+- title: Estimate
+  contents:
+  - lp
+- title: Specify the model
+  desc: Helpers for the arguments of `lp()`.
+  contents:
+  - recursive
+  - iv
+  - diff_in_diff
+  - state
+  - panel
+  - select_lags
+  - lag_lengths
+  - lp_options
+- title: Inspect the results
+  contents:
+  - lp_methods
+  - lp_plot
+  - reexports
+- title: Filters
+  desc: Cyclical components for state variables.
+  contents:
+  - hp_cycle
+  - hamilton_cycle
+  - hp_filter
+- title: Data
+  contents:
+  - ag_data
+  - interest_rules_var_data
+  - monetary_var_data
+  - sim_did
+  - sim_panel
+  - us_macro
+- title: Removed functions
+  contents:
+  - lpirfs-defunct
+- title: Package
+  contents:
+  - lpirfs-package

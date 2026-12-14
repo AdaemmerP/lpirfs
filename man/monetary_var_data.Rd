@@ -7,15 +7,15 @@
 \format{
 A tibble with 494 monthly observations (rows) and 6 variables (columns):
 \describe{
-  \item{EM}{Log of non-agricultural payroll employment.}
-  \item{P}{Log of personal consumption expenditures deflator (1996 = 100).}
-  \item{POCM}{Annual growth rate of the index of sensitive materials
-              prices issued by the Conference Board.}
-   \item{FF}{Federal funds rate.}
-   \item{NBRX}{Ratio of nonborrowed reserves plus extended credit to total reserves.}
-   \item{M2}{Annual growth rate of M2 stock.}
+\item{EM}{Log of non-agricultural payroll employment.}
+\item{P}{Log of personal consumption expenditures deflator (1996 = 100).}
+\item{POCM}{Annual growth rate of the index of sensitive materials
+prices issued by the Conference Board.}
+\item{FF}{Federal funds rate.}
+\item{NBRX}{Ratio of nonborrowed reserves plus extended credit to total reserves.}
+\item{M2}{Annual growth rate of M2 stock.}
 
-  }
+}
 Sample: 1960:01 - 2001:02.
 }
 \source{
@@ -26,6 +26,20 @@ monetary_var_data
 }
 \description{
 A tibble, containing data to estimate a standard monetary VAR.
+}
+\examples{
+head(monetary_var_data)
+
+# The response to a monetary policy shock, ordered after the
+# slow-moving variables
+lp(
+  monetary_var_data,
+  outcome = c(EM, P, FF),
+  shock = FF,
+  lags = 12,
+  horizons = 24,
+  identify = recursive(order = c(EM, P, POCM, FF, NBRX, M2))
+)
 }
 \references{
 Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local Projections."

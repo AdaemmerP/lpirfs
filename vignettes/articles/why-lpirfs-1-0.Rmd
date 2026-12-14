@@ -1,0 +1,101 @@
+---
+bibliography: ../references.bib
+link-citations: true
+title: "Why lpirfs 1.0?"
+---
+
+lpirfs 1.0 replaces the six estimation functions of the 0.2 series with
+one function, `lp()`, and a new estimation core.
+
+
+## What has changed since 2018
+
+The first versions of lpirfs followed @jorda2005 and the applications of
+that time: Newey-West standard errors, recursive identification through the
+shock matrix of a VAR, and state-dependent responses as in @auerbach2012 and @ramey2018. Since then:
+
+* Local projections and VARs estimate the same impulse responses in
+  population, and a recursive shock can be identified within the local
+  projection [@plagborgmoller2021].
+* With enough lags (lag augmentation), heteroskedasticity-robust standard
+  errors are valid at all horizons, even with persistent data [@montielolea2021].
+* @stock2018 set out the conditions for external instruments;
+  @goncalves2024 show what
+  state-dependent local projections identify when the state responds to
+  the shock.
+* @herbst2024 and @li2024
+  study bias and variance in small samples; Herbst and Johannsen correct
+  the bias.
+* @montielolea2019 and @inoue2026 develop bands across horizons; @barnichon2019
+  smooth the response.
+* @dube2025 use local projections for
+  difference-in-differences.
+* @jorda2025 survey the methods, and @montielolea2026 compare local projections with
+  VARs and give recommendations for applied work.
+
+lpirfs 1.0 builds these results into its defaults: recursive
+identification controls for the variables ordered before the shock, and
+lag-augmented local projections use heteroskedasticity-robust standard
+errors. The method of @jorda2005 remains as
+`recursive(method = "jorda")`. The Methods article describes each option
+and its limits; the Replications article compares them with the authors'
+code.
+
+
+## One function
+
+In the 0.2 series, each kind of model had its own function and arguments:
+`lp_lin()`, `lp_lin_iv()`, `lp_nl()`, `lp_nl_iv()`, `lp_lin_panel()` and
+`lp_nl_panel()`. `lp()` covers all of them. It takes one data frame and the
+names of its columns; a few arguments set the kind of model:
+
+| What | Argument |
+|---|---|
+| How the shock is identified | `identify = recursive()`, `iv()` or `diff_in_diff()` |
+| Responses that depend on the state | `state = state()` |
+| Panel data with fixed effects | `panel = panel()` |
+| Further settings | `options = lp_options()` |
+
+```r
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+autoplot(fit)
+```
+
+The result works with `tidy()`, `glance()`, `autoplot()`, `summary()`,
+`coef()`, `confint()`, `vcov()` and `nobs()`.
+
+
+## A new estimation core
+
+The core is written in R with base linear algebra. With recursive
+identification, one QR decomposition per horizon gives the responses to all
+shocks. Standard errors come from the influence functions of the
+responses, for time series and panels alike; panels partial out the fixed
+effects with `fixest::demean()` first. Aligned by the date of the shock,
+the influence functions also give the covariance across horizons, on which
+`vcov()`, sup-t bands and smooth local projections build. The Performance
+article has the run times.
+
+
+## Moving from 0.2.6
+
+Calling a function of the 0.2 series stops with an error that shows the
+corresponding `lp()` call. `vignette("migration", package = "lpirfs")`
+maps the old arguments to the new ones and explains where results differ.
+The old functions remain available in lpirfs 0.2.6:
+
+```r
+pak::pak("lpirfs@0.2.6")
+```
+
+
+## References
+
+::: {#refs}
+:::
