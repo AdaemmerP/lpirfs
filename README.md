@@ -12,6 +12,7 @@ Version](https://www.r-pkg.org/badges/version/lpirfs)](https://CRAN.R-project.or
 Status](https://codecov.io/gh/adaemmerp/lpirfs/graph/badge.svg)](https://app.codecov.io/github/adaemmerp/lpirfs?branch=master)
 [![Total
 Downloads](https://cranlogs.r-pkg.org/badges/grand-total/lpirfs?color=orange)](https://CRAN.R-project.org/package=lpirfs)
+[![Downloads](https://cranlogs.r-pkg.org/badges/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
 <!-- badges: end -->
 
 > **lpirfs 1.0 is not yet on CRAN.** It replaces `lp_lin()`, `lp_nl()`
