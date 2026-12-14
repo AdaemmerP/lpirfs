@@ -57,8 +57,16 @@ lpirfs 1.0 is available from GitHub:
 pak::pak("AdaemmerP/lpirfs")
 ```
 
-It compiles C++ code and needs the compilers for R packages (Rtools on
-Windows, the Xcode Command Line Tools on macOS).
+This compiles C++ code and needs the compilers for R packages (Rtools on
+Windows, the Xcode Command Line Tools on macOS). Binaries that need no
+compilers come from r-universe:
+
+``` r
+install.packages(
+  "lpirfs",
+  repos = c("https://adaemmerp.r-universe.dev", "https://cloud.r-project.org")
+)
+```
 
 The version on CRAN is lpirfs 0.2.6, with the old functions:
 
