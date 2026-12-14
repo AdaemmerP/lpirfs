@@ -1,0 +1,942 @@
+# Methods
+
+This article describes what
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) estimates
+and how it computes standard errors and bands, with the limits of each
+option.
+
+``` r
+
+library(lpirfs)
+#> lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+```
+
+## One regression per horizon
+
+For an observed shock `s` and an outcome `y`,
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) estimates
+for each horizon `h = 0, 1, ..., H`
+
+    y[t + h] = a + b_h s[t] + lags 1, ..., p of y, s and the controls + e[t + h]
+
+and reports `b_h` as the response ([Jordà 2005](#ref-jorda2005)). Each
+horizon uses all observations available to it;
+`lp_options(sample = "fixed")` uses those of the largest horizon
+throughout.
+
+The equation of an outcome contains its own lags, the lags of the shock
+(with
+[`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md):
+of all variables of the ordering) and those of `controls` and
+`contemporaneous`, but not the lags of the other outcomes. A response
+therefore does not depend on which other outcomes are in the call:
+
+``` r
+
+alone <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 4,
+  horizons = 8
+)
+together <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl),
+  shock = FF,
+  lags = 4,
+  horizons = 8
+)
+gdp <- startsWith(names(coef(together)), "GDP_gap")
+all.equal(coef(alone), coef(together)[gdp])
+#> [1] TRUE
+```
+
+To put the lags of further variables in every equation, as in a VAR,
+name them in `controls`.
+
+## Lags and lag augmentation
+
+With the shock in `t`, the lags `1, ..., p` make the regression a
+lag-augmented local projection ([Montiel Olea and Plagborg-Møller
+2021](#ref-montielolea2021)) if `p` is at least the lag order of the
+data. Heteroskedasticity-robust standard errors are then valid at all
+horizons, without a correction for serial correlation.
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) adds no lag
+beyond `lags`, so choose it generously.
+[`select_lags()`](https://adaemmerp.github.io/lpirfs/reference/select_lags.md)
+chooses it from a VAR by an information criterion; inference does not
+account for that choice.
+
+[`lag_lengths()`](https://adaemmerp.github.io/lpirfs/reference/lag_lengths.md)
+sets the number per group: outcome, shock, controls and contemporaneous
+controls. A common case is a high-frequency shock entered without its
+lags:
+
+``` r
+
+lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = lag_lengths(4, shock = 0),
+  horizons = 8
+)
+#> Local projections: 1 outcome x 1 shock, horizons 0-8
+#> Identification: observed shock FF
+#> Lags: 4 (shock 0) | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
+#> Observations: 189 (h = 0) to 181 (h = 8)
+#> Use summary(), tidy() or autoplot() to inspect the results.
+```
+
+Without lags of the shock, the regression is not lag-augmented, so
+Newey-West is the default. With
+[`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
+the variables of the ordering share one length.
+
+## Identification
+
+**Observed shocks.** Without `identify`, `shock` is a measured shock,
+such as a narrative series or a high-frequency surprise.
+
+**Recursive identification.**
+[`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md)
+orders the variables as the outcomes, or as `order`. With
+`method = "controls"`, the default, the projection for the shock to
+`x_s` controls for the variables ordered before it in `t`:
+
+    y[t + h] = a + b_h x_s[t] + sum of c_j x_j[t] for j before s + lags + e[t + h]
+
+`b_h` is the response to a shock that moves `x_s` by one unit on impact;
+in population it equals that of a VAR with the same ordering
+([Plagborg-Møller and Wolf 2021](#ref-plagborgmoller2021)). With
+`method = "jorda"`, the responses are the coefficients on the first lags
+times the Cholesky shock matrix of a VAR with the same lags ([Jordà
+2005](#ref-jorda2005)); the uncertainty of the shock matrix is not in
+the standard errors. In a sample the two methods differ little relative
+to the standard errors:
+
+``` r
+
+controls <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+jorda <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive(method = "jorda")
+)
+# Differences in units of the standard errors, after impact
+a <- tidy(controls)
+b <- tidy(jorda)
+after <- a$h > 0
+summary(abs(a$estimate - b$estimate)[after] / a$std.error[after])
+#>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+#> 0.0008363 0.0360200 0.1127307 0.1344389 0.1805742 0.4182922
+```
+
+**Instrumental variables.**
+[`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) instruments
+`shock` by two-stage least squares ([Stock and Watson
+2018](#ref-stock2018)).
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+the first-stage F statistic for each horizon; a small value signals weak
+instruments.
+
+## Transformations of the outcome
+
+`transform` sets the left-hand side: `"level"` is `y[t + h]`,
+`"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
+`y[t] + ... + y[t + h]`. With `lags >= 1`, `"long_diff"` gives the same
+responses as `"level"`, because `y[t - 1]` is a regressor:
+
+``` r
+
+level <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 2,
+  horizons = 8
+)
+long_diff <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 2,
+  horizons = 8,
+  transform = "long_diff"
+)
+all.equal(coef(level), coef(long_diff))
+#> [1] TRUE
+```
+
+For the long difference regressed on lags of the first difference
+([Jordà and Taylor 2025](#ref-jorda2025)), use the first difference as
+outcome with `transform = "cumulative"`:
+
+``` r
+
+d <- interest_rules_var_data
+d$dGDP_gap <- c(NA, diff(d$GDP_gap))
+fit <- lp(
+  d,
+  outcome = dGDP_gap,
+  shock = FF,
+  lags = 2,
+  horizons = 8,
+  transform = "cumulative"
+)
+```
+
+## Standard errors
+
+With `vcov = NULL`,
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) chooses the
+standard errors from the model;
+[`print()`](https://rdrr.io/r/base/print.html) shows which:
+
+| Model | Default |
+|----|----|
+| Time series with an observed shock, [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md) or [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md), at least one lag of the shock, without [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) | `"HC1"`, heteroskedasticity-robust |
+| Time series with [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md), without lags of the shock, or with `recursive(method = "jorda")` | `"NW"`, Newey-West with bandwidth `h` |
+| Panel | `"cluster"`, by unit |
+
+The first row is the lag-augmented local projection; for
+[`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) it also
+needs instruments that the lags cannot predict. With
+[`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md), the
+effect of the shock can depend on future states, so Newey-West is the
+default. `lp_options(nw_lag = ...)` fixes the bandwidth.
+
+Panels also offer `"twoway"`, by unit and period ([Cameron et al.
+2011](#ref-cameron2011)), `"DK"` ([Driscoll and Kraay
+1998](#ref-driscoll1998)) and `"NW"` within units;
+`lp_options(cluster = ...)` clusters by another variable. Small-sample
+corrections follow
+[`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html).
+With `shock_size = "sd"`, the estimated standard deviation is treated as
+known.
+
+## States
+
+[`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) lets
+the response differ between two regimes. Without `transition`, its
+expression is the weight `F_t` of the second regime, for example a
+logical condition. With `transition = "logistic"`, the weight is
+`F_t = 1 / (1 + exp(-gamma x_t))`, so high values of `x` belong to the
+second regime, `labels[2]`; `x` is not standardised. The weight is
+lagged by one period by default. The shock and all regressors except the
+constant are interacted with `1 - F_t` and `F_t`; `difference = TRUE`
+adds the difference between the regimes.
+
+If the state itself responds to the shock, the responses are those to
+small shocks only ([Gonçalves et al. 2024](#ref-goncalves2024)). The
+filters
+[`hp_cycle()`](https://adaemmerp.github.io/lpirfs/reference/hp_cycle.md),
+[`hp_cycle_onesided()`](https://adaemmerp.github.io/lpirfs/reference/hp_cycle.md)
+and
+[`hamilton_cycle()`](https://adaemmerp.github.io/lpirfs/reference/hamilton_cycle.md)
+build state variables; the last two use only past values.
+
+## Panels
+
+With [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md),
+the data are in long format, one row per unit and period, and leads and
+lags are formed on the time variable within units. Each unit needs a row
+for every period between its first and last, with `NA` for missing
+values.
+
+The fixed effects are partialled out of the outcome, the regressors and
+the instruments, with group means for one dimension and
+[`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html)
+([Bergé 2018](#ref-berge2018)) for two, so the responses equal those of
+a regression with dummies. As in fixest, rows alone in their
+fixed-effect group are left out: they do not change the coefficients but
+would count in the small-sample factors.
+
+A shock that is the same for all units in a period cannot be separated
+from time fixed effects. Use `fe = "individual"`, possibly with
+Driscoll-Kraay standard errors, which allow for correlation across
+units:
+
+``` r
+
+fit <- lp(
+  sim_panel,
+  outcome = y,
+  shock = a,
+  lags = 2,
+  horizons = 8,
+  panel = panel(id, year, fe = "individual"),
+  vcov = "DK"
+)
+```
+
+With few periods, unit fixed effects and lags of the outcome bias the
+estimates ([Nickell 1981](#ref-nickell1981)).
+
+## Difference-in-differences
+
+For a binary treatment that units adopt at different times,
+`identify = diff_in_diff()` estimates the dynamic effect by LP-DiD
+([Dube et al. 2025](#ref-dube2025)). The regression at horizon `h` is
+
+``` math
+y_{i,t+h} - y_{i,t-1} = \delta^h_t + \beta^h \Delta D_{it} + e^h_{it},
+```
+
+where $`\Delta D_{it} = 1`$ marks units entering treatment in $`t`$. The
+sample holds only the newly treated and the *clean controls*, units
+whose outcome from $`t - 1`$ to $`t + h`$ no treatment moves. Units
+treated earlier never serve as controls, which avoids the negative
+weights of two-way fixed effects under staggered treatment ([Dube et al.
+2025, sec. 2](#ref-dube2025)).
+
+``` r
+
+fit <- lp(
+  sim_did,
+  outcome = y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(pre = 5)
+)
+```
+
+``` r
+
+autoplot(fit)
+```
+
+![](methods_files/figure-html/unnamed-chunk-10-1.png)
+
+The horizons `-pre, ..., -2` are consistent with parallel trends if they
+are near zero, but do not prove them. The estimates are causal under no
+anticipation and parallel trends between treated and clean controls,
+conditional on any controls (Assumptions 1 and 2, Section 4.1).
+
+**Weights.** `weights = "variance"` (default) gives a weighted average
+of the effects of the treatment cohorts with positive weights (eq. 10).
+`weights = "equal"` gives the average effect on the treated, by
+regression adjustment on the clean controls (Sections 3.3 and 4.1.1).
+The two agree when all cohorts have the same effect; otherwise equal
+weights cost precision.
+
+**Baseline.** `baseline = 1` compares with $`y_{t-1}`$; `baseline = k`
+or `"all"` with the mean of the last `k` or all earlier periods (Section
+3.4). This can be more precise with a less persistent outcome but needs
+parallel trends over a longer period. Choose it before looking at the
+estimates.
+
+**Controls.** `lags`, `controls` and `contemporaneous` work as in other
+models; controls must not respond to the treatment.
+
+**Treatment that switches on and off.** With `stable_after = L`, the
+effect of a change is assumed constant after `L` periods. A unit is
+clean if its treatment did not change in the `L` periods before `t` and,
+by default, does not change up to `t + h`; `future` and `control` relax
+these conditions (see
+[`?diff_in_diff`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md)).
+Acemoglu et al. ([2019](#ref-acemoglu2019)) argue that conditioning on
+treatment after `t` can bias the estimate when units select into
+treatment, and Dube et al. ([2025, fig. 4](#ref-dube2025)) show both
+versions.
+
+``` r
+
+fit <- lp(
+  sim_did,
+  outcome = z,
+  shock = policy,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(
+    pre = 3,
+    stable_after = 2
+  )
+)
+```
+
+**Standard errors.** They cluster by unit; with equal weights they come
+from the influence function of the regression adjustment.
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) and `bands = "supt"` work
+as for other models, and `pooled = TRUE` adds the average effects before
+and after the treatment (Section 3.5).
+
+**Few treated clusters.** Clustered standard errors rest on the clusters
+with treated units and those with controls; when either is small, they
+can be far too small ([MacKinnon and Webb 2017](#ref-mackinnon2017),
+[2018](#ref-mackinnon2018)).
+[`glance()`](https://generics.r-lib.org/reference/glance.html) shows
+both counts per horizon, and
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) notes
+horizons below 4. With `weights = "variance"`, `inference = "bootstrap"`
+uses the wild cluster bootstrap (see below). Here only three units of
+`sim_did` are treated:
+
+``` r
+
+treated <- tapply(sim_did$treat, sim_did$unit, max)
+few <- sim_did[sim_did$unit %in% c(1:3, names(treated)[treated == 0]), ]
+analytic <- lp(
+  few,
+  outcome = y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(pre = 3)
+)
+#> ℹ Fewer than 4 treated or 4 control clusters at horizons -3, -2, 0, 1, 2, 3, 4,
+#>   and 5.
+#>   Clustered standard errors can then be far too small; consider `inference =
+#>   "bootstrap"`.
+set.seed(1)
+fit <- lp(
+  few,
+  outcome = y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(pre = 3),
+  inference = "bootstrap"
+)
+#> ℹ Fewer than 4 treated or 4 control clusters at horizons -3, -2, 0, 1, 2, 3, 4,
+#>   and 5.
+#>   The wild cluster bootstrap then tends to give bands that are too wide, and
+#>   with one treated cluster no method is reliable.
+cbind(
+  tidy(analytic)[, c("h", "estimate", "conf.low", "conf.high")],
+  boot = tidy(fit)[, c("conf.low", "conf.high")]
+)
+#>    h    estimate   conf.low conf.high boot.conf.low boot.conf.high
+#> 1 -3 -0.12281738 -1.5701950 1.3245602    -11.904207       1.636283
+#> 2 -2  1.01699873 -0.3264526 2.3604500     -8.938763       2.838231
+#> 3 -1  0.00000000  0.0000000 0.0000000      0.000000       0.000000
+#> 4  0  0.32550566 -0.2987389 0.9497502     -1.842220       1.487152
+#> 5  1  1.04080451 -0.3437850 2.4253940     -6.977652       9.842876
+#> 6  2  0.06006599 -2.1065738 2.2267058    -10.877046      13.214361
+#> 7  3 -1.09978791 -2.4340980 0.2345221     -6.425080       3.459936
+#> 8  4  0.29985926 -1.4418666 2.0415851     -9.512122       8.107083
+#> 9  5  0.88014806 -1.2982815 3.0585776    -14.303897       8.003448
+```
+
+The bootstrap bands are much wider and not symmetric.
+
+**Relation to other estimators.** Without controls, the equally weighted
+estimate equals Callaway and Sant’Anna ([2021](#ref-callaway2021)) with
+not-yet-treated controls, aggregated by event time, and the
+variance-weighted one a stacked regression as in Cengiz et al.
+([2019](#ref-cengiz2019)), as Dube et al. ([2025, sec.
+3.7](#ref-dube2025)) show; the tests of lpirfs check both.
+
+## Choosing the estimator and the inference
+
+| Argument | Default | Alternatives |
+|----|----|----|
+| `estimator` | `"ols"` (two-stage with [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md)) | `"bias_corrected"` ([Herbst and Johannsen 2024](#ref-herbst2024)), `"smooth"` ([Barnichon and Brownlees 2019](#ref-barnichon2019)) |
+| `bands` | `"pointwise"`: each band holds at its horizon | `"supt"`: the bands hold at all horizons together ([Montiel Olea and Plagborg-Møller 2019](#ref-montielolea2019)) |
+| `inference` | `"analytic"` | `"bootstrap"`: recursive VAR bootstrap (time series), wild cluster bootstrap (panels) |
+
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+add significance bands with `significance = TRUE`.
+
+For time series, Montiel Olea et al. ([2026, sec.
+VII](#ref-montielolea2026), recommendation h) recommend the
+bias-corrected local projection with heteroskedasticity-robust standard
+errors, or better with bootstrap bands:
+
+``` r
+
+set.seed(1)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected",
+  inference = "bootstrap",
+  options = lp_options(boot_reps = 200)
+)
+fit
+#> Local projections: 3 outcomes x 1 shock, horizons 0-12
+#> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF; shock: FF
+#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)
+#> Estimator: bias-corrected local projections (Herbst and Johannsen 2024)
+#> Bands and standard errors: ordinary local projections
+#> Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.
+#> Observations: 189 (h = 0) to 177 (h = 12)
+#> Use summary(), tidy() or autoplot() to inspect the results.
+```
+
+They are not the default: they cover only observed shocks and recursive
+identification, the correction adds variance, and the bootstrap takes
+longer and depends on random numbers. (The default is 1000 samples; 200
+keep this article quick.)
+
+## Bands across horizons
+
+A pointwise 90% band covers the response at each horizon with
+probability 90%, but the whole path less often. To judge its shape, for
+example whether it returns to zero, the bands must cover all horizons
+together.
+
+**The covariance across horizons.** The estimates of different horizons
+share shocks and are correlated.
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) aligns the
+influence functions of all horizons by the date of the shock and
+estimates their covariance with Newey-West and bandwidth `horizons`
+([Inoue et al. 2026, sec. 5.1](#ref-inoue2026)).
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) returns it, scaled so that
+its diagonal is `std.error^2`:
+
+``` r
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 4,
+  horizons = 8
+)
+round(cov2cor(vcov(fit))[1:4, 1:4], 2)
+#>               GDP_gap:FF:h0 GDP_gap:FF:h1 GDP_gap:FF:h2 GDP_gap:FF:h3
+#> GDP_gap:FF:h0          1.00          0.79          0.71          0.61
+#> GDP_gap:FF:h1          0.79          1.00          0.90          0.85
+#> GDP_gap:FF:h2          0.71          0.90          1.00          0.92
+#> GDP_gap:FF:h3          0.61          0.85          0.92          1.00
+```
+
+In panels, the influence functions are summed per cluster, per period
+(`"DK"`) or per unit with Newey-West.
+
+**Simultaneous bands.** With `bands = "supt"`, the bands of each
+response cover all its horizons together with probability `level`
+([Montiel Olea and Plagborg-Møller 2019](#ref-montielolea2019)). They
+use one critical value for all horizons, from 10,000 normal draws with
+this correlation and a fixed seed of their own, so they are reproducible
+and leave the session’s random numbers alone. The critical value lies
+between the pointwise one and Bonferroni’s.
+
+``` r
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  bands = "supt"
+)
+autoplot(fit)
+```
+
+![](methods_files/figure-html/unnamed-chunk-15-1.png)
+
+**Significance bands** ([Inoue et al. 2026, sec. 6](#ref-inoue2026)) ask
+whether the shock could have had no effect at any horizon. They are
+drawn around zero; if the response leaves its band at any horizon, this
+hypothesis is rejected at level `1 - level`. Their standard error is
+that under the hypothesis, with Newey-West and bandwidth `horizons`, and
+the critical value is Bonferroni’s over the horizons.
+
+``` r
+
+autoplot(fit, significance = TRUE)
+```
+
+![](methods_files/figure-html/unnamed-chunk-16-1.png)
+
+In short samples the test rejects too often: about 10% at a nominal 5%
+with 100 observations in the authors’ simulations (Section 6.3). The
+bands are available for time series with an observed shock,
+`recursive(method = "controls")` or
+[`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md), without
+[`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) and
+`estimator = "smooth"`.
+
+## Bias correction
+
+In small samples, local projections are biased, mostly towards less
+persistent effects. Herbst and Johannsen ([2024, sec.
+3](#ref-herbst2024)) derive the part of order `1/T` for an observed
+shock: it depends on the responses at earlier horizons and the
+autocovariances of the controls. Their correction (eq. 11) removes it
+horizon by horizon, leaving the impact response as it is.
+`estimator = "bias_corrected"` applies it; with
+[`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md)
+the controls include the variables ordered before the shock, as in the
+code of Montiel Olea et al. ([2026](#ref-montielolea2026)). Standard
+errors, [`vcov()`](https://rdrr.io/r/stats/vcov.html) and all bands stay
+those of the ordinary local projection, and
+[`glance()`](https://generics.r-lib.org/reference/glance.html) keeps the
+uncorrected responses:
+
+``` r
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(order = c(GDP_gap, Infl, FF)),
+  estimator = "bias_corrected"
+)
+g <- glance(fit)
+data.frame(
+  h = g$h,
+  ols = g$ols.estimate,
+  bias_corrected = tidy(fit)$estimate
+)[c(1, 5, 9, 13), ]
+#>     h        ols bias_corrected
+#> 1   0  0.0000000      0.0000000
+#> 5   4 -0.4322042     -0.4415298
+#> 9   8 -0.6923264     -0.7457333
+#> 13 12 -0.4110426     -0.5111577
+```
+
+Limits:
+
+- Bias from a misspecified model, such as too few lags, remains
+  ([Montiel Olea et al. 2026, sec. IV.B](#ref-montielolea2026)).
+- It adds variance; neither estimate has the lower mean squared error
+  throughout ([Herbst and Johannsen 2024, sec. 3.3](#ref-herbst2024)).
+- It needs `lags >= 1` and `deterministic = "constant"`, and is
+  available for time series with an observed shock or
+  `recursive(method = "controls")`, without
+  [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md).
+  With `transform = "cumulative"`, the responses in levels are corrected
+  and cumulated again.
+
+## Bootstrap
+
+With `inference = "bootstrap"`, time series get percentile-t bands from
+a recursive VAR bootstrap ([Montiel Olea and Plagborg-Møller 2021, sec.
+5](#ref-montielolea2021); [Montiel Olea et al. 2026, sec.
+VI.A](#ref-montielolea2026)):
+
+1.  For each equation (with
+    [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
+    for the ordering together),
+    [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
+    estimates a VAR with `lags` lags and corrects it for small-sample
+    bias ([Pope 1990](#ref-pope1990)), shrinking the correction if
+    needed to keep the VAR stationary ([Kilian 1998](#ref-kilian1998)).
+2.  Each bootstrap sample starts with `lags` periods drawn from the data
+    and continues with this VAR and residual vectors drawn with
+    replacement.
+3.  On each sample,
+    [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) repeats
+    the whole estimation and computes the t statistic of each response
+    around the response of the VAR.
+4.  The band is estimate − std.error · q(1 − α/2) to estimate −
+    std.error · q(α/2), with the quantiles `q` of these t statistics. It
+    need not be symmetric and corrects part of the small-sample bias.
+
+With `bands = "supt"`, the pointwise level is lowered until the bands
+contain the t statistics of a response at all horizons together in a
+share `level` of the samples ([Montiel Olea and Plagborg-Møller
+2019](#ref-montielolea2019), Algorithm 2). Estimates, standard errors
+and [`vcov()`](https://rdrr.io/r/stats/vcov.html) stay analytic. Call
+[`set.seed()`](https://rdrr.io/r/base/Random.html) first; `threads` runs
+the samples in parallel without changing the result:
+
+``` r
+
+set.seed(1)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  inference = "bootstrap",
+  options = lp_options(
+    boot_reps = 200,
+    threads = 2
+  )
+)
+autoplot(fit)
+```
+
+![](methods_files/figure-html/unnamed-chunk-18-1.png)
+
+Limits:
+
+- The lag length is taken as fixed, also with
+  [`select_lags()`](https://adaemmerp.github.io/lpirfs/reference/select_lags.md).
+- The VAR only generates the samples: the bands describe the local
+  projection in a world in which this VAR is true.
+- Drawing whole residual vectors keeps their correlation across
+  equations, which the responses to recursive and observed shocks need.
+  It treats the residuals as independent over time, so with clustered
+  volatility the bands can be too narrow ([Gonçalves and Kilian
+  2004](#ref-goncalves2004)).
+- It needs an observed shock or
+  [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
+  the same number of lags (at least one) for all variables,
+  `deterministic = "constant"`, no gaps, and no
+  [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md),
+  [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) or
+  `estimator = "smooth"`.
+
+In the simulations of Montiel Olea et al. ([2026, sec.
+VI.D](#ref-montielolea2026)), bootstrap bands of the local projection
+have the most reliable coverage of all methods they consider.
+
+### Wild cluster bootstrap in panels
+
+Clustered standard errors can be far too small with few clusters, or
+when few clusters carry the identifying variation, such as few treated
+units ([MacKinnon and Webb 2017](#ref-mackinnon2017); [MacKinnon et al.
+2023](#ref-mackinnon2023)). In a panel, `inference = "bootstrap"`
+therefore uses the wild cluster bootstrap-t with the null imposed
+([Cameron et al. 2008](#ref-cameron2008)):
+
+1.  To test whether the response equals $`b`$,
+    [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
+    estimates the regression under this null.
+2.  Each sample rebuilds the outcome from its fitted values and
+    residuals, with all residuals of a cluster multiplied by the same
+    random sign, which keeps the dependence within clusters.
+3.  On each sample,
+    [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
+    computes the clustered t statistic for $`b`$.
+4.  $`b`$ is rejected if the t statistic of the data lies in the outer
+    `1 - level` of these statistics, half in each tail ([Roodman et al.
+    2019](#ref-roodman2019), eq. 19).
+
+The band is the set of values not rejected, found by search and
+bisection as in boottest ([Roodman et al. 2019, sec.
+3.5](#ref-roodman2019)). The same signs serve all horizons, outcomes and
+pooled windows.
+
+- With $`G`$ clusters and $`2^G`$ at most `boot_reps`,
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) uses all
+  sign vectors, so the bands do not depend on the seed. With very few
+  clusters, `lp_options(boot_weights = "webb")` gives more distinct
+  samples ([Webb 2023](#ref-webb2023)).
+- The default `boot_reps` in panels is 9999 ([MacKinnon et al. 2023,
+  288](#ref-mackinnon2023)).
+- With few treated clusters the bootstrap is cautious: reliable with at
+  least 7 treated and 7 control clusters, too wide below that and
+  misleading below 4 ([MacKinnon and Webb 2017,
+  248](#ref-mackinnon2017)). Bands can be infinite;
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) says so.
+  With one treated cluster no method is reliable.
+- Estimates, standard errors and
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) stay analytic;
+  `bands = "supt"` is not available.
+- It needs an observed shock or `diff_in_diff(weights = "variance")`,
+  `vcov = "cluster"` by unit or by a variable grouping units, and least
+  squares, without
+  [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) and
+  [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md).
+
+## Smooth local projections
+
+Each horizon has its own regression, so responses can look jagged. With
+`estimator = "smooth"`, each response is a combination of cubic
+B-splines in the horizon, estimated by generalised ridge regression
+([Barnichon and Brownlees 2019](#ref-barnichon2019)). The penalty on
+differences of order `smooth_order` (default 3) pulls the response
+towards a polynomial of degree `smooth_order - 1`; `lambda = 0` gives
+the ordinary local projection. Only the response is smoothed, not the
+controls. Cross-validation over blocks of shock dates chooses `lambda`;
+[`lp_options()`](https://adaemmerp.github.io/lpirfs/reference/lp_options.md)
+sets the grid, the blocks and the order.
+
+``` r
+
+fit <- lp(
+  us_macro,
+  outcome = yg,
+  shock = ir,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(order = c(yg, pi, ir)),
+  estimator = "smooth"
+)
+fit
+#> Local projections: 1 outcome x 1 shock, horizons 0-20
+#> Identification: recursive (contemporaneous controls), yg -> pi -> ir; shock: ir
+#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
+#> Estimator: smooth local projections, order 3 | lambda 0.0178 (5-fold cross-validation over 35 values)
+#> Bands and standard errors: ordinary local projections
+#> Observations: 190 (h = 0) to 170 (h = 20)
+#> Use summary(), tidy() or autoplot() to inspect the results.
+autoplot(fit)
+```
+
+![](methods_files/figure-html/unnamed-chunk-19-1.png)
+
+Smoothing trades variance for bias. It can lower the mean squared error
+considerably when the true response is smooth ([Barnichon and Brownlees
+2019, sec. III](#ref-barnichon2019)), but bands around a shrunk estimate
+have no guarantee of coverage and in simulations cover far too rarely
+([Montiel Olea et al. 2026, sec. VI.B](#ref-montielolea2026) and VI.D).
+It is therefore a tool for point estimates: by default
+(`smooth_bands = "ols"`) the bands are those of the ordinary local
+projection, as in recommendation f of that paper.
+`smooth_bands = "smooth"` gives bands from the smooth estimate with
+Newey-West, taking `lambda` as fixed. Smooth local projections are not
+available with `recursive(method = "jorda")`, in panels, with the
+bootstrap or with significance bands.
+
+## Recommendations for applied work
+
+Montiel Olea et al. ([2026, sec. VII](#ref-montielolea2026)) close with
+recommendations; in terms of
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md):
+
+- Local projections have low bias and high variance; VARs with few lags
+  the opposite. Only local projections, or VARs with very many lags,
+  give intervals with accurate coverage across many data generating
+  processes (recommendations b and d).
+- Control for the variables central to the identification, several lags
+  of the outcome and the shock, and strong predictors of either
+  (recommendation g): generous `lags`, `controls` for further
+  predictors, `contemporaneous` for variables the shock does not move
+  within the period.
+- For a point estimate, a restrictive estimator with the interval of the
+  local projection can be attractive (recommendation f):
+  `estimator = "smooth"` with the default `smooth_bands = "ols"`.
+- Correct for bias and use heteroskedasticity-robust standard errors, or
+  better bootstrap bands (recommendation h):
+  `estimator = "bias_corrected"` and `inference = "bootstrap"`.
+
+## What `lp()` does not return
+
+The result holds the responses, not the coefficients of the lags and
+controls; estimate one horizon with
+[`lm()`](https://rdrr.io/r/stats/lm.html) to see them
+([`?lp`](https://adaemmerp.github.io/lpirfs/reference/lp.md) has an
+example). With a binary outcome,
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) estimates a
+linear probability model.
+
+## References
+
+Acemoglu, D., S. Naidu, P. Restrepo, and J. A. Robinson. 2019.
+“Democracy Does Cause Growth.” *Journal of Political Economy* 127 (1):
+47–100. <https://doi.org/10.1086/700936>.
+
+Barnichon, R., and C. Brownlees. 2019. “Impulse Response Estimation by
+Smooth Local Projections.” *Review of Economics and Statistics* 101 (3):
+522–30. <https://doi.org/10.1162/rest_a_00778>.
+
+Bergé, L. 2018. *Efficient Estimation of Maximum Likelihood Models with
+Multiple Fixed-Effects: The R Package FENmlm*. CREA Discussion Papers
+No. 13. CREA, University of Luxembourg.
+
+Callaway, B., and P. H. C. Sant’Anna. 2021. “Difference-in-Differences
+with Multiple Time Periods.” *Journal of Econometrics* 225 (2): 200–230.
+<https://doi.org/10.1016/j.jeconom.2020.12.001>.
+
+Cameron, A. C., J. B. Gelbach, and D. L. Miller. 2008. “Bootstrap-Based
+Improvements for Inference with Clustered Errors.” *Review of Economics
+and Statistics* 90 (3): 414–27. <https://doi.org/10.1162/rest.90.3.414>.
+
+Cameron, A. C., J. B. Gelbach, and D. L. Miller. 2011. “Robust Inference
+with Multiway Clustering.” *Journal of Business & Economic Statistics*
+29 (2): 238–49.
+
+Cengiz, D., A. Dube, A. Lindner, and B. Zipperer. 2019. “The Effect of
+Minimum Wages on Low-Wage Jobs.” *Quarterly Journal of Economics* 134
+(3): 1405–54. <https://doi.org/10.1093/qje/qjz014>.
+
+Driscoll, J. C., and A. C. Kraay. 1998. “Consistent Covariance Matrix
+Estimation with Spatially Dependent Panel Data.” *Review of Economics
+and Statistics* 80 (4): 549–60.
+
+Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
+Projections Approach to Difference-in-Differences.” *Journal of Applied
+Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
+
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2024.
+“State-Dependent Local Projections.” *Journal of Econometrics* 244 (2):
+105702.
+
+Gonçalves, S., and L. Kilian. 2004. “Bootstrapping Autoregressions with
+Conditional Heteroskedasticity of Unknown Form.” *Journal of
+Econometrics* 123 (1): 89–120.
+<https://doi.org/10.1016/j.jeconom.2003.10.030>.
+
+Herbst, E. P., and B. K. Johannsen. 2024. “Bias in Local Projections.”
+*Journal of Econometrics* 240 (1): 105655.
+<https://doi.org/10.1016/j.jeconom.2024.105655>.
+
+Inoue, A., Ò. Jordà, and G. M. Kuersteiner. 2026. “Inference for Local
+Projections.” *Econometrics Journal* 29 (1): 2–26.
+<https://doi.org/10.1093/ectj/utaf004>.
+
+Jordà, Ò. 2005. “Estimation and Inference of Impulse Responses by Local
+Projections.” *American Economic Review* 95 (1): 161–82.
+<https://doi.org/10.1257/0002828053828518>.
+
+Jordà, Ò., and A. M. Taylor. 2025. “Local Projections.” *Journal of
+Economic Literature* 63 (1): 59–110.
+
+Kilian, L. 1998. “Small-Sample Confidence Intervals for Impulse Response
+Functions.” *Review of Economics and Statistics* 80 (2): 218–30.
+
+MacKinnon, J. G., M. Ø. Nielsen, and M. D. Webb. 2023. “Cluster-Robust
+Inference: A Guide to Empirical Practice.” *Journal of Econometrics* 232
+(2): 272–99. <https://doi.org/10.1016/j.jeconom.2022.04.001>.
+
+MacKinnon, J. G., and M. D. Webb. 2017. “Wild Bootstrap Inference for
+Wildly Different Cluster Sizes.” *Journal of Applied Econometrics* 32
+(2): 233–54. <https://doi.org/10.1002/jae.2508>.
+
+MacKinnon, J. G., and M. D. Webb. 2018. “The Wild Bootstrap for Few
+(Treated) Clusters.” *Econometrics Journal* 21 (2): 114–35.
+<https://doi.org/10.1111/ectj.12107>.
+
+Montiel Olea, J. L., and M. Plagborg-Møller. 2019. “Simultaneous
+Confidence Bands: Theory, Implementation, and an Application to SVARs.”
+*Journal of Applied Econometrics* 34 (1): 1–17.
+<https://doi.org/10.1002/jae.2656>.
+
+Montiel Olea, J. L., and M. Plagborg-Møller. 2021. “Local Projection
+Inference Is Simpler and More Robust Than You Think.” *Econometrica* 89
+(4): 1789–823. <https://doi.org/10.3982/ECTA18756>.
+
+Montiel Olea, J. L., M. Plagborg-Møller, E. Qian, and C. K. Wolf. 2026.
+“Local Projections or Vector Autoregressions? A Primer for
+Macroeconomists.” *NBER Macroeconomics Annual* 40: 111–52.
+<https://doi.org/10.1086/738945>.
+
+Nickell, S. 1981. “Biases in Dynamic Models with Fixed Effects.”
+*Econometrica* 49 (6): 1417–26.
+
+Plagborg-Møller, M., and C. K. Wolf. 2021. “Local Projections and VARs
+Estimate the Same Impulse Responses.” *Econometrica* 89 (2): 955–80.
+
+Pope, A. L. 1990. “Biases of Estimators in Multivariate Non-Gaussian
+Autoregressions.” *Journal of Time Series Analysis* 11 (3): 249–58.
+<https://doi.org/10.1111/j.1467-9892.1990.tb00056.x>.
+
+Roodman, D., M. Ø. Nielsen, J. G. MacKinnon, and M. D. Webb. 2019. “Fast
+and Wild: Bootstrap Inference in Stata Using Boottest.” *Stata Journal*
+19 (1): 4–60. <https://doi.org/10.1177/1536867X19830877>.
+
+Stock, J. H., and M. W. Watson. 2018. “Identification and Estimation of
+Dynamic Causal Effects in Macroeconomics Using External Instruments.”
+*Economic Journal* 128 (610): 917–48.
+
+Webb, M. D. 2023. “Reworking Wild Bootstrap-Based Inference for
+Clustered Errors.” *Canadian Journal of Economics* 56 (3): 839–58.
+<https://doi.org/10.1111/caje.12661>.
