@@ -17,3 +17,15 @@ nw_diag <- function(Psi, L) {
     .Call(`_lpirfs_nw_diag`, Psi, L)
 }
 
+wild_boot_cpp <- function(regs, W, values, threads) {
+    .Call(`_lpirfs_wild_boot_cpp`, regs, W, values, threads)
+}
+
+wild_pvalue_cpp <- function(P, est, se, beta0) {
+    .Call(`_lpirfs_wild_pvalue_cpp`, P, est, se, beta0)
+}
+
+wild_confint_cpp <- function(P, est, se, alpha) {
+    .Call(`_lpirfs_wild_confint_cpp`, P, est, se, alpha)
+}
+

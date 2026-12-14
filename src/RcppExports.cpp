@@ -63,12 +63,57 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// wild_boot_cpp
+Rcpp::List wild_boot_cpp(const Rcpp::List& regs, const Rcpp::RawMatrix& W, const Rcpp::NumericVector& values, int threads);
+RcppExport SEXP _lpirfs_wild_boot_cpp(SEXP regsSEXP, SEXP WSEXP, SEXP valuesSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type regs(regsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::RawMatrix& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(wild_boot_cpp(regs, W, values, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// wild_pvalue_cpp
+Rcpp::NumericVector wild_pvalue_cpp(const arma::mat& P, double est, double se, const Rcpp::NumericVector& beta0);
+RcppExport SEXP _lpirfs_wild_pvalue_cpp(SEXP PSEXP, SEXP estSEXP, SEXP seSEXP, SEXP beta0SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type P(PSEXP);
+    Rcpp::traits::input_parameter< double >::type est(estSEXP);
+    Rcpp::traits::input_parameter< double >::type se(seSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type beta0(beta0SEXP);
+    rcpp_result_gen = Rcpp::wrap(wild_pvalue_cpp(P, est, se, beta0));
+    return rcpp_result_gen;
+END_RCPP
+}
+// wild_confint_cpp
+Rcpp::NumericVector wild_confint_cpp(const arma::mat& P, double est, double se, double alpha);
+RcppExport SEXP _lpirfs_wild_confint_cpp(SEXP PSEXP, SEXP estSEXP, SEXP seSEXP, SEXP alphaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type P(PSEXP);
+    Rcpp::traits::input_parameter< double >::type est(estSEXP);
+    Rcpp::traits::input_parameter< double >::type se(seSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    rcpp_result_gen = Rcpp::wrap(wild_confint_cpp(P, est, se, alpha));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lpirfs_hp_trend_cpp", (DL_FUNC) &_lpirfs_hp_trend_cpp, 2},
     {"_lpirfs_lp_boot_cpp", (DL_FUNC) &_lpirfs_lp_boot_cpp, 4},
     {"_lpirfs_nw_meat", (DL_FUNC) &_lpirfs_nw_meat, 2},
     {"_lpirfs_nw_diag", (DL_FUNC) &_lpirfs_nw_diag, 2},
+    {"_lpirfs_wild_boot_cpp", (DL_FUNC) &_lpirfs_wild_boot_cpp, 4},
+    {"_lpirfs_wild_pvalue_cpp", (DL_FUNC) &_lpirfs_wild_pvalue_cpp, 4},
+    {"_lpirfs_wild_confint_cpp", (DL_FUNC) &_lpirfs_wild_confint_cpp, 4},
     {NULL, NULL, 0}
 };
 
