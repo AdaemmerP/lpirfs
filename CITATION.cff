@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use lpirfs, please cite the article in The R Journal."
+title: "lpirfs: Local Projections Impulse Response Functions"
+type: software
+authors:
+  - family-names: "Adämmer"
+    given-names: "Philipp"
+    orcid: "https://orcid.org/0000-0003-3770-0097"
+license: "GPL-2.0-or-later"
+repository-code: "https://github.com/AdaemmerP/lpirfs"
+url: "https://adaemmerp.github.io/lpirfs/"
+preferred-citation:
+  type: article
+  title: "lpirfs: An R Package to Estimate Impulse Response Functions by Local Projections"
+  authors:
+    - family-names: "Adämmer"
+      given-names: "Philipp"
+      orcid: "https://orcid.org/0000-0003-3770-0097"
+  journal: "The R Journal"
+  year: 2019
+  volume: 11
+  issue: 2
+  start: 421
+  end: 438
+  doi: "10.32614/RJ-2019-052"

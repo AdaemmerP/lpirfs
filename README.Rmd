@@ -102,6 +102,13 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
   published results reproduced with `lp()`.
 
 
+## Citation
+
+If you use lpirfs, please cite
+[Adämmer (2019)](https://journal.r-project.org/articles/RJ-2019-052/),
+*The R Journal* 11(2), 421-438; `citation("lpirfs")` gives the BibTeX entry.
+
+
 ## Example
 
 The responses of the output gap, inflation and the federal funds rate to
@@ -117,20 +124,12 @@ fit <- lp(
   horizons = 12,
   identify = recursive()
 )
-fit
 ```
 
 ```{r plot, fig.width = 8, fig.height = golden(3, 3, 8), fig.alt = "Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands."}
 autoplot(fit)
 ```
 
-`tidy(fit)` returns the responses as a data frame.
-
-
-## Citation
-
-Please cite the paper by [Adämmer (2019)](https://journal.r-project.org/articles/RJ-2019-052/)
-when using the package; `citation("lpirfs")` gives the reference.
 
 ## References
 

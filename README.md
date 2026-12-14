@@ -4,6 +4,7 @@
 # lpirfs <a href="https://journal.r-project.org/articles/RJ-2019-052/"><img src="man/figures/logo.png" align="right" height="139" alt="lpirfs logo: an impulse response with bands in a hexagon" /></a>
 
 <!-- badges: start -->
+
 [![Documentation](https://img.shields.io/badge/docs-website-blue.svg)](https://adaemmerp.github.io/lpirfs/)
 [![CRAN
 Version](https://www.r-pkg.org/badges/version/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
@@ -90,6 +91,11 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
 - [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
   published results reproduced with `lp()`.
 
+## Citation
+
+If you use lpirfs, please cite [Adämmer
+(2019)](https://journal.r-project.org/articles/RJ-2019-052/), *The R
+Journal* 11(2), 421-438; `citation("lpirfs")` gives the BibTeX entry.
 
 ## Example
 
@@ -107,12 +113,6 @@ fit <- lp(
   horizons = 12,
   identify = recursive()
 )
-fit
-#> Local projections: 3 outcomes x 3 shocks, horizons 0-12
-#> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF
-#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
-#> Observations: 189 (h = 0) to 177 (h = 12)
-#> Use summary(), tidy() or autoplot() to inspect the results.
 ```
 
 ``` r
@@ -120,14 +120,6 @@ autoplot(fit)
 ```
 
 <img src="man/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;" />
-
-`tidy(fit)` returns the responses as a data frame.
-
-## Citation
-
-Please cite the paper by [Adämmer
-(2019)](https://journal.r-project.org/articles/RJ-2019-052/) when using
-the package; `citation("lpirfs")` gives the reference.
 
 ## References
 
