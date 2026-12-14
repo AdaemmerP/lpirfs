@@ -1,0 +1,1777 @@
+---
+title: "Replications with lpirfs"
+bibliography: replications.bib
+link-citations: true
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 6,
+  fig.align = "center"
+)
+
+# Figure height for panels in the golden ratio: `rows` x `cols` panels in a
+# figure `width` inches wide, plus `extra` inches for axes, legend and caption
+golden <- function(rows = 1, cols = 1, width = 7, extra = 1.4) {
+  round((width - 0.9) / cols / 1.618 * rows + extra, 2)
+}
+
+# Chunks with `fold = TRUE`, or a label as `fold`, show their code on a click
+source_hook <- knitr::knit_hooks$get("source")
+knitr::knit_hooks$set(source = function(x, options) {
+  out <- source_hook(x, options)
+  if (is.null(options$fold) || isFALSE(options$fold)) {
+    return(out)
+  }
+  label <- if (is.character(options$fold)) options$fold else "Code"
+  paste0(
+    "\n\n<details><summary>",
+    label,
+    "</summary>\n\n",
+    out,
+    "\n\n</details>\n\n"
+  )
+})
+```
+
+This article estimates published applications of local projections with
+`lp()` and compares the results with computations that lpirfs did not
+write: the authors' code, run unchanged, or the tables and figures of the
+paper. The first three sections are classic applications, the others test
+the methods added in lpirfs 1.0.
+
+| Paper | In `lp()` | Compared with | Tolerance in the tests |
+|---|---|---|---|
+| @jorda2005 | `recursive(method = "jorda")` | figures only | |
+| @ramey2018 | `state()` | figures only | |
+| @jorda2020 | `panel()` with `iv()` | `fixest::feols()`; Table 4 of the paper, approximately | `1e-8` |
+| @montielolea2019 | `bands = "supt"` | authors' Matlab code in GNU Octave | Monte Carlo error |
+| @inoue2026 | `significance = TRUE` | authors' Stata code, transcribed to R; `sandwich::NeweyWest()` | `1e-8` |
+| @barnichon2019 | `estimator = "smooth"` | authors' R code; their Matlab code in Octave | `1e-8` |
+| @herbst2024 | `estimator = "bias_corrected"` | code of @montielolea2026 in Octave; Monte Carlo of the paper | `1e-10`; Monte Carlo error |
+| @montielolea2026 | `inference = "bootstrap"` | authors' Matlab code in Octave | `1e-10` |
+| @montielolea2021 | `inference = "bootstrap"` | authors' Matlab code in Octave; Table I of the paper | `1e-10`; 0.03 |
+| @dube2025 | `diff_in_diff()` | authors' R code; authors' estimates in their simulations; their Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of the paper | `1e-8`; `2.5e-7` relative to the stored floats |
+| @cameron2008 | `inference = "bootstrap"` in panels | fwildclusterboot; Table 2 of the paper | `1e-8`; Monte Carlo error |
+
+The results of the authors' code were computed once by the scripts in
+[data-raw/](https://github.com/adaemmerp/lpirfs/tree/master/data-raw) and
+are stored with the tests of lpirfs, which compare them with `lp()` at the
+tolerances above. In the tables, `original` is the stored result, `lpirfs`
+is computed when this article is built, and `difference` is
+`lpirfs - original`. Monte Carlo studies take too long to run here; their
+results are stored as well. Click *Code* to see how a figure or table is
+made.
+
+```{r, fold = "Helper functions", message = FALSE}
+library(lpirfs)
+
+fixture <- function(file) {
+  readRDS(file.path("..", "..", "tests", "testthat", "fixtures", file))
+}
+
+# The columns of every comparison
+compare <- function(..., original, lpirfs) {
+  data.frame(
+    ...,
+    original = original,
+    lpirfs = lpirfs,
+    difference = lpirfs - original
+  )
+}
+
+# A comparison as a table: numbers to `digits` significant digits, the
+# columns in `sci` in scientific notation, `exact` columns as they are
+show_table <- function(
+  x,
+  group = NULL,
+  digits = 4,
+  decimals = NULL,
+  sci = "difference",
+  note = NULL,
+  labels = NULL,
+  exact = c("h", "G", "T", "rho", "level")
+) {
+  numeric <- names(x)[vapply(x, is.numeric, logical(1))]
+  plain <- setdiff(numeric, c(exact, sci, group))
+  tab <- gt::gt(x, groupname_col = group)
+  tab <- if (is.null(decimals)) {
+    gt::fmt_number(tab, columns = tidyselect::all_of(plain), n_sigfig = digits)
+  } else {
+    gt::fmt_number(
+      tab,
+      columns = tidyselect::all_of(plain),
+      decimals = decimals
+    )
+  }
+  sci <- intersect(sci, names(x))
+  if (length(sci) > 0) {
+    tab <- gt::fmt_scientific(
+      tab,
+      columns = tidyselect::all_of(sci),
+      decimals = 1
+    )
+  }
+  if (!is.null(labels)) {
+    tab <- gt::cols_label(tab, .list = labels)
+  }
+  if (!is.null(note)) {
+    tab <- gt::tab_source_note(tab, note)
+  }
+  tab |>
+    gt::sub_missing(missing_text = "") |>
+    gt::tab_options(
+      table.font.size = gt::pct(85),
+      data_row.padding = gt::px(2),
+      row_group.font.weight = "bold"
+    )
+}
+
+# Original and lpirfs in two rows per group, one column per value of `across`
+side_by_side <- function(
+  x,
+  by,
+  across,
+  original,
+  lpirfs,
+  sources = c("original", "lpirfs")
+) {
+  long <- rbind(
+    data.frame(
+      x[by],
+      source = sources[1],
+      across = x[[across]],
+      value = x[[original]]
+    ),
+    data.frame(
+      x[by],
+      source = sources[2],
+      across = x[[across]],
+      value = x[[lpirfs]]
+    )
+  )
+  wide <- stats::reshape(
+    long,
+    idvar = c(by, "source"),
+    timevar = "across",
+    direction = "wide"
+  )
+  names(wide) <- sub("^value\\.", "", names(wide))
+  rownames(wide) <- NULL
+  wide
+}
+
+# The figure of the paper that a plot replicates, below its description of
+# the bands
+with_source <- function(p, text, width = 105) {
+  text <- paste(strwrap(text, width), collapse = "\n")
+  p +
+    ggplot2::labs(caption = paste(c(p$labels$caption, text), collapse = "\n")) +
+    ggplot2::theme(
+      plot.caption = ggplot2::element_text(hjust = 0),
+      plot.caption.position = "plot"
+    )
+}
+```
+
+
+## Jordà (2005)
+
+`interest_rules_var_data` holds the quarterly output gap, inflation and
+federal funds rate from 1955:I to 2003:I. @jorda2005 identifies the
+shocks recursively in this order, with four lags and shocks of one standard
+deviation. `recursive(method = "jorda")` follows his method: the response
+is the coefficient on the first lags times the Cholesky shock matrix of a
+VAR with the same lags, and the bands come from the Newey-West variance of
+this linear combination.
+
+```{r}
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 11,
+  identify = recursive(method = "jorda"),
+  shock_size = "sd",
+  level = 0.95
+)
+```
+
+```{r, fold = TRUE, fig.width = 8, fig.height = golden(3, 3, 8), message = FALSE}
+p <- autoplot(fit) +
+  ggplot2::facet_grid(
+    shock ~ outcome,
+    scales = "free_y",
+    labeller = ggplot2::labeller(shock = function(s) paste("Shock:", s))
+  ) +
+  ggplot2::scale_x_continuous(breaks = 0:11, labels = 1:12) +
+  ggplot2::labs(x = "Quarter")
+with_source(
+  p,
+  "Replicates Figure 5 of Jordà (2005, p. 176): shocks in the
+  rows, quarters counted from 1 at impact."
+)
+```
+
+### Responses that depend on the state
+
+A dummy for inflation above 4.75% three quarters earlier splits the sample
+into two regimes; all lagged variables and the shock are interacted with
+them.
+
+```{r}
+fit_state <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 11,
+  identify = recursive(method = "jorda"),
+  shock_size = "sd",
+  state = state(
+    Infl > 4.75,
+    lag = 3,
+    labels = c("low inflation", "high inflation")
+  ),
+  level = 0.95
+)
+```
+
+```{r, fold = TRUE, fig.width = 5, fig.height = golden(3, 1, 5, extra = 2.2)}
+variables <- c("GDP_gap", "Infl", "FF")
+irf_state <- tidy(fit_state)
+irf_state$outcome <- factor(irf_state$outcome, variables)
+
+p <- ggplot2::ggplot(irf_state, ggplot2::aes(h, estimate, colour = state)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
+  ggplot2::geom_line() +
+  ggplot2::facet_grid(outcome ~ ., scales = "free_y") +
+  ggplot2::scale_x_continuous(breaks = 0:11, labels = 1:12) +
+  ggplot2::scale_colour_manual(
+    values = c(`low inflation` = "#0072B2", `high inflation` = "#E69F00"),
+    breaks = c("low inflation", "high inflation")
+  ) +
+  ggplot2::labs(x = "Quarter", y = "Response", colour = NULL) +
+  ggplot2::theme_bw() +
+  ggplot2::theme(legend.position = "bottom")
+with_source(
+  p,
+  "Point estimates only: the regime responses of the paper come
+  from cubic projections without bands. Replicates the left column of
+  Figure 6 of Jordà (2005, p. 179).",
+  width = 70
+)
+```
+
+
+## Ramey and Zubairy (2018)
+
+`ag_data` holds the data of @auerbach2012 with their government spending
+shock. In their Supplemental Material (Section 5), @ramey2018 estimate the
+responses of @auerbach2012 by local projections on these data. As there, the
+sample starts in the seventh quarter, and the response of GDP is multiplied
+by the mean ratio of GDP to government purchases (about 5.6), which turns it
+into dollars per dollar of government spending.
+
+```{r}
+rz <- ag_data[-(1:6), ]
+gy <- mean(exp(rz$GDP - rz$Gov))
+```
+
+In the linear model, government purchases do not respond to the other
+variables within the quarter [@blanchard2002]; ordered first, their
+innovation is the shock:
+
+```{r}
+fit_bp <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov,
+  lags = 4,
+  horizons = 19,
+  identify = recursive(),
+  level = 0.95
+)
+```
+
+```{r, fold = TRUE, fig.height = golden(1, 2, extra = 1.6)}
+# Government spending and GDP side by side, GDP in dollars per dollar and
+# quarters counted from 1 at impact, as in Ramey and Zubairy (2018)
+rz_figure <- function(fit) {
+  irf <- tidy(fit)
+  irf <- irf[irf$outcome %in% c("Gov", "GDP"), ]
+  if (all(is.na(irf$state))) irf$state <- "linear"
+  gdp <- irf$outcome == "GDP"
+  cols <- c("estimate", "conf.low", "conf.high")
+  irf[gdp, cols] <- irf[gdp, cols] * gy
+  irf$outcome <- factor(
+    irf$outcome,
+    c("Gov", "GDP"),
+    c("Government spending", "GDP")
+  )
+  irf$state <- factor(irf$state, c("linear", "recession", "expansion"))
+  colours <- c(linear = "grey20", recession = "#0072B2", expansion = "#E69F00")
+  ggplot2::ggplot(irf, ggplot2::aes(h + 1, estimate)) +
+    ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+    ggplot2::geom_ribbon(
+      ggplot2::aes(ymin = conf.low, ymax = conf.high, fill = state),
+      alpha = 0.2
+    ) +
+    ggplot2::geom_line(ggplot2::aes(colour = state)) +
+    ggplot2::facet_wrap(~outcome, scales = "free_y") +
+    ggplot2::scale_colour_manual(values = colours, aesthetics = c("colour", "fill")) +
+    ggplot2::scale_x_continuous(breaks = c(1, 5, 10, 15, 20)) +
+    ggplot2::labs(x = "Quarter", y = NULL, colour = NULL, fill = NULL,
+                  caption = "95% bands") +
+    ggplot2::theme_bw() +
+    ggplot2::theme(
+      legend.position = if (nlevels(droplevels(irf$state)) > 1) "bottom" else "none"
+    )
+}
+with_source(
+  rz_figure(fit_bp),
+  "Replicates the middle row of Figure 12 in the Supplemental Material of
+  Ramey and Zubairy (2018, p. 35)."
+)
+```
+
+The responses to the shock of @auerbach2012 may differ between recessions
+and expansions. As there, the weight of the expansion regime is a logistic
+function of the seven-quarter moving average of GDP growth minus 0.8,
+lagged by one quarter, and the moving average enters as a control:
+
+```{r}
+fit_rz <- lp(
+  rz,
+  outcome = c(Gov, Tax, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  controls = c(Gov, Tax, GDP, GDP_MA),
+  horizons = 19,
+  state = state(
+    GDP_MA - 0.8,
+    transition = "logistic",
+    gamma = 3,
+    labels = c("recession", "expansion")
+  ),
+  level = 0.95
+)
+```
+
+```{r, fold = TRUE, fig.height = golden(1, 2, extra = 1.9)}
+with_source(
+  rz_figure(fit_rz),
+  "Replicates the bottom row of Figure 12 in the Supplemental Material of
+  Ramey and Zubairy (2018, p. 35)."
+)
+```
+
+The appendix uses three lags of the variables and four of the moving
+average; with four lags of all of them, as here, the responses are closer
+to its figure.
+
+
+## Jordà, Schularick and Taylor (2020)
+
+@jorda2020 estimate the effect of monetary policy
+in 17 advanced economies from 1870 to 2006. A country that pegs its
+exchange rate and allows free capital flows has to follow the interest rate
+of the base country; changes in the base rate thus serve as an instrument
+for the short rate of the pegging country (the trilemma). The responses are
+estimated by panel LP-IV with country fixed effects and standard errors
+clustered by country.
+
+The re-estimation of their Table 4 (p. 31) is approximate: the authors
+publish no code, and the data are release R6 of the JST Macrohistory
+Database [@jorda2017], which has been revised since. The database (CC BY-NC-SA 4.0) is
+not part of lpirfs, so the results below were computed in advance.
+
+```{r, fold = "Download the data", eval = FALSE}
+library(dplyr)
+
+r6_file <- tempfile(fileext = ".dta")
+iv_file <- tempfile(fileext = ".csv")
+download.file(
+  "https://www.macrohistory.net/app/download/9834512469/JSTdatasetR6.dta",
+  r6_file,
+  mode = "wb"
+)
+download.file(
+  "https://drive.google.com/uc?export=download&id=1SvJ7oZ-3ROnSHXWFhSmiPhcgYC0Cm0uw",
+  iv_file,
+  mode = "wb"
+)
+```
+
+The data preparation follows Section 4 of the paper: the outcome is the
+cumulative log change in percent (`transform = "cumulative"`), the shock is
+the change in the short rate, and the controls are the first differences of
+nine variables with two lags and world GDP growth, with coefficients that
+may differ in 1973–1980. The shock is missing outside the peg years, so
+these drop out of the regressions but still supply leads and lags. The lags
+are built as columns, hence `lags = 0`.
+
+```{r, fold = "Data preparation", file = file.path("..", "..", "tests", "testthat", "jst_trilemma_data.R"), eval = FALSE}
+```
+
+```{r, eval = FALSE}
+fit_gdp <- lp(
+  jst,
+  outcome = d_lgdp,
+  shock = d_stir_peg,
+  lags = 0,
+  contemporaneous = all_of(jst_controls("d_lgdp")),
+  horizons = 4,
+  identify = iv(z),
+  panel = panel(iso, year, fe = "individual"),
+  transform = "cumulative",
+  vcov = "cluster",
+  level = c(0.68, 0.90),
+  options = lp_options(sample = "fixed")
+)
+```
+
+Without `identify`, the call gives LP-OLS; for the sample after the Second
+World War, `d_stir_peg` is set to missing before 1948.
+
+```{r, fold = TRUE, fig.height = golden(2, 2, extra = 1.8)}
+jst_ref <- fixture("jst_trilemma_reference.rds")
+lpirfs_jst <- jst_ref$lpirfs[jst_ref$lpirfs$conf.level == 0.90, ]
+
+panels <- function(d) {
+  d$sample <- factor(
+    d$sample,
+    c("full", "postwar"),
+    c("Full sample", "Post-WW2")
+  )
+  d$outcome <- factor(
+    d$outcome,
+    c("gdp", "cpi"),
+    c("Real GDP per capita", "Price level")
+  )
+  d$method <- factor(d$method, c("ols", "iv"), c("LP-OLS", "LP-IV"))
+  d
+}
+lines <- panels(lpirfs_jst)
+bands <- panels(jst_ref$lpirfs[jst_ref$lpirfs$method == "iv", ])
+paper <- panels(jst_ref$paper)
+colours <- c("LP-IV" = "#0072B2", "LP-OLS" = "#D55E00")
+
+p <- ggplot2::ggplot(lines, ggplot2::aes(h, estimate)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_ribbon(
+    data = bands[bands$conf.level == 0.90, ],
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    fill = "#0072B2",
+    alpha = 0.15
+  ) +
+  ggplot2::geom_ribbon(
+    data = bands[bands$conf.level == 0.68, ],
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    fill = "#0072B2",
+    alpha = 0.25
+  ) +
+  ggplot2::geom_line(
+    ggplot2::aes(colour = method, linetype = method),
+    linewidth = 0.7
+  ) +
+  ggplot2::geom_point(
+    data = paper,
+    ggplot2::aes(colour = method, shape = "Table 4 of the paper"),
+    size = 1.8
+  ) +
+  ggplot2::facet_grid(outcome ~ sample, scales = "free_y") +
+  ggplot2::scale_colour_manual(values = colours) +
+  ggplot2::scale_linetype_manual(
+    values = c("LP-IV" = "solid", "LP-OLS" = "dashed")
+  ) +
+  ggplot2::scale_shape_manual(values = 1) +
+  ggplot2::labs(
+    x = "Year",
+    y = "Percent",
+    colour = NULL,
+    linetype = NULL,
+    shape = NULL,
+    caption = "LP-IV with 68% and 90% bands"
+  ) +
+  ggplot2::theme_bw() +
+  ggplot2::theme(
+    legend.position = "bottom",
+    panel.grid.major.y = ggplot2::element_blank(),
+    panel.grid.minor.y = ggplot2::element_blank()
+  )
+with_source(
+  p,
+  "Replicates Figure 1 of Jordà, Schularick and Taylor (2020,
+  p. 34) on release R6 of the JST database."
+)
+```
+
+**Table 4 against lpirfs.** Estimates with standard errors in parentheses:
+
+```{r, fold = TRUE}
+t4 <- merge(
+  jst_ref$paper,
+  lpirfs_jst,
+  by = c("sample", "outcome", "method", "h"),
+  suffixes = c(".paper", ".lpirfs")
+)
+cell <- function(e, s) sprintf("%.2f (%.2f)", e, s)
+t4$paper <- cell(t4$estimate.paper, t4$std.error.paper)
+t4$lpirfs <- cell(t4$estimate.lpirfs, t4$std.error.lpirfs)
+t4 <- panels(t4)
+t4$group <- paste0(t4$sample, ": ", t4$outcome)
+t4 <- t4[order(t4$sample, t4$outcome, t4$method, t4$h), ]
+wide <- side_by_side(
+  t4,
+  c("group", "method"),
+  "h",
+  "paper",
+  "lpirfs",
+  sources = c("paper", "lpirfs")
+)
+wide$row <- paste(wide$method, wide$source, sep = ", ")
+wide$method <- wide$source <- NULL
+gt::gt(wide, groupname_col = "group", rowname_col = "row") |>
+  gt::tab_spanner("Year after the shock", columns = as.character(0:4)) |>
+  gt::tab_options(
+    table.font.size = gt::pct(85),
+    data_row.padding = gt::px(2),
+    row_group.font.weight = "bold"
+  )
+```
+
+On release R6, the results tell the story of the paper. LP-OLS finds small
+responses. LP-IV finds that output falls by 3.4% in the full sample and by
+1.5% after WW2 within four years, against 2.6% and 1.7% in the paper;
+prices fall by more after WW2 and by less in the full sample. The
+regressions use `r lpirfs_jst$n[lpirfs_jst$sample == "full"][1]` and
+`r lpirfs_jst$n[lpirfs_jst$sample == "postwar"][1]` observations, against
+639 and 497 in the paper. Possible sources of the differences are the data
+revisions, the stock prices, which release R6 lacks and the preparation
+builds from capital gains, and details the paper does not spell out.
+
+```{r, fold = TRUE}
+both <- merge(
+  jst_ref$fixest,
+  lpirfs_jst,
+  by = c("sample", "outcome", "method", "h"),
+  suffixes = c(".fixest", ".lpirfs")
+)
+fixest_diff <- c(
+  estimate = max(abs(both$estimate.lpirfs / both$estimate.fixest - 1)),
+  std.error = max(abs(both$std.error.lpirfs / both$std.error.fixest - 1)),
+  n = max(abs(both$n.lpirfs - both$n.fixest))
+)
+```
+
+**`fixest` against lpirfs.** The test of `lp()` itself is the comparison
+with `feols()` on the same rows. Over all eight specifications and five
+horizons, the largest relative differences are
+`r signif(fixest_diff[["estimate"]], 2)` for the estimates and
+`r signif(fixest_diff[["std.error"]], 2)` for the standard errors, and the
+numbers of observations differ by `r fixest_diff[["n"]]`. The tests repeat
+this at `1e-8` when the data can be downloaded
+([data-raw/make_jst_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_jst_reference.R)).
+
+
+## Montiel Olea and Plagborg-Møller (2019)
+
+With `bands = "supt"`, the bands cover the whole response with the given
+probability, with one critical value per response from the correlation of
+the estimates across horizons:
+
+```{r, fig.width = 5.5, fig.height = golden(3, 1, 5.5)}
+fit_supt <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  bands = "supt"
+)
+with_source(
+  autoplot(fit_supt),
+  "Example of Jordà (2005); no counterpart in
+  the paper."
+)
+```
+
+The authors' code (github.com/jm4474/Confidence_Bands, BSD-3) runs
+unchanged in GNU Octave on the VAR of @gertler2015 and returns
+the response of industrial production at horizons 0 to 36 with its
+covariance matrix. The figure draws their four bands, in their colours, with the
+sup-t critical value of lpirfs.
+
+```{r, fold = TRUE, fig.height = golden(extra = 1.6)}
+gk <- fixture("supt_gertler_karadi.rds")
+se <- sqrt(diag(gk$iv$sigma))
+# The bands and colours of Figure 2 of the paper, in its legend order
+crit <- c(
+  Pointwise = gk$iv$critical[["Pwise"]],
+  `Sup-t (lpirfs)` = gk$iv$lpirfs_supt,
+  `Šidák` = gk$iv$critical[["Sidak"]],
+  Bonferroni = gk$iv$critical[["Bonferroni"]]
+)
+bands_gk <- do.call(
+  rbind,
+  lapply(names(crit), function(b) {
+    data.frame(
+      h = 0:36,
+      estimate = gk$iv$estimate,
+      band = b,
+      low = gk$iv$estimate - crit[[b]] * se,
+      high = gk$iv$estimate + crit[[b]] * se
+    )
+  })
+)
+bands_gk$band <- factor(bands_gk$band, levels = names(crit))
+p <- ggplot2::ggplot(bands_gk, ggplot2::aes(h)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
+  ggplot2::geom_line(ggplot2::aes(y = low, colour = band), linewidth = 0.4) +
+  ggplot2::geom_line(ggplot2::aes(y = high, colour = band), linewidth = 0.4) +
+  ggplot2::geom_line(
+    ggplot2::aes(y = estimate),
+    colour = "#0072B2",
+    linewidth = 1.2
+  ) +
+  ggplot2::scale_colour_manual(
+    values = c("#0072B2", "#D55E00", "#E69F00", "#CC79A7")
+  ) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 36, 12)) +
+  ggplot2::scale_y_continuous(breaks = seq(-1.5, 0.5, 0.5)) +
+  ggplot2::coord_cartesian(
+    xlim = c(0, 36),
+    ylim = c(-1.5, 0.5),
+    expand = FALSE
+  ) +
+  ggplot2::labs(
+    x = "Months after shock",
+    y = "Industrial production (percent)",
+    colour = NULL,
+    caption = "68% bands, external instrument; thick line: point estimate"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    legend.position = "inside",
+    legend.position.inside = c(0.02, 0.03),
+    legend.justification = c(0, 0),
+    legend.background = ggplot2::element_rect(fill = "white", colour = "grey70")
+  )
+with_source(
+  p,
+  "Replicates Figure 2 of Montiel Olea and Plagborg-Møller
+  (2019, p. 14), with its axis limits. Šidák and Bonferroni nearly
+  coincide."
+)
+```
+
+**Original against lpirfs.** The 68% sup-t critical values of the authors'
+code (100,000 draws) and of lpirfs (10,000 draws), on the authors'
+covariance matrix, differ by Monte Carlo error
+([data-raw/make_supt_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_supt_reference.R)):
+
+```{r, fold = TRUE}
+compare(
+  identification = c("external instrument", "recursive"),
+  original = c(gk$iv$critical[["supt"]], gk$recursive$critical[["supt"]]),
+  lpirfs = c(gk$iv$lpirfs_supt, gk$recursive$lpirfs_supt)
+) |>
+  show_table()
+```
+
+Because neighbouring horizons are strongly correlated, the sup-t value lies
+well below Bonferroni's (`r round(gk$iv$critical[["Bonferroni"]], 2)`) and
+not far above the pointwise one (`r round(gk$iv$critical[["Pwise"]], 2)`).
+
+
+## Inoue, Jordà and Kuersteiner (2026)
+
+Significance bands are bands around zero that show how far the estimates
+would spread if the shock had no effect at any horizon [@inoue2026, Section 6]. The example uses the data of the authors'
+replication files (github.com/ojorda/Econometrics-Journal, CC0): the
+response of shelter prices to the monetary policy shocks of @bauer2023, monthly from 1988 to 2019. As in the authors' code, the
+controls are 12 lags of shelter inflation, unemployment and the federal
+funds rate, the shock enters only in `t`, and the Newey-West standard
+errors use 48 lags.
+
+```{r, fig.height = golden(extra = 1.6)}
+shelter <- fixture("sigband_shelter.rds")
+fit_shelter <- lp(
+  shelter,
+  outcome = d_shelter,
+  shock = shock,
+  lags = lag_lengths(
+    12,
+    shock = 0
+  ),
+  controls = c(urate, stir),
+  horizons = 48,
+  transform = "cumulative",
+  level = c(0.68, 0.95),
+  options = lp_options(nw_lag = 48)
+)
+with_source(
+  autoplot(fit_shelter, significance = TRUE),
+  "No counterpart in
+  the paper: its Figure 4 shows housing completions with bootstrap
+  significance bands."
+)
+```
+
+**Original against lpirfs.** The authors' Stata code, transcribed line by
+line to R, gives the estimates and the upper limit of the 5% significance
+band. The table removes the factor `n / (n - 1)` of Stata's `newey`, which
+`lp()` does not apply:
+
+```{r, fold = TRUE}
+sig_ref <- fixture("sigband_reference.rds")
+ref <- sig_ref$variants$horizon
+stata <- sqrt(ref$n_eta / (ref$n_eta - 1))
+at <- ref$h %in% c(0, 12, 24, 36, 48)
+ours <- tidy(fit_shelter, conf.level = 0.95, significance = TRUE)
+rbind(
+        compare(
+                quantity = "estimate",
+                h = ref$h[at],
+                original = ref$estimate[at],
+                lpirfs = ours$estimate[at]
+        ),
+        compare(
+                quantity = "upper significance band",
+                h = ref$h[at],
+                original = (ref$sig.high.bonf / stata)[at],
+                lpirfs = ours$sig.high[at]
+        )
+) |>
+        show_table(group = "quantity")
+```
+
+The tests compare all horizons, also with the further controls of
+`Figure4.do` and with lags of the shock, and check the standard error under
+the null against `sandwich::NeweyWest()`. `Figure4.do` nets the shock of
+the controls once, on the sample of the first horizon, while `lp()` does so
+at each horizon; this changes the standard errors under the null by up to
+`r sprintf("%.0f%%", 100 * max(abs(sig_ref$variants$authors$sig.se / ref$sig.se - 1)))`
+([data-raw/make_sigband_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_sigband_reference.R)).
+
+
+## Barnichon and Brownlees (2019)
+
+Smooth local projections (`estimator = "smooth"`) shrink the response
+towards a polynomial in the horizon, with the amount of shrinkage chosen by
+cross-validation. `us_macro` holds the data of the authors' replication
+files (CC0): quarterly GDP growth, inflation and the federal funds rate,
+1959:I to 2007:II. Their `demo.R` estimates the response of GDP growth to
+the federal funds rate, penalises deviations from a line and chooses among
+13 values of the smoothing parameter by 5-fold cross-validation. Their
+values are converted to the unit-free `lambda` of `lp_options()`.
+
+```{r, fold = "Convert the smoothing parameters"}
+z <- embed(as.matrix(us_macro[, c("yg", "pi", "ir")]), 5)
+ssr <- sapply(1:20, function(h) {
+  rows <- seq_len(nrow(z) - h)
+  sum(resid(lm(z[rows, 3] ~ z[rows, -3]))^2)
+})
+shock_ms <- sum(ssr) / sum(nrow(z) - 1:20)
+lambda_demo <- c(
+  0.0001,
+  0.01,
+  0.1,
+  0.2,
+  0.3,
+  0.4,
+  0.5,
+  0.6,
+  0.7,
+  0.8,
+  1.0,
+  9,
+  10
+) /
+  1000
+```
+
+```{r, fig.width = 6, fig.height = golden(width = 6, extra = 1.8), message = FALSE}
+fit_bb <- lp(
+  us_macro,
+  outcome = yg,
+  shock = ir,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(order = c(yg, pi, ir)),
+  shock_size = "sd",
+  level = 0.9,
+  estimator = "smooth",
+  options = lp_options(
+    smooth_order = 2,
+    smooth_lambda = lambda_demo / shock_ms,
+    smooth_folds = 5,
+    smooth_bands = "smooth"
+  )
+)
+p <- autoplot(fit_bb) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 20, 4)) +
+  ggplot2::coord_cartesian(xlim = c(0, 20), ylim = c(-1.5, 1), expand = FALSE)
+with_source(
+  p,
+  "Replicates the top right panel of Figure 3 of Barnichon and
+  Brownlees (2019, p. 529), with its axis limits. The paper uses 1966:I to
+  2007:IV and computes its bands with a tenth of the smoothing parameter
+  (footnote 9)."
+)
+```
+
+Bands from the smooth estimate have no guarantee of coverage; by default
+(`smooth_bands = "ols"`), `lp()` reports those of the ordinary local
+projection.
+
+```{r, fold = TRUE}
+bb <- fixture("slp_reference.rds")
+chosen <- bb$demo$idx_opt
+lambda_bb <- c(
+  original = bb$demo$lambda[chosen],
+  lpirfs = glance(fit_bb)$lambda[1] * shock_ms
+)
+irf_bb <- tidy(fit_bb)
+bb_table <- compare(
+  h = irf_bb$h,
+  original = bb$demo$ir[, chosen],
+  lpirfs = irf_bb$estimate
+)
+```
+
+**Original against lpirfs.** `demo.R`, run unchanged with the authors'
+`lproj.R`, chooses the smoothing parameter
+`r signif(lambda_bb[["original"]], 4)`, `lp()` chooses
+`r signif(lambda_bb[["lpirfs"]], 4)`. The responses:
+
+```{r, fold = TRUE}
+show_table(
+  bb_table[bb_table$h %in% seq(0, 20, 4), ],
+  digits = 6,
+  note = sprintf(
+    "Largest absolute difference over all 21 horizons: %.1e",
+    max(abs(bb_table$difference))
+  )
+)
+```
+
+The tests also compare the cross-validation errors and the standard errors
+of `smooth_bands = "smooth"` with the authors' Matlab code in Octave
+([data-raw/make_slp_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_slp_reference.R)).
+
+
+## Herbst and Johannsen (2024)
+
+In small samples, the responses of local projections are biased, mostly
+towards less persistent effects. @herbst2024 [Section 3]
+correct each horizon with the corrected responses before it (eq. 11).
+@montielolea2026 recommend the
+correction and carry it over to recursive identification in their code
+(github.com/ckwolf92/lp_var_nberma, MIT). `estimator = "bias_corrected"`
+applies it; standard errors and bands stay those of the ordinary local
+projection, and `glance()` keeps the uncorrected responses.
+
+```{r, fig.width = 5.5, fig.height = golden(3, 1, 5.5)}
+fit_hj <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 20,
+  identify = recursive(),
+  estimator = "bias_corrected"
+)
+with_source(
+  autoplot(fit_hj),
+  "Example of Jordà (2005); no counterpart in
+  the paper."
+)
+```
+
+**Original against lpirfs.** The code of @montielolea2026, `ir_estim(..., 'bias_corr', true)`, runs unchanged in
+Octave for every response to every shock of this example and of
+`us_macro`
+([data-raw/make_bc_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_bc_octave.R)).
+The response of the output gap to the federal funds rate:
+
+```{r, fold = TRUE}
+hj <- fixture("bc_octave.rds")
+irf_hj <- tidy(fit_hj)
+irf_hj <- irf_hj[irf_hj$outcome == "GDP_gap", ]
+
+# Largest difference relative to the size of the response, over all
+# responses of both data sets
+largest <- sapply(c("jorda", "us_macro"), function(name) {
+  vars <- hj[[name]]$vars
+  data <- if (name == "jorda") interest_rules_var_data else us_macro
+  fit <- lp(
+    data,
+    outcome = tidyselect::all_of(vars),
+    lags = 4,
+    horizons = 20,
+    identify = recursive(order = tidyselect::all_of(vars)),
+    estimator = "bias_corrected"
+  )
+  irf <- tidy(fit)
+  ref <- hj[[name]]$corrected
+  max(sapply(rownames(ref), function(r) {
+    os <- strsplit(r, ":")[[1]]
+    ours <- irf$estimate[irf$outcome == os[1] & irf$shock == os[2]]
+    max(abs(ours - ref[r, ])) / max(abs(ref[r, ]))
+  }))
+})
+
+hj_table <- compare(
+  h = irf_hj$h,
+  original = unname(hj$jorda$corrected["GDP_gap:FF", ]),
+  lpirfs = irf_hj$estimate
+)
+show_table(
+  hj_table[hj_table$h %in% seq(0, 20, 4), ],
+  digits = 6,
+  note = sprintf(
+    paste(
+      "Largest difference relative to the size of the",
+      "response, over all 18 responses: %.1e"
+    ),
+    max(largest)
+  )
+)
+```
+
+### The Monte Carlo of the paper
+
+@herbst2024 [Section 3.2] illustrate the bias with an AR(1),
+`y[t] = eps[t] + rho y[t - 1] + nu[t]`, where the researcher observes the
+shock `eps` and controls for `y[t - 1]` (`lags = lag_lengths(1, shock = 0)`).
+The figures repeat their Monte Carlo with `lp()`, 5000 replications
+instead of their 1,000,000
+([data-raw/sim_bias_correction.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bias_correction.R)).
+
+```{r, fold = TRUE, fig.width = 6, fig.height = golden(2, 1, 6, extra = 1.9)}
+ar1 <- fixture("bc_ar1.rds")
+res <- ar1$results[ar1$results$spec == "paper", ]
+res$panel <- sprintf("rho = %.2f", res$rho)
+res$sample <- factor(res$T)
+ols <- rbind(
+  data.frame(
+    res[c("panel", "sample", "h")],
+    series = "B_h (eq. 6)",
+    bias = res$approx
+  ),
+  data.frame(
+    res[c("panel", "sample", "h")],
+    series = "Monte Carlo",
+    bias = res$bias_ols
+  )
+)
+colours_T <- c(`100` = "#D55E00", `200` = "#009E73")
+
+p <- ggplot2::ggplot(
+  ols,
+  ggplot2::aes(h, bias, colour = sample, linetype = series)
+) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
+  ggplot2::geom_line() +
+  ggplot2::facet_wrap(~panel, ncol = 1) +
+  ggplot2::scale_colour_manual(values = colours_T) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 20, 2)) +
+  ggplot2::scale_y_continuous(breaks = seq(-1, 0, 0.25)) +
+  ggplot2::coord_cartesian(
+    xlim = c(0, 20),
+    ylim = c(-1.2, 0.05),
+    expand = FALSE
+  ) +
+  ggplot2::labs(x = "h", y = "Mean bias", colour = "T", linetype = NULL) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    legend.position = "bottom",
+    panel.spacing = ggplot2::unit(1.5, "lines")
+  )
+with_source(
+  p,
+  "Bias of the ordinary local projection. Replicates Figure 2
+  of Herbst and Johannsen (2024, p. 6), with its axis limits."
+)
+```
+
+```{r, fold = TRUE, fig.height = golden(1, 2, extra = 1.9)}
+p <- ggplot2::ggplot(
+  res,
+  ggplot2::aes(h, bias_bcc, colour = sample, linetype = sample)
+) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
+  ggplot2::geom_line() +
+  ggplot2::facet_wrap(~panel) +
+  ggplot2::scale_colour_manual(values = colours_T) +
+  ggplot2::scale_linetype_manual(
+    values = c(`100` = "dotdash", `200` = "solid")
+  ) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 20, 4)) +
+  ggplot2::scale_y_continuous(breaks = round(seq(-0.3, 0.1, 0.1), 1)) +
+  ggplot2::coord_cartesian(
+    xlim = c(0, 20),
+    ylim = c(-0.35, 0.12),
+    expand = FALSE
+  ) +
+  ggplot2::labs(x = "h", y = "Mean bias", colour = "T", linetype = "T") +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    legend.position = "bottom",
+    panel.spacing = ggplot2::unit(1.5, "lines")
+  )
+with_source(
+  p,
+  "Bias after the correction. Replicates panels (a) and (c) of
+  Figure 3 of Herbst and Johannsen (2024, p. 8), with their axis limits."
+)
+```
+
+**Original against lpirfs.** The approximate bias `B_h` of eq. (6) against
+the mean bias of the ordinary local projection in the simulation:
+
+```{r, fold = TRUE}
+sel <- res[res$h %in% c(1, 5, 10, 20), ]
+cbind(
+  compare(
+    case = sprintf("rho = %.2f, T = %d", sel$rho, sel$T),
+    h = sel$h,
+    original = sel$approx,
+    lpirfs = sel$bias_ols
+  ),
+  mc.error = sel$se_ols,
+  bias_corrected = sel$bias_bcc
+) |>
+  show_table(
+    group = "case",
+    digits = 3,
+    sci = NULL,
+    labels = list(
+      original = "B_h (eq. 6)",
+      lpirfs = "lpirfs",
+      mc.error = "Monte Carlo error",
+      bias_corrected = "lpirfs, corrected"
+    )
+  )
+```
+
+The tests require the mean bias to lie within 25% of `B_h` plus three
+Monte Carlo errors, and the correction to reduce the absolute bias from
+`h = 2` on. As in the paper, the correction removes most of the bias but
+adds variance.
+
+
+## Montiel Olea, Plagborg-Møller, Qian and Wolf (2026)
+
+The Primer recommends bias-corrected local projections with percentile-t
+bands from a recursive VAR bootstrap (Section VI.A and Supplemental
+Appendix B). `inference = "bootstrap"` follows the authors' code
+(github.com/ckwolf92/lp_var_nberma, MIT): a VAR with the @pope1990
+correction generates the samples, the same local projection is estimated
+on each, and the band comes from the quantiles of the t statistics around
+the response of the VAR. Residual vectors are drawn with replacement.
+
+```{r, fig.width = 5.5, fig.height = golden(3, 1, 5.5)}
+set.seed(2026)
+fit_boot <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected",
+  inference = "bootstrap"
+)
+with_source(
+  autoplot(fit_boot),
+  "Example of Jordà (2005); no counterpart in
+  the paper."
+)
+```
+
+**Original against lpirfs.** The authors' functions run unchanged in Octave
+with the random numbers of R
+([data-raw/make_boot_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_boot_octave.R)).
+With 200 bootstrap samples, the 90% band of the bias-corrected response of
+the output gap to the federal funds rate:
+
+```{r, fold = TRUE}
+boot_ref <- fixture("boot_octave.rds")
+reps <- boot_ref$settings$reps
+
+# lp() for a case of the stored results, with the same random numbers
+boot_fit <- function(name, bc) {
+  case <- boot_ref[[name]]
+  set.seed(case$seed)
+  estimator <- if (bc) "bias_corrected" else "ols"
+  options <- lp_options(boot_reps = reps)
+  switch(
+    name,
+    primer_recursive = lp(
+      interest_rules_var_data,
+      outcome = c(GDP_gap, Infl, FF),
+      lags = 4,
+      horizons = 12,
+      identify = recursive(),
+      vcov = "HC1",
+      estimator = estimator,
+      inference = "bootstrap",
+      options = options
+    ),
+    primer_observed = lp(
+      interest_rules_var_data,
+      outcome = c(GDP_gap, Infl, FF),
+      shock = GDP_gap,
+      controls = c(Infl, FF),
+      lags = 4,
+      horizons = 12,
+      vcov = "HC1",
+      estimator = estimator,
+      inference = "bootstrap",
+      options = options
+    ),
+    mopm_jorda = lp(
+      interest_rules_var_data,
+      outcome = c(GDP_gap, Infl, FF),
+      shock = FF,
+      lags = 4,
+      horizons = 12,
+      identify = recursive(),
+      vcov = "iid",
+      inference = "bootstrap",
+      options = options
+    ),
+    mopm_ar1 = lp(
+      case$data,
+      outcome = y,
+      lags = 1,
+      horizons = 12,
+      identify = recursive(),
+      vcov = "iid",
+      inference = "bootstrap",
+      options = options
+    )
+  )
+}
+
+# Largest difference of the bands over all responses and both levels,
+# relative to the width of the band. The responses are compared from h = 1:
+# at h = 0 they are set to 0 or 1, and the original has rounding noise.
+largest_band_difference <- function(name, bc) {
+  case <- boot_ref[[name]]
+  fit <- boot_fit(name, bc)
+  alphas <- boot_ref$settings$alphas
+  td <- tidy(fit, conf.level = 1 - alphas)
+  runs <- Filter(function(r) r$bc == bc, case$runs)
+  max(sapply(runs, function(run) {
+    max(sapply(seq_along(alphas), function(a) {
+      b <- td[
+        td$outcome == case$vars[run$resp] &
+          td$shock == case$vars[run$innov] &
+          abs(td$conf.level - (1 - alphas[a])) < 1e-12,
+      ]
+      b <- b[base::order(b$h), ][-1, ]
+      width <- (run$upper[, a] - run$lower[, a])[-1]
+      max(
+        abs(b$conf.low - run$lower[-1, a]) / width,
+        abs(b$conf.high - run$upper[-1, a]) / width
+      )
+    }))
+  }))
+}
+
+boot_largest <- c(
+  recursive_shock = max(
+    largest_band_difference("primer_recursive", TRUE),
+    largest_band_difference("primer_recursive", FALSE)
+  ),
+  observed_shock = max(
+    largest_band_difference("primer_observed", TRUE),
+    largest_band_difference("primer_observed", FALSE)
+  )
+)
+
+fit_ref <- boot_fit("primer_recursive", bc = TRUE)
+run <- Filter(
+  function(r) r$bc && r$resp == 1 && r$innov == 3,
+  boot_ref$primer_recursive$runs
+)[[1]]
+band <- tidy(fit_ref, conf.level = 0.9)
+band <- band[band$outcome == "GDP_gap" & band$shock == "FF", ]
+at <- band$h %in% c(0, 3, 6, 9, 12)
+rbind(
+  compare(
+    bound = "lower",
+    h = band$h[at],
+    original = run$lower[at, "alpha0.1"],
+    lpirfs = band$conf.low[at]
+  ),
+  compare(
+    bound = "upper",
+    h = band$h[at],
+    original = run$upper[at, "alpha0.1"],
+    lpirfs = band$conf.high[at]
+  )
+) |>
+  show_table(
+    group = "bound",
+    digits = 6,
+    note = sprintf(
+      paste(
+        "Largest difference relative to the width of the",
+        "band, over all responses, both levels, with and",
+        "without the correction: %.1e (recursive), %.1e",
+        "(observed shock)"
+      ),
+      boot_largest[["recursive_shock"]],
+      boot_largest[["observed_shock"]]
+    )
+  )
+```
+
+The tests also compare the response of the bootstrap VAR, the bootstrap
+samples and the estimates on the first samples.
+
+
+## Montiel Olea and Plagborg-Møller (2021)
+
+@montielolea2021 [Section 5] introduce the recursive
+VAR bootstrap with percentile-t intervals for lag-augmented local
+projections. Their `ir_estim.m` (github.com/jm4474/Lag-augmented_LocalProjections,
+MIT) with `se_homosk = true` corresponds to `recursive()` with the shock
+ordered last and `vcov = "iid"`.
+
+```{r, fold = TRUE}
+mopm_largest <- c(
+  jorda = largest_band_difference("mopm_jorda", FALSE),
+  ar1 = largest_band_difference("mopm_ar1", FALSE)
+)
+```
+
+**Original against lpirfs.** Run in Octave with the random numbers of R,
+their code gives the same bands for the responses of
+`interest_rules_var_data` to the federal funds rate and for an AR(1): the
+largest differences relative to the width of the band are
+`r signif(mopm_largest[["jorda"]], 2)` and
+`r signif(mopm_largest[["ar1"]], 2)`.
+
+**Table I of the paper** (p. 1797) reports the coverage of 90% intervals in
+an AR(1) with `T = 240`. Its column LP-LA_b is the lag-augmented local
+projection with the bootstrap, `lp()` with `lags = 1`. The table uses the
+wild bootstrap, `lp()` draws residuals with replacement; with i.i.d.
+innovations both are valid
+([data-raw/sim_bootstrap.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap.R),
+[data-raw/sim_bootstrap_octave.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap_octave.R)).
+
+```{r, fold = TRUE, fig.height = golden(2, 2, extra = 1.9)}
+sim <- fixture("boot_sim.rds")
+sim_oct <- fixture("boot_sim_octave.rds")
+hc1 <- sim$table1
+oct <- sim_oct$results
+cov_long <- rbind(
+  data.frame(
+    hc1[c("rho", "h")],
+    series = "Table I (wild bootstrap)",
+    coverage = hc1$coverage_published
+  ),
+  data.frame(
+    hc1[c("rho", "h")],
+    series = "lpirfs, HC1",
+    coverage = hc1$coverage
+  ),
+  data.frame(
+    oct[c("rho", "h")],
+    series = "their code, i.i.d. bootstrap",
+    coverage = oct$coverage
+  )
+)
+cov_long$panel <- paste("rho =", cov_long$rho)
+p <- ggplot2::ggplot(
+  cov_long,
+  ggplot2::aes(h, coverage, colour = series, shape = series)
+) +
+  ggplot2::geom_hline(yintercept = 0.9, colour = "grey60") +
+  ggplot2::geom_line() +
+  ggplot2::geom_point() +
+  ggplot2::facet_wrap(~panel, ncol = 2) +
+  ggplot2::scale_colour_manual(
+    values = c("#000000", "#E69F00", "#009E73")
+  ) +
+  ggplot2::labs(x = "Horizon", y = "Coverage", colour = NULL, shape = NULL) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
+with_source(
+  p,
+  "Coverage of 90% intervals; lpirfs with 5000 repetitions,
+  their code with 500. Replicates column LP-LA_b of Table I of Montiel Olea
+  and Plagborg-Møller (2021, p. 1797)."
+)
+```
+
+```{r, fold = TRUE}
+cov_table <- compare(
+  rho = paste("rho =", hc1$rho),
+  h = hc1$h,
+  original = hc1$coverage_published,
+  lpirfs = hc1$coverage
+)
+show_table(
+  cov_table,
+  group = "rho",
+  decimals = 3,
+  sci = NULL,
+  labels = list(original = "Table I")
+)
+```
+
+Every cell lies within
+`r sprintf("%.3f", max(abs(hc1$coverage - hc1$coverage_published)))` of
+the table, at most about three Monte Carlo errors. As in the paper, the
+intervals cover clearly too rarely only with a unit root at long horizons.
+
+
+## Dube, Girardi, Jordà and Taylor (2025)
+
+LP-DiD estimates the effect of a binary treatment that units adopt at
+different times, with one local projection per horizon on newly treated
+units and clean controls; in `lp()` this is `identify = diff_in_diff()`.
+The comparisons use the authors' replication package (JAE Data Archive,
+doi:10.15456/jae.2025155.1159719289) and their R scripts. The data are not
+part of lpirfs, so the results were computed in advance.
+
+**The authors' R scripts.** `LP_DiD_R_example_VW.R` and
+`LP_DiD_R_example_EW.R` (github.com/danielegirardi/lpdid) estimate the
+event study and the pooled effects on `lpdidtestdata1.dta` with `fixest`
+([data-raw/make_lpdid_rscripts.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_rscripts.R)).
+The same with `lp()`:
+
+```{r, eval = FALSE}
+d <- haven::read_dta("http://fmwww.bc.edu/repec/bocode/l/lpdidtestdata1.dta")
+fit <- lp(
+  d,
+  outcome = Y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(
+    pre = 5,
+    weights = "variance",
+    pooled = TRUE
+  )
+)
+```
+
+The tests download the data: all estimates and the variance-weighted
+standard errors agree to `1e-8`. The equally weighted standard errors of
+the scripts treat the weights as known; those of `lp()` include their
+estimation and agree with `did::att_gt()` [@callaway2021].
+
+**The simulations.** The replication package stores the authors' estimates
+for each of 200 simulated panels in Section 5 and 200 in Appendix D, where
+the treatment switches on and off. Section 5 with `lp()`:
+
+```{r, eval = FALSE}
+lp(
+  d,
+  outcome = ln_y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(stateid, year, fe = "time"),
+  identify = diff_in_diff(
+    pre = 5,
+    weights = "equal",
+    baseline = "all"
+  )
+)
+```
+
+```{r, fold = "Appendix D", eval = FALSE}
+lp(
+  d,
+  outcome = y,
+  shock = treat,
+  controls = dy,
+  lags = lag_lengths(0, controls = 1),
+  horizons = 10,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(
+    pre = 10,
+    stable_after = 9,
+    unknown_history = "clean",
+    baseline = 9
+  )
+)
+```
+
+The table gives the largest difference per estimator, relative to
+`max(1, |stored|)`; the do-files store floats with a precision of about
+`6e-8`
+([data-raw/make_lpdid_sim.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_sim.R)).
+
+```{r, fold = TRUE}
+sim_did_ref <- fixture("lpdid_sim.rds")
+variants <- c(
+  lp_did = "LP-DiD",
+  rw_lp_did = "Reweighted LP-DiD",
+  pmd_lpdid = "PMD LP-DiD",
+  rw_pmd_lpdid = "Reweighted PMD LP-DiD"
+)
+simulations <- c(main = "Section 5", appendix = "Appendix D")
+cells <- sim_did_ref$cells
+cells$simulation <- simulations[cells$simulation]
+cells$variant <- variants[cells$variant]
+show_table(
+  cells,
+  group = "simulation",
+  sci = "max_rel_diff",
+  labels = list(
+    variant = "estimator",
+    n = "estimates",
+    max_rel_diff = "largest difference",
+    beyond_tol = "beyond 2.5e-7",
+    stored_missing = "stored as missing"
+  ),
+  exact = c("n", "beyond_tol", "stored_missing")
+)
+```
+
+The differences in Appendix D are by design. At `h = -2`, the control
+`y[t - 1] - y[t - 2]` reproduces the outcome; the do-files store a missing
+value, `lp()` the value 0. And the PMD estimators of `lp()` require, as the
+Stata command `lpdid`, that the periods of the pre-treatment mean are
+themselves free of changes, which the do-files require for fewer periods.
+
+**Tables 1 and D.1 against lpirfs.** Root mean squared errors (times 100)
+from the estimates of `lp()`. In Table D.1, the PMD rows differ for the
+reason above, and `lp()` has the smaller error.
+
+```{r, fold = TRUE}
+rmse <- sim_did_ref$rmse
+rmse$table <- c(main = "Table 1", appendix = "Table D.1")[rmse$simulation]
+rmse$variant <- variants[rmse$variant]
+wide <- side_by_side(
+  rmse,
+  c("table", "variant"),
+  "event_time",
+  "published",
+  "lpirfs",
+  sources = c("paper", "lpirfs")
+)
+wide$row <- paste(wide$variant, wide$source, sep = ", ")
+wide$variant <- wide$source <- NULL
+gt::gt(wide, groupname_col = "table", rowname_col = "row") |>
+  gt::fmt_number(decimals = 2) |>
+  gt::sub_missing(missing_text = "") |>
+  gt::tab_spanner(
+    "Periods relative to treatment",
+    columns = -tidyselect::all_of(c("table", "row"))
+  ) |>
+  gt::tab_options(
+    table.font.size = gt::pct(80),
+    data_row.padding = gt::px(2),
+    row_group.font.weight = "bold"
+  )
+```
+
+`lp()` needs about `r round(max(sim_did_ref$timing))` milliseconds for one
+data set of Section 5.
+
+**Figure 3: banking deregulation and the labor share.** Specification (A)
+has no controls; (B) controls for the changes of the other reform from
+`t - 4` to `t + h`; (C) adds lags of the labor share; (D) adds four lags of
+real state GDP, the corporate tax rate and union membership:
+
+```{r, eval = FALSE}
+lp(
+  bank,
+  outcome = laborsh_private,
+  shock = intbanking,
+  lags = lag_lengths(4, outcome = 5),
+  controls = c(grgsp, corptax, unionmem),
+  horizons = 9,
+  panel = panel(statenum, year, fe = "time"),
+  identify = diff_in_diff(pre = 9)
+)
+```
+
+```{r, fold = TRUE, fig.height = golden(1, 2, extra = 1.9)}
+apps <- fixture("lpdid_apps.rds")
+f3 <- apps$fig3
+f3 <- f3[!(f3$spec == "B" & f3$h == 0), ]
+f3$spec[f3$spec == "B, h = 0 as published"] <- "B"
+f3$treatment <- factor(
+  f3$treatment,
+  c("intbanking", "intbranching"),
+  c("Interstate banking", "Interstate branching")
+)
+f3_colours <- c(A = "#000000", B = "#0072B2", C = "#D55E00", D = "#009E73")
+p <- ggplot2::ggplot(f3, ggplot2::aes(h, estimate, colour = spec)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_pointrange(
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    position = ggplot2::position_dodge(width = 0.6),
+    size = 0.2
+  ) +
+  ggplot2::facet_wrap(~treatment) +
+  ggplot2::scale_colour_manual(values = f3_colours) +
+  ggplot2::labs(
+    x = "Years relative to the reform",
+    y = "Labor share",
+    colour = "Specification",
+    caption = "95% intervals"
+  ) +
+  ggplot2::theme_bw() +
+  ggplot2::theme(legend.position = "bottom")
+with_source(
+  p,
+  "Replicates Figure 3 of Dube, Girardi, Jordà and Taylor
+  (2025). At h = 0, (B) also controls for the change of the other reform in
+  t + 1, as in figure_3.do."
+)
+```
+
+**Figure 4: democracy and growth.** The effect of democratization on log
+GDP per capita times 100, with the data of @acemoglu2019 and four lags of the outcome. Panel 1 compares new
+democracies with countries that were autocracies in `t - 1` and `t`;
+panels 2 to 4 require 20 years without a change before `t`, panel 3 also
+clean controls up to `t + h`, and panel 4 weights all democratizations
+equally:
+
+```{r, eval = FALSE}
+lp(
+  ddcg,
+  outcome = y,
+  shock = dem,
+  lags = 4,
+  horizons = 30,
+  panel = panel(wbcode2, year, fe = "time"),
+  identify = diff_in_diff(
+    pre = 20,
+    stable_after = 20,
+    control = "untreated",
+    future = "none",
+    unknown_history = "clean",
+    weights = "equal"
+  ),
+  vcov = "HC0"
+)
+```
+
+```{r, fold = TRUE, fig.height = golden(2, 2, extra = 1.6)}
+f4 <- apps$fig4
+f4$panel <- factor(
+  f4$panel,
+  1:4,
+  c(
+    "1: autocracy in t - 1 and t",
+    "2: 20 years without change",
+    "3: as 2, controls clean to t + h",
+    "4: as 2, equal weights"
+  )
+)
+p <- ggplot2::ggplot(f4, ggplot2::aes(h, estimate)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_ribbon(
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    fill = "#0072B2",
+    alpha = 0.2
+  ) +
+  ggplot2::geom_line(colour = "#0072B2") +
+  ggplot2::facet_wrap(~panel) +
+  ggplot2::labs(
+    x = "Years relative to democratization",
+    y = "Log GDP per capita x 100"
+  ) +
+  ggplot2::theme_bw()
+with_source(
+  p,
+  "Replicates Figure 4 of Dube, Girardi, Jordà and Taylor
+  (2025)."
+)
+```
+
+**The do-files and the figures against lpirfs.** An R transcription of
+`figure_3.do` and `figure_4.do` runs the same regressions with
+`fixest::feols()` (for panel 4 of Figure 4, the regression adjustment of
+`teffects ra`). The published values are read from the vector paths of the
+PDF figures, to the precision of the drawing
+([data-raw/make_lpdid_apps.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_apps.R)).
+The table gives the largest differences per line: relative for the
+do-files, absolute for the figures.
+
+```{r, fold = TRUE}
+app_diff <- function(x, figure, line) {
+  keep <- abs(x$ref_std.error) > 1e-10
+  x <- x[keep, ]
+  rel <- function(a, b) abs(a / b - 1)
+  out <- stats::aggregate(
+    cbind(
+      do_file_estimate = rel(x$estimate, x$ref_estimate),
+      do_file_std.error = rel(x$std.error, x$ref_std.error),
+      figure_estimate = abs(x$estimate - x$pdf_estimate),
+      figure_std.error = abs(x$std.error - x$pdf_std.error)
+    ) ~ line,
+    data.frame(line = line[keep]),
+    max
+  )
+  cbind(figure = figure, out)
+}
+rbind(
+  app_diff(
+    apps$fig3,
+    "Figure 3 (estimates about -0.04 to 0.01)",
+    paste(apps$fig3$treatment, apps$fig3$spec)
+  ),
+  app_diff(
+    apps$fig4,
+    "Figure 4 (estimates about -8 to 30)",
+    paste("panel", apps$fig4$panel)
+  )
+) |>
+  show_table(
+    group = "figure",
+    sci = c("do_file_estimate", "do_file_std.error"),
+    digits = 2,
+    labels = list(
+      do_file_estimate = "estimate",
+      do_file_std.error = "std. error",
+      figure_estimate = "estimate",
+      figure_std.error = "std. error"
+    )
+  ) |>
+  gt::tab_spanner(
+    "do-file (relative)",
+    columns = c("do_file_estimate", "do_file_std.error")
+  ) |>
+  gt::tab_spanner(
+    "published figure (absolute)",
+    columns = c("figure_estimate", "figure_std.error")
+  )
+```
+
+Horizons that the lags of the outcome set to zero are left out.
+
+
+## Cameron, Gelbach and Miller (2008)
+
+@cameron2008 introduce the wild cluster bootstrap-t
+with the null hypothesis imposed, which `lp()` uses in panels with
+`inference = "bootstrap"`. The bootstrap test is inverted into a band as
+in boottest [@roodman2019].
+
+**Original against lpirfs.** fwildclusterboot (version 0.14.3, Fischer and
+Roodman, GPL-3) implements the same bootstrap for `lm()` regressions. Its
+`boottest()` runs on the LP-DiD regressions of eight units of `sim_did`
+([data-raw/make_wild_fwcb.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_fwcb.R)).
+With eight clusters, both enumerate all 2^8 = 256 sign vectors, so the
+bands must agree exactly:
+
+```{r}
+fwcb <- fixture("wild_fwcb.rds")$did_enumerated
+set.seed(1)
+fit <- lp(
+  sim_did[sim_did$unit %in% fwcb$units, ],
+  outcome = y,
+  shock = treat,
+  horizons = 2,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(pre = 2),
+  inference = "bootstrap"
+)
+```
+
+```{r, fold = TRUE}
+bands <- do.call(
+  rbind,
+  lapply(fwcb$horizons, function(r) {
+    ours <- tidy(fit, conf.level = r$levels)
+    ours <- ours[ours$h == r$h, ]
+    rbind(
+      compare(
+        h = paste("h =", r$h),
+        level = r$levels,
+        end = "low",
+        original = r$ci[, 1],
+        lpirfs = ours$conf.low
+      ),
+      compare(
+        h = paste("h =", r$h),
+        level = r$levels,
+        end = "high",
+        original = r$ci[, 2],
+        lpirfs = ours$conf.high
+      )
+    )
+  })
+)
+bands <- bands[order(bands$h, bands$level), ]
+show_table(bands, group = "h", digits = 6)
+```
+
+At `h = 2` and 90%, fwildclusterboot returns no band; there the band of
+`lp()` agrees with a transcription with `lm()` and `sandwich::vcovCL()`
+([data-raw/make_wild_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_reference.R)),
+against which the tests check all cases to `1e-8`. With 9999 random draws,
+p-values differ by at most 0.003 and the ends of the bands by at most 0.06
+standard errors, which is simulation error.
+
+**Table 2 of the paper** (p. 419) reports how often tests of a true null
+reject at 5% with `G` clusters of 30 observations. Row 3 uses clustered
+standard errors, row 13 the wild cluster bootstrap-t. In `lp()`, each
+cluster is a panel unit, and the null is rejected when the true value lies
+outside the 95% band; 1000 repetitions with 399 bootstrap samples, as in
+the paper
+([data-raw/sim_wild_cgm.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_wild_cgm.R)).
+
+```{r, fold = TRUE}
+cgm <- fixture("wild_cgm.rds")
+rates <- rbind(
+  data.frame(
+    row = "Row 3 (clustered)",
+    G = cgm$published$G,
+    original = cgm$published$row3,
+    lpirfs = cgm$lpirfs$row3
+  ),
+  data.frame(
+    row = "Row 13 (wild cluster bootstrap)",
+    G = cgm$published$G,
+    original = cgm$published$row13,
+    lpirfs = cgm$lpirfs$row13
+  )
+)
+wide <- side_by_side(
+  rates,
+  "row",
+  "G",
+  "original",
+  "lpirfs",
+  sources = c("Table 2", "lpirfs")
+)
+gt::gt(wide, groupname_col = "row", rowname_col = "source") |>
+  gt::fmt_number(decimals = 3) |>
+  gt::tab_spanner(
+    "Number of clusters G",
+    columns = -tidyselect::all_of(c("row", "source"))
+  ) |>
+  gt::tab_options(
+    table.font.size = gt::pct(85),
+    data_row.padding = gt::px(2),
+    row_group.font.weight = "bold"
+  )
+```
+
+All differences are within three Monte Carlo standard errors. As in the
+paper, clustered standard errors reject far too often with few clusters,
+and the wild cluster bootstrap stays close to 5%.
+
+## References
+
+::: {#refs}
+:::

@@ -8,6 +8,16 @@ navbar:
     left: [intro, reference, articles, news]
     right: [search, github]
 
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - articles/why-lpirfs-1-0
+  - migration
+  - articles/methods
+  - articles/replications
+  - articles/performance
+
 reference:
 - title: Estimate
   contents:
