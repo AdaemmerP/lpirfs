@@ -103,9 +103,30 @@ S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
     d
   })
   out <- do.call(rbind, out)
+  pooled <- x@estimator_info$pooled
+  if (!is.null(pooled)) out <- tidy_pooled(out, pooled, levels, significance)
   rownames(out) <- NULL
   out
 })
+
+# Pooled estimates of diff_in_diff() as rows with h = NA, marked by the
+# column window; their bands are pointwise.
+tidy_pooled <- function(out, pooled, levels, significance) {
+  out$window <- NA_character_
+  rows <- lapply(levels, function(l) {
+    half <- z_value(l) * pooled$std.error
+    d <- data.frame(
+      outcome = pooled$outcome, shock = pooled$shock, state = NA_character_,
+      h = NA_integer_, estimate = pooled$estimate,
+      std.error = pooled$std.error, conf.low = pooled$estimate - half,
+      conf.high = pooled$estimate + half, conf.level = l
+    )
+    if (significance) d$sig.low <- d$sig.high <- NA_real_
+    d$window <- pooled$window
+    d
+  })
+  rbind(out, do.call(rbind, rows))
+}
 
 S7::`method<-`(glance, lp_result, value = function(x, ...) {
   d <- x@diagnostics
@@ -147,7 +168,9 @@ S7::`method<-`(vcov, lp_result, value = function(object, ...) {
 
 S7::`method<-`(nobs, lp_result, value = function(object, ...) {
   irf <- object@irf
-  n <- tapply(irf$nobs, irf$h, max, na.rm = TRUE)
+  # Responses that are set rather than estimated have no observations.
+  irf <- irf[!is.na(irf$nobs), , drop = FALSE]
+  n <- tapply(irf$nobs, irf$h, max)
   stats::setNames(as.integer(n), paste0("h", names(n)))
 })
 
@@ -227,6 +250,9 @@ S7::`method<-`(print, lp_result, value = function(x, ...) {
 })
 
 header_lines <- function(x) {
+  if (identification_type(x@spec@identify) == "did") {
+    return(did_header_lines(x))
+  }
   sp  <- x@spec
   irf <- x@irf
   n_out <- length(sp@outcome)
@@ -291,7 +317,7 @@ header_lines <- function(x) {
 
 panel_label <- function(sp) {
   n_units <- length(unique(sp@data[[sp@id]]))
-  periods <- format(range(sp@data[[sp@time]]))
+  periods <- vapply(as.list(range(sp@data[[sp@time]])), format, character(1))
   fe <- switch(sp@panel@fe, individual = "unit", time = "time",
                twoways = "unit and time", none = "none")
   sprintf("Panel: %d units, %s to %s | Fixed effects: %s", n_units,
@@ -385,7 +411,8 @@ lp_summary <- S7::new_class("lp_summary",
     header      = S7::class_character,
     responses   = S7::class_list,        # one table per shock (and state)
     diagnostics = S7::class_data.frame,
-    smoothing   = NULL | S7::class_data.frame
+    smoothing   = NULL | S7::class_data.frame,
+    pooled      = NULL | S7::class_data.frame
   )
 )
 
@@ -395,6 +422,12 @@ S7::`method<-`(summary, lp_result, value = function(object, ...) {
     paste0(irf$shock, " (", irf$state, ")")
   responses <- lapply(split(irf, factor(key, levels = unique(key))),
                       response_table)
+  title <- if (identification_type(object@spec@identify) == "did") {
+    "Effects of the treatment"
+  } else {
+    "Responses to a shock in"
+  }
+  names(responses) <- paste(title, names(responses))
 
   dg <- object@diagnostics
   groups <- paste(dg$outcome, dg$shock, dg$state, sep = "\r")
@@ -421,8 +454,16 @@ S7::`method<-`(summary, lp_result, value = function(object, ...) {
     if (all(is.na(smoothing$cv_error))) smoothing$cv_error <- NULL
   }
 
+  pooled <- object@estimator_info$pooled
+  if (!is.null(pooled)) {
+    pooled <- data.frame(outcome = pooled$outcome, window = pooled$window,
+                         estimate = signif(pooled$estimate, 4),
+                         std.error = signif(pooled$std.error, 4),
+                         nobs = pooled$nobs)
+  }
+
   lp_summary(header = header_lines(object), responses = responses,
-             diagnostics = diag, smoothing = smoothing)
+             diagnostics = diag, smoothing = smoothing, pooled = pooled)
 })
 
 # Responses to one shock: horizons in rows, outcomes in columns, each entry
@@ -448,12 +489,16 @@ range_label <- function(x, digits) {
 S7::`method<-`(print, lp_summary, value = function(x, ...) {
   cat(x@header, sep = "\n")
   for (nm in names(x@responses)) {
-    cat("\nResponses to a shock in ", nm, " (standard errors):\n", sep = "")
+    cat("\n", nm, " (standard errors):\n", sep = "")
     print(noquote(x@responses[[nm]]), right = TRUE)
   }
   if (!is.null(x@smoothing)) {
     cat("\nSmoothing per response:\n")
     print(x@smoothing, row.names = FALSE, right = TRUE)
+  }
+  if (!is.null(x@pooled)) {
+    cat("\nPooled estimates:\n")
+    print(x@pooled, row.names = FALSE, right = TRUE)
   }
   cat("\nDiagnostics across horizons:\n")
   print(x@diagnostics, row.names = FALSE, right = TRUE)

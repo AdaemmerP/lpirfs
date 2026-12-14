@@ -27,6 +27,24 @@ fe_vectors <- function(fe, unit, period) {
   )
 }
 
+# Rows outside fixed-effect groups of size one. A singleton's own dummy fits
+# it exactly, so it leaves the coefficients unchanged but would count in n
+# and K of the small-sample factors. reghdfe and fixest drop singletons by
+# default, repeating the pass because dropping a row in one dimension can
+# leave a singleton in another.
+non_singletons <- function(fe) {
+  keep <- rep(TRUE, if (length(fe)) length(fe[[1]]) else 0L)
+  repeat {
+    single <- rep(FALSE, sum(keep))
+    for (g in fe) {
+      k <- g[keep]
+      single <- single | !(duplicated(k) | duplicated(k, fromLast = TRUE))
+    }
+    if (!any(single)) return(keep)
+    keep[keep] <- !single
+  }
+}
+
 # Number of parameters the fixed effects absorb: the levels of each
 # dimension, less one per connected component of units and periods beyond
 # the first dimension, because a constant can move between unit and period
@@ -139,10 +157,18 @@ absorb_fixed_effects <- function(des, spec, cache = NULL, key = NULL) {
 # effects absorb are set to zero, so that the rank check of the estimator
 # drops them.
 demean_columns <- function(M, f) {
-  out <- fixest::demean(M, f, tol = demean_tol, iter = demean_iter,
-                        notes = FALSE, as.matrix = TRUE)
-  out <- matrix(out, nrow(M), ncol(M), dimnames = dimnames(M))
-  check_demeaned(out, f)
+  if (length(f) == 1) {
+    # One dimension: subtracting the group means is exact, no iteration.
+    g <- match(f[[1]], unique(f[[1]]))
+    means <- rowsum(M, g, reorder = FALSE) / tabulate(g)
+    out <- M - means[g, , drop = FALSE]
+    dimnames(out) <- dimnames(M)
+  } else {
+    out <- fixest::demean(M, f, tol = demean_tol, iter = demean_iter,
+                          notes = FALSE, as.matrix = TRUE)
+    out <- matrix(out, nrow(M), ncol(M), dimnames = dimnames(M))
+    check_demeaned(out, f)
+  }
 
   before <- sqrt(colSums(M^2))
   after  <- sqrt(colSums(out^2))

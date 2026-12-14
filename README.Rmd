@@ -38,6 +38,8 @@ function, `lp()`, covers
 * time series and panel data with fixed effects,
 * observed shocks, recursive identification and instrumental variables,
 * responses that differ between two states,
+* difference-in-differences with local projections for staggered
+  treatments (Dube, Girardi, Jordà and Taylor 2025),
 
 with inference from the recent literature on local projections:
 
@@ -139,6 +141,10 @@ All remaining errors are obviously mine.
 Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 Smooth Local Projections. *Review of Economics and Statistics* 101(3),
 522-530.
+
+Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
+Projections Approach to Difference-in-Differences. *Journal of Applied
+Econometrics* 40(7), 741-758.
 
 Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
 *Journal of Econometrics* 240(1), 105655.

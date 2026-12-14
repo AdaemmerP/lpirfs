@@ -93,7 +93,8 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
 
   levels <- sort(sp@level, decreasing = TRUE)
   d <- tidy(object, conf.level = levels, significance = significance)
-  d <- d[d$outcome %in% outs & d$shock %in% shks, , drop = FALSE]
+  d <- d[!is.na(d$h) & d$outcome %in% outs & d$shock %in% shks, ,
+         drop = FALSE]
   if (!is.null(regimes)) {
     sts <- select_names(state, regimes, "state")
     d <- d[d$state %in% sts, , drop = FALSE]
@@ -145,6 +146,9 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
       "Bootstrap percentile-t bands"
   }
   caption <- paste0(kind, ": ", bands)
+  is_did <- identification_type(sp@identify) == "did"
+  x_label <- if (is_did) "Periods relative to treatment" else "Horizon"
+  shock_label <- if (is_did) "Treatment:" else "Shock:"
   # Significance bands around zero at the largest level, dashed as in Inoue,
   # Jorda and Kuersteiner (2026, Figure 4).
   sig_lines <- NULL
@@ -164,13 +168,13 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
     ggplot2::facet_grid(
       outcome ~ shock, scales = "free_y",
       labeller = ggplot2::labeller(
-        shock = function(s) paste("Shock:", s)
+        shock = function(s) paste(shock_label, s)
       )
     ) +
     ggplot2::scale_x_continuous(breaks = horizon_breaks,
                                 minor_breaks = horizon_grid,
                                 expand = ggplot2::expansion(mult = 0.02)) +
-    ggplot2::labs(x = "Horizon", y = "Response", caption = caption) +
+    ggplot2::labs(x = x_label, y = "Response", caption = caption) +
     ggplot2::theme_bw() +
     # Responses exist only at whole horizons: vertical grid lines there, none
     # across, where the zero line is the reference.

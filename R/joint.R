@@ -40,8 +40,13 @@ aligned_influence <- function(x, call = rlang::caller_env()) {
   key <- paste(irf$outcome, target, irf$h, sep = "\r")
 
   pieces <- list()
+  # Pieces carry their horizon when it is not the position in the list, as
+  # for the horizons before the treatment of diff_in_diff().
   for (i in seq_along(infl)) {
-    for (p in infl[[i]]) pieces[[length(pieces) + 1]] <- c(p, h = i - 1)
+    for (p in infl[[i]]) {
+      if (is.null(p$h)) p$h <- i - 1
+      pieces[[length(pieces) + 1]] <- p
+    }
   }
   level <- if (length(pieces) == 0) "time" else pieces[[1]]$level %||% "time"
   ids <- lapply(pieces, function(p) {

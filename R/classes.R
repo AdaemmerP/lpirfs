@@ -29,6 +29,41 @@ lp_iv <- S7::new_class("lp_iv",
   properties = list(instruments = S7::class_any)
 )
 
+# Local projections difference-in-differences (Dube, Girardi, Jorda and
+# Taylor 2025). `baseline` is a whole number k >= 1 or NA for "all";
+# `other_treatment` is a quosure until resolve_spec() replaces it by the
+# column name.
+lp_diff_in_diff <- S7::new_class("lp_diff_in_diff",
+  package    = "lpirfs",
+  parent     = lp_identification,
+  properties = list(
+    pre             = S7::class_integer,
+    weights         = S7::class_character,
+    baseline        = S7::class_integer,
+    control         = S7::class_character,
+    stable_after    = NULL | S7::class_integer,
+    future          = S7::class_character,
+    unknown_history = S7::class_character,
+    pooled          = S7::class_logical,
+    other_treatment = S7::class_any,
+    other_lags      = NULL | S7::class_integer
+  ),
+  validator = function(self) {
+    if (!self@weights %in% c("variance", "equal")) {
+      return("@weights must be \"variance\" or \"equal\"")
+    }
+    if (!self@control %in% c("clean", "untreated", "never")) {
+      return("@control must be \"clean\", \"untreated\" or \"never\"")
+    }
+    if (!self@future %in% c("both", "controls", "none")) {
+      return("@future must be \"both\", \"controls\" or \"none\"")
+    }
+    if (!self@unknown_history %in% c("exclude", "clean")) {
+      "@unknown_history must be \"exclude\" or \"clean\""
+    }
+  }
+)
+
 
 # States, panels, lag selection, options ----------------------------------------
 
@@ -227,11 +262,12 @@ lp_spec <- S7::new_class("lp_spec",
   )
 )
 
-# "observed", "iv", "recursive_controls" or "recursive_jorda"
+# "observed", "iv", "did", "recursive_controls" or "recursive_jorda"
 identification_type <- function(identify) {
   id <- identify
   if (is.null(id)) return("observed")
   if (S7::S7_inherits(id, lp_iv)) return("iv")
+  if (S7::S7_inherits(id, lp_diff_in_diff)) return("did")
   paste0("recursive_", id@method)
 }
 
