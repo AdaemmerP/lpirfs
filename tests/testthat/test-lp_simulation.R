@@ -37,7 +37,7 @@ var2_model <- function(H) {
 }
 
 test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
-  skip_on_cran()
+  skip_slow()
 
   H <- 8
   model <- var2_model(H)
@@ -71,7 +71,7 @@ test_that("recursive() recovers the responses of a VAR(2) with valid bands", {
 # exogenous Markov state D. The response to s in regime d at horizon h is
 # (1 + d) 0.7^h, so the difference between the regimes is 0.7^h.
 test_that("state() recovers the difference between the regimes", {
-  skip_on_cran()
+  skip_slow()
 
   H <- 8
   sim_state <- function(n, burn = 100) {
@@ -104,7 +104,7 @@ test_that("state() recovers the difference between the regimes", {
 })
 
 test_that("sup-t bands cover the responses of a VAR(2) at all horizons", {
-  skip_on_cran()
+  skip_slow()
 
   H <- 8
   model <- var2_model(H)
@@ -131,7 +131,7 @@ test_that("sup-t bands cover the responses of a VAR(2) at all horizons", {
 # sup-t bands from the bootstrap t statistics (Montiel Olea and
 # Plagborg-Moller 2019, Algorithm 2).
 test_that("bootstrap bands cover the responses of a VAR(2)", {
-  skip_on_cran()
+  skip_slow()
 
   H <- 8
   model <- var2_model(H)
@@ -177,7 +177,7 @@ test_that("bootstrap bands cover the responses of a VAR(2)", {
 # rejection rate of 0.038; with T = 100 the Newey-West step with 8 lags
 # gives about 0.10 in their simulation as well.
 test_that("significance bands reject no effect at most at their level", {
-  skip_on_cran()
+  skip_slow()
 
   sim <- function(n, burn = 500) {
     m <- n + burn
@@ -208,7 +208,7 @@ test_that("significance bands reject no effect at most at their level", {
 # response is smooth (Barnichon and Brownlees 2019, Section III and Table 1):
 # DGP (A), T = 100, penalty order 2, 5-fold cross-validation.
 test_that("smooth local projections have a lower MSE in a smooth DGP", {
-  skip_on_cran()
+  skip_slow()
 
   dgp <- smooth_dgp(H = 20)
   set.seed(20261211)
@@ -245,7 +245,7 @@ test_that("smooth local projections have a lower MSE in a smooth DGP", {
 # (Figure 3). data-raw/sim_bias_correction.R runs the full design with 5000
 # replications.
 test_that("the bias correction reduces the bias in the AR(1) of Herbst and Johannsen", {
-  skip_on_cran()
+  skip_slow()
 
   rho <- 0.95
   T <- 100
