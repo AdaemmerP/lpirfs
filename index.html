@@ -107,33 +107,9 @@
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"lpirfs"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
+<h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p>The responses of the output gap, inflation and the federal funds rate to the shocks of a recursive ordering, with the data of Jordà (<a href="#ref-jorda2005">2005</a>):</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://adaemmerp.github.io/lpirfs/">lpirfs</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/lp.html">lp</a></span><span class="op">(</span></span>
-<span>  <span class="va">interest_rules_var_data</span>,</span>
-<span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
-<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
-<span>  identify <span class="op">=</span> <span class="fu"><a href="reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit</span></span>
-<span><span class="co">#&gt; Local projections: 3 outcomes x 3 shocks, horizons 0-12</span></span>
-<span><span class="co">#&gt; Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF</span></span>
-<span><span class="co">#&gt; Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span></span>
-<span><span class="co">#&gt; Observations: 189 (h = 0) to 177 (h = 12)</span></span>
-<span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;"></p>
-<p><code>tidy(fit)</code> returns the responses as a data frame.</p>
-</div>
-<div class="section level2">
-<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
-</h2>
+<p>The documentation is at <a href="https://adaemmerp.github.io/lpirfs/" class="uri">https://adaemmerp.github.io/lpirfs/</a>:</p>
 <ul>
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/lpirfs.html">Get started</a>: <code><a href="reference/lp.html">lp()</a></code> in ten minutes.</li>
@@ -148,7 +124,25 @@
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p>Please cite the paper by <a href="https://journal.r-project.org/articles/RJ-2019-052/" class="external-link">Adämmer (2019)</a> when using the package; <code>citation("lpirfs")</code> gives the reference.</p>
+<p>If you use lpirfs, please cite <a href="https://journal.r-project.org/articles/RJ-2019-052/" class="external-link">Adämmer (2019)</a>, <em>The R Journal</em> 11(2), 421-438; <code>citation("lpirfs")</code> gives the BibTeX entry.</p>
+</div>
+<div class="section level2">
+<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
+</h2>
+<p>The responses of the output gap, inflation and the federal funds rate to the shocks of a recursive ordering, with the data of Jordà (<a href="#ref-jorda2005">2005</a>):</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://adaemmerp.github.io/lpirfs/">lpirfs</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">interest_rules_var_data</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
+<span>  identify <span class="op">=</span> <span class="fu"><a href="reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -225,10 +219,12 @@ Montiel Olea, J. L., M. Plagborg-Møller, E. Qian, and C. K. Wolf. 2026. “Loca
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://adaemmerp.github.io/lpirfs/"><img src="https://img.shields.io/badge/docs-website-blue.svg" alt="Documentation"></a></li>
 <li><a href="https://CRAN.R-project.org/package=lpirfs" class="external-link"><img src="https://www.r-pkg.org/badges/version/lpirfs" alt="CRAN Version"></a></li>
 <li><a href="https://github.com/AdaemmerP/lpirfs/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/AdaemmerP/lpirfs/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://app.codecov.io/github/adaemmerp/lpirfs?branch=master" class="external-link"><img src="https://codecov.io/gh/adaemmerp/lpirfs/graph/badge.svg" alt="Coverage Status"></a></li>
 <li><a href="https://CRAN.R-project.org/package=lpirfs" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/lpirfs?color=orange" alt="Total Downloads"></a></li>
+<li><a href="https://CRAN.R-project.org/package=lpirfs" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/lpirfs" alt="Downloads"></a></li>
 </ul>
 </div>
 

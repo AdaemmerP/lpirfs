@@ -69,43 +69,9 @@ The version on CRAN is lpirfs 0.2.6, with the old functions:
 install.packages("lpirfs")
 ```
 
-## Example
+## Documentation
 
-The responses of the output gap, inflation and the federal funds rate to
-the shocks of a recursive ordering, with the data of Jordà
-([2005](#ref-jorda2005)):
-
-``` r
-
-library(lpirfs)
-
-fit <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  lags = 4,
-  horizons = 12,
-  identify = recursive()
-)
-fit
-#> Local projections: 3 outcomes x 3 shocks, horizons 0-12
-#> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF
-#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
-#> Observations: 189 (h = 0) to 177 (h = 12)
-#> Use summary(), tidy() or autoplot() to inspect the results.
-```
-
-``` r
-
-autoplot(fit)
-```
-
-![Impulse responses of the output gap, inflation and the federal funds
-rate to the three shocks of a recursive ordering, with 68% and 90%
-bands.](reference/figures/README-plot-1.png)
-
-`tidy(fit)` returns the responses as a data frame.
-
-## Learn more
+The documentation is at <https://adaemmerp.github.io/lpirfs/>:
 
 - [Get
   started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html):
@@ -124,9 +90,37 @@ bands.](reference/figures/README-plot-1.png)
 
 ## Citation
 
-Please cite the paper by [Adämmer
-(2019)](https://journal.r-project.org/articles/RJ-2019-052/) when using
-the package; `citation("lpirfs")` gives the reference.
+If you use lpirfs, please cite [Adämmer
+(2019)](https://journal.r-project.org/articles/RJ-2019-052/), *The R
+Journal* 11(2), 421-438; `citation("lpirfs")` gives the BibTeX entry.
+
+## Example
+
+The responses of the output gap, inflation and the federal funds rate to
+the shocks of a recursive ordering, with the data of Jordà
+([2005](#ref-jorda2005)):
+
+``` r
+
+library(lpirfs)
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+```
+
+``` r
+
+autoplot(fit)
+```
+
+![Impulse responses of the output gap, inflation and the federal funds
+rate to the three shocks of a recursive ordering, with 68% and 90%
+bands.](reference/figures/README-plot-1.png)
 
 ## References
 
