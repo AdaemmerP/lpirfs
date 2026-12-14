@@ -4,7 +4,7 @@
 # lpirfs <a href="https://journal.r-project.org/articles/RJ-2019-052/"><img src="man/figures/logo.png" align="right" height="139" alt="lpirfs logo: an impulse response with bands in a hexagon" /></a>
 
 <!-- badges: start -->
-
+[![Documentation](https://img.shields.io/badge/docs-website-blue.svg)](https://adaemmerp.github.io/lpirfs/)
 [![CRAN
 Version](https://www.r-pkg.org/badges/version/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
 [![R-CMD-check](https://github.com/AdaemmerP/lpirfs/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/AdaemmerP/lpirfs/actions/workflows/R-CMD-check.yaml)
@@ -12,7 +12,13 @@ Version](https://www.r-pkg.org/badges/version/lpirfs)](https://CRAN.R-project.or
 Status](https://codecov.io/gh/adaemmerp/lpirfs/graph/badge.svg)](https://app.codecov.io/github/adaemmerp/lpirfs?branch=master)
 [![Total
 Downloads](https://cranlogs.r-pkg.org/badges/grand-total/lpirfs?color=orange)](https://CRAN.R-project.org/package=lpirfs)
+[![Downloads](https://cranlogs.r-pkg.org/badges/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
 <!-- badges: end -->
+
+**Documentation: <https://adaemmerp.github.io/lpirfs/>**, with
+[Get started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html),
+[Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html) and
+[Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html).
 
 > **lpirfs 1.0 is not yet on CRAN.** It replaces `lp_lin()`, `lp_nl()`
 > and the other estimation functions with one function, `lp()`; calling
