@@ -1,6 +1,6 @@
 ---
 title: "Replications with lpirfs"
-bibliography: replications.bib
+bibliography: ../references.bib
 link-citations: true
 ---
 
@@ -181,12 +181,9 @@ with_source <- function(p, text, width = 105) {
 ## Jordà (2005)
 
 `interest_rules_var_data` holds the quarterly output gap, inflation and
-federal funds rate from 1955:I to 2003:I. @jorda2005 identifies the
-shocks recursively in this order, with four lags and shocks of one standard
-deviation. `recursive(method = "jorda")` follows his method: the response
-is the coefficient on the first lags times the Cholesky shock matrix of a
-VAR with the same lags, and the bands come from the Newey-West variance of
-this linear combination.
+federal funds rate from 1955:I to 2003:I. @jorda2005 identifies the shocks
+by this recursive ordering, with four lags and shocks of one standard
+deviation; `recursive(method = "jorda")` follows his method.
 
 ```{r}
 fit <- lp(
@@ -376,13 +373,11 @@ to its figure.
 
 ## Jordà, Schularick and Taylor (2020)
 
-@jorda2020 estimate the effect of monetary policy
-in 17 advanced economies from 1870 to 2006. A country that pegs its
-exchange rate and allows free capital flows has to follow the interest rate
-of the base country; changes in the base rate thus serve as an instrument
-for the short rate of the pegging country (the trilemma). The responses are
-estimated by panel LP-IV with country fixed effects and standard errors
-clustered by country.
+@jorda2020 estimate the effect of monetary policy in 17 advanced
+economies from 1870 to 2006. A country with a peg and open capital account
+must follow the base country's rate, so changes in the base rate
+instrument its short rate (the trilemma). The responses come from panel
+LP-IV with country fixed effects and clustered standard errors.
 
 The re-estimation of their Table 4 (p. 31) is approximate: the authors
 publish no code, and the data are release R6 of the JST Macrohistory
@@ -544,10 +539,9 @@ gt::gt(wide, groupname_col = "group", rowname_col = "row") |>
   )
 ```
 
-On release R6, the results tell the story of the paper. LP-OLS finds small
-responses. LP-IV finds that output falls by 3.4% in the full sample and by
-1.5% after WW2 within four years, against 2.6% and 1.7% in the paper;
-prices fall by more after WW2 and by less in the full sample. The
+On release R6, the results tell the story of the paper: LP-OLS finds small
+responses; with LP-IV, output falls within four years by 3.4% in the full
+sample and 1.5% after WW2, against 2.6% and 1.7% in the paper. The
 regressions use `r lpirfs_jst$n[lpirfs_jst$sample == "full"][1]` and
 `r lpirfs_jst$n[lpirfs_jst$sample == "postwar"][1]` observations, against
 639 and 497 in the paper. Possible sources of the differences are the data
@@ -691,8 +685,8 @@ not far above the pointwise one (`r round(gk$iv$critical[["Pwise"]], 2)`).
 
 ## Inoue, Jordà and Kuersteiner (2026)
 
-Significance bands are bands around zero that show how far the estimates
-would spread if the shock had no effect at any horizon [@inoue2026, Section 6]. The example uses the data of the authors'
+Significance bands show how far the estimates would spread around zero
+if the shock had no effect at any horizon [@inoue2026, Section 6]. The example uses the data of the authors'
 replication files (github.com/ojorda/Econometrics-Journal, CC0): the
 response of shelter prices to the monetary policy shocks of @bauer2023, monthly from 1988 to 2019. As in the authors' code, the
 controls are 12 lags of shelter inflation, unemployment and the federal
@@ -868,14 +862,11 @@ of `smooth_bands = "smooth"` with the authors' Matlab code in Octave
 
 ## Herbst and Johannsen (2024)
 
-In small samples, the responses of local projections are biased, mostly
-towards less persistent effects. @herbst2024 [Section 3]
-correct each horizon with the corrected responses before it (eq. 11).
-@montielolea2026 recommend the
-correction and carry it over to recursive identification in their code
-(github.com/ckwolf92/lp_var_nberma, MIT). `estimator = "bias_corrected"`
-applies it; standard errors and bands stay those of the ordinary local
-projection, and `glance()` keeps the uncorrected responses.
+@herbst2024 [Section 3] correct the small-sample bias of local
+projections horizon by horizon (eq. 11). @montielolea2026 carry the
+correction over to recursive identification in their code
+(github.com/ckwolf92/lp_var_nberma, MIT); `estimator = "bias_corrected"`
+follows it.
 
 ```{r, fig.width = 5.5, fig.height = golden(3, 1, 5.5)}
 fit_hj <- lp(
@@ -1339,10 +1330,8 @@ intervals cover clearly too rarely only with a unit root at long horizons.
 
 ## Dube, Girardi, Jordà and Taylor (2025)
 
-LP-DiD estimates the effect of a binary treatment that units adopt at
-different times, with one local projection per horizon on newly treated
-units and clean controls; in `lp()` this is `identify = diff_in_diff()`.
-The comparisons use the authors' replication package (JAE Data Archive,
+LP-DiD (`identify = diff_in_diff()`) estimates the effect of a staggered
+binary treatment. The comparisons use the authors' replication package (JAE Data Archive,
 doi:10.15456/jae.2025155.1159719289) and their R scripts. The data are not
 part of lpirfs, so the results were computed in advance.
 

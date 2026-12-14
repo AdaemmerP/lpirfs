@@ -55,8 +55,9 @@ the cross-validation of \code{smooth_lambda}, at least 2 (default 5).}
 
 \item{smooth_bands}{The bands of \code{estimator = "smooth"}: \code{"ols"}
 (default) uses the standard errors of the ordinary local projection,
-\code{"smooth"} those of the smooth estimate, with Newey-West; see the
-section on smooth local projections in \code{\link[=lp]{lp()}}.}
+\code{"smooth"} those of the smooth estimate, with Newey-West and
+bandwidth \code{horizons}, taking \code{lambda} as fixed. Bands around the smooth
+estimate have no guarantee of coverage; see \code{\link[=lp]{lp()}}.}
 
 \item{boot_reps}{The number of bootstrap replications of
 \code{inference = "bootstrap"}. \code{NULL} (default) uses 1000 for time series
@@ -82,30 +83,14 @@ Settings that most estimations leave at their defaults.
 }
 \section{Smoothing parameter}{
 
-Barnichon and Brownlees (2019) penalise the spline coefficients with
-\code{lambda * TS * P} in their R code, where \code{TS} is the number of
-observations summed over the horizons. Their \code{lambda} therefore depends on
-the units of the shock. \code{lp()} uses \code{lambda * s * TS * P} instead, where
-\code{s} is the mean square of the shock net of the controls, over all
-observations of all smoothed horizons; \code{lambda} is then unit-free. A
-value of the authors' R code corresponds to \code{lambda / s} here; their
-equation (5) and Matlab code use \code{lambda * P}, which corresponds to
-\code{lambda / (s * TS)}. How strongly a value smooths depends on the number
-of horizons; in the examples of this package, \code{1e4} brings the response
-within 0.3\% of the polynomial limit. With more than
-one value, cross-validation chooses the one with the smallest mean squared
-error of prediction (Barnichon and Brownlees 2019, Section II.A, as in
-their R code): the shock dates are split into \code{smooth_folds} blocks of
-consecutive periods, and each block is predicted at all horizons from
-estimates on the others. \code{lp()} warns if the chosen value is the smallest
-or largest of the grid, unless it is \code{0} or \code{Inf}.
-}
-
-\section{Lag lengths}{
-
-The number of lags is the \code{lags} argument of \code{\link[=lp]{lp()}}. Different lengths
-for the outcome, the shock, the controls and the contemporaneous controls,
-including leaving out the lags of the shock, come from \code{\link[=lag_lengths]{lag_lengths()}}.
+The penalty is \code{lambda * s * TS * P}, with \code{s} the mean square of the
+shock net of the controls and \code{TS} the number of observations summed over
+the horizons, so \code{lambda} does not depend on the units of the shock. A
+value of the R code of Barnichon and Brownlees (2019) corresponds to
+\code{lambda / s} here. Cross-validation chooses the value with the smallest
+mean squared prediction error over \code{smooth_folds} blocks of consecutive
+shock dates (Section II.A of the paper); \code{lp()} warns if it is at the
+edge of the grid, unless it is \code{0} or \code{Inf}.
 }
 
 \examples{

@@ -14,61 +14,63 @@ Status](https://codecov.io/gh/adaemmerp/lpirfs/graph/badge.svg)](https://app.cod
 Downloads](https://cranlogs.r-pkg.org/badges/grand-total/lpirfs?color=orange)](https://CRAN.R-project.org/package=lpirfs)
 <!-- badges: end -->
 
-> **lpirfs 1.0 replaces `lp_lin()`, `lp_nl()` and the other estimation
-> functions with one function, `lp()`.** Calling an old function stops
-> with an error that shows the corresponding `lp()` call. The [migration
+> **lpirfs 1.0 is not yet on CRAN.** It replaces `lp_lin()`, `lp_nl()`
+> and the other estimation functions with one function, `lp()`; calling
+> an old function stops with an error that shows the corresponding
+> `lp()` call. The [migration
 > guide](https://adaemmerp.github.io/lpirfs/articles/migration.html)
-> shows each old model written with `lp()`. To keep using the old
-> functions, install lpirfs 0.2.6 with `pak::pak("lpirfs@0.2.6")`.
+> writes each old model with `lp()`.
 
-lpirfs estimates impulse responses by local projections (Jordà 2005).
-One function, `lp()`, covers
+lpirfs estimates impulse responses by local projections ([Jordà
+2005](#ref-jorda2005)). One function, `lp()`, covers
 
-- time series and panel data with fixed effects,
+- time series and panels with fixed effects,
 - observed shocks, recursive identification and instrumental variables,
 - responses that differ between two states,
-- difference-in-differences with local projections for staggered
-  treatments (Dube, Girardi, Jordà and Taylor 2025),
+- difference-in-differences for staggered treatments ([Dube et al.
+  2025](#ref-dube2025)),
 
-with inference from the recent literature on local projections:
+with inference from the recent literature:
 
 - heteroskedasticity-robust standard errors for lag-augmented local
-  projections (Montiel Olea and Plagborg-Møller 2021), Newey-West,
-  clustered and Driscoll-Kraay standard errors,
-- the joint covariance of the responses across horizons (`vcov()`) and
-  simultaneous sup-t bands (Montiel Olea and Plagborg-Møller 2019),
-- significance bands (Inoue, Jordà and Kuersteiner 2026),
-- the bias correction of Herbst and Johannsen (2024) and bootstrap bands
-  from a recursive VAR bootstrap, as recommended by Montiel Olea,
-  Plagborg-Møller, Qian and Wolf (2026),
-- smooth local projections for point estimates (Barnichon and Brownlees
-  2019).
+  projections ([Montiel Olea and Plagborg-Møller
+  2021](#ref-montielolea2021)), Newey-West, clustered and Driscoll-Kraay
+  standard errors, and the wild cluster bootstrap for panels,
+- the covariance of the responses across horizons (`vcov()`), sup-t
+  bands ([Montiel Olea and Plagborg-Møller 2019](#ref-montielolea2019))
+  and significance bands ([Inoue, Jordà, and Kuersteiner
+  2026](#ref-inoue2026)),
+- the bias correction of Herbst and Johannsen ([2024](#ref-herbst2024))
+  and bootstrap bands, as recommended by Montiel Olea et al.
+  ([2026](#ref-montielolea2026)),
+- smooth local projections ([Barnichon and Brownlees
+  2019](#ref-barnichon2019)).
 
-Each of these methods is checked against the authors’ code or published
-results. The results work with `tidy()`, `glance()` and `autoplot()`.
+Each method is checked against the authors’ code or published results.
 
 ## Installation
 
-Install the released version from CRAN:
-
-``` r
-install.packages("lpirfs")
-```
-
-or the development version from GitHub:
+lpirfs 1.0 is available from GitHub:
 
 ``` r
 # install.packages("pak")
 pak::pak("AdaemmerP/lpirfs")
 ```
 
-The development version compiles C++ code and needs the compilers for R
-packages (Rtools on Windows, the Xcode Command Line Tools on macOS).
+It compiles C++ code and needs the compilers for R packages (Rtools on
+Windows, the Xcode Command Line Tools on macOS).
+
+The version on CRAN is lpirfs 0.2.6, with the old functions:
+
+``` r
+install.packages("lpirfs")
+```
 
 ## Example
 
 The responses of the output gap, inflation and the federal funds rate to
-the three shocks of a recursive ordering, with the data of Jordà (2005):
+the shocks of a recursive ordering, with the data of Jordà
+([2005](#ref-jorda2005)):
 
 ``` r
 library(lpirfs)
@@ -94,8 +96,7 @@ autoplot(fit)
 
 <img src="man/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;" />
 
-`tidy(fit)` returns the responses as a data frame, `summary(fit)` prints
-them with their standard errors.
+`tidy(fit)` returns the responses as a data frame.
 
 ## Learn more
 
@@ -103,51 +104,91 @@ them with their standard errors.
   started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html):
   `lp()` in ten minutes.
 - [Migrating to lpirfs
-  1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html): each
-  function of lpirfs 0.2.6 written with `lp()`.
+  1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html): the
+  functions of 0.2.6 written with `lp()`.
 - [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html):
-  identification, lags, standard errors, states, panels, bands across
-  horizons, the bias correction, the bootstrap and smooth local
-  projections.
+  what `lp()` estimates and how it computes bands.
 - [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
-  classic applications and the comparisons of the new methods with the
-  authors’ code.
+  published results reproduced with `lp()`.
 
 ## Citation
 
 Please cite the paper by [Adämmer
 (2019)](https://journal.r-project.org/articles/RJ-2019-052/) when using
 the package; `citation("lpirfs")` gives the reference.
+
 ## References
 
-Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
-Smooth Local Projections. *Review of Economics and Statistics* 101(3),
-522-530.
+<div id="refs" class="references csl-bib-body hanging-indent"
+entry-spacing="0">
 
-Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
-Projections Approach to Difference-in-Differences. *Journal of Applied
-Econometrics* 40(7), 741-758.
+<div id="ref-barnichon2019" class="csl-entry">
 
-Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
-*Journal of Econometrics* 240(1), 105655.
+Barnichon, R., and C. Brownlees. 2019. “Impulse Response Estimation by
+Smooth Local Projections.” *Review of Economics and Statistics* 101 (3):
+522–30. <https://doi.org/10.1162/rest_a_00778>.
 
-Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
-Projections. *Econometrics Journal* 29(1), 2-26.
+</div>
 
-Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
-Projections. *American Economic Review* 95(1), 161-182.
+<div id="ref-dube2025" class="csl-entry">
 
-Montiel Olea, J. L. and Plagborg-Møller, M. (2019). Simultaneous
-Confidence Bands: Theory, Implementation, and an Application to SVARs.
-*Journal of Applied Econometrics* 34(1), 1-17.
+Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
+Projections Approach to Difference-in-Differences.” *Journal of Applied
+Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
 
-Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
-Inference Is Simpler and More Robust Than You Think. *Econometrica*
-89(4), 1789-1823.
+</div>
 
-Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K.
-(2026). Local Projections or Vector Autoregressions? A Primer for
-Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
+<div id="ref-herbst2024" class="csl-entry">
+
+Herbst, E. P., and B. K. Johannsen. 2024. “Bias in Local Projections.”
+*Journal of Econometrics* 240 (1): 105655.
+<https://doi.org/10.1016/j.jeconom.2024.105655>.
+
+</div>
+
+<div id="ref-inoue2026" class="csl-entry">
+
+Inoue, A., Ò. Jordà, and G. M. Kuersteiner. 2026. “Inference for Local
+Projections.” *Econometrics Journal* 29 (1): 2–26.
+<https://doi.org/10.1093/ectj/utaf004>.
+
+</div>
+
+<div id="ref-jorda2005" class="csl-entry">
+
+Jordà, Ò. 2005. “Estimation and Inference of Impulse Responses by Local
+Projections.” *American Economic Review* 95 (1): 161–82.
+<https://doi.org/10.1257/0002828053828518>.
+
+</div>
+
+<div id="ref-montielolea2019" class="csl-entry">
+
+Montiel Olea, J. L., and M. Plagborg-Møller. 2019. “Simultaneous
+Confidence Bands: Theory, Implementation, and an Application to SVARs.”
+*Journal of Applied Econometrics* 34 (1): 1–17.
+<https://doi.org/10.1002/jae.2656>.
+
+</div>
+
+<div id="ref-montielolea2021" class="csl-entry">
+
+———. 2021. “Local Projection Inference Is Simpler and More Robust Than
+You Think.” *Econometrica* 89 (4): 1789–1823.
+<https://doi.org/10.3982/ECTA18756>.
+
+</div>
+
+<div id="ref-montielolea2026" class="csl-entry">
+
+Montiel Olea, J. L., M. Plagborg-Møller, E. Qian, and C. K. Wolf. 2026.
+“Local Projections or Vector Autoregressions? A Primer for
+Macroeconomists.” *NBER Macroeconomics Annual* 40: 111–52.
+<https://doi.org/10.1086/738945>.
+
+</div>
+
+</div>
 
 ## Author
 

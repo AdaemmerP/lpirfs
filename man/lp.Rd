@@ -86,16 +86,15 @@ variable for an observed shock, of the orthogonalised innovation with
 \item{estimator}{\code{"ols"} for least squares (two-stage with \code{\link[=iv]{iv()}}) at
 each horizon, \code{"bias_corrected"} for least squares with the bias
 correction of Herbst and Johannsen (2024) and \code{"smooth"} for smooth
-local projections; see the sections on bias correction and smooth
-local projections.}
+local projections; see the section on estimators.}
 
 \item{bands}{\code{"pointwise"} for bands that hold at each horizon, \code{"supt"}
 for simultaneous bands that hold at all horizons of a response
-together; see the section on bands.}
+together.}
 
 \item{inference}{\code{"analytic"} for bands from the standard errors,
 \code{"bootstrap"} for bands from a recursive VAR bootstrap (time series)
-or a wild cluster bootstrap (panels); see the section on the bootstrap.}
+or a wild cluster bootstrap (panels).}
 
 \item{options}{Further settings from \code{\link[=lp_options]{lp_options()}}.}
 }
@@ -111,388 +110,146 @@ other models.
 \code{lp()} estimates impulse responses by local projections (Jorda 2005): for
 each horizon \verb{h = 0, ..., horizons}, one regression of the outcome in
 \code{t + h} on the shock in \code{t} and lags of the variables. Standard errors come
-from the influence functions of the responses.
+from the influence functions of the responses. The article
+\href{https://adaemmerp.github.io/lpirfs/articles/methods.html}{Methods}
+explains each option in detail.
 }
 \section{Lags}{
 
-In the equation for an outcome, lags \verb{1, ..., lags} enter of the outcome
-itself, of the shock (with \code{\link[=recursive]{recursive()}}: of all variables of the
-ordering), of \code{controls}, of \code{contemporaneous} and of the instruments of
-\code{\link[=iv]{iv()}}. Together with the shock in \code{t}, this is the lag-augmented local
-projection of Montiel Olea and Plagborg-Moller (2021) when \code{lags} is at
-least the lag order of the underlying system; choose it generously. The
-response of an outcome does not depend on the other outcomes in the call.
-To have the lags of further variables in every equation, name them in
-\code{controls}.
-
-\code{\link[=lag_lengths]{lag_lengths()}} sets the number of lags per group: for the outcome, the
-shock, the controls and the contemporaneous controls, e.g.
-\code{lag_lengths(4, controls = 2)}. \code{lag_lengths(4, shock = 0)} leaves out
-the lags of an observed or instrumented shock; see \code{\link[=lag_lengths]{lag_lengths()}} for
-when this is reasonable and for the combinations that need equal
-lengths. With \code{\link[=recursive]{recursive()}}, the variables of the ordering share one
-length. \code{\link[=select_lags]{select_lags()}} chooses one length for all groups.
+The equation of each outcome contains lags \verb{1, ..., lags} of the outcome,
+the shock (with \code{\link[=recursive]{recursive()}}: all variables of the ordering), \code{controls},
+\code{contemporaneous} and the instruments of \code{\link[=iv]{iv()}}. With the shock in \code{t},
+this is the lag-augmented local projection of Montiel Olea and
+Plagborg-Moller (2021) if \code{lags} is at least the lag order of the system,
+so choose it generously. The response of an outcome does not depend on
+the other outcomes; variables in \code{controls} enter every equation.
+\code{\link[=lag_lengths]{lag_lengths()}} sets the number of lags per group, \code{\link[=select_lags]{select_lags()}}
+chooses it by an information criterion.
 }
 
 \section{Identification}{
 
 \itemize{
-\item \code{identify = NULL}: the shock is observed and enters in \code{t}.
-\item \code{\link[=recursive]{recursive()}} with \code{method = "controls"}: the shock is the orthogonalised
-innovation of a variable in a recursive ordering. Its projection
-controls for the variables ordered before it in \code{t} (Plagborg-Moller and
-Wolf 2021). Outcomes need not be part of the ordering.
-\item \code{\link[=recursive]{recursive()}} with \code{method = "jorda"}: the method of Jorda (2005). The
-responses are the coefficients on the first lags times the shock matrix
-from the Cholesky decomposition of the residual covariance of a VAR
-with the same regressors. The response at \code{h = 0} is the shock matrix; its
-estimation uncertainty is not part of the standard errors.
-\item \code{\link[=iv]{iv()}}: the shock variable is endogenous and instrumented by two-stage
-least squares (Stock and Watson 2018). The instruments enter the first
-stage in \code{t} and every equation with their lags. \link[generics:glance]{glance()}
-reports the first-stage F statistic of the excluded instruments.
-\item \code{\link[=diff_in_diff]{diff_in_diff()}}: the shock is a binary treatment in a panel, and the
-responses are the difference-in-differences estimates of Dube, Girardi,
-Jorda and Taylor (2025); see the section on difference-in-differences.
+\item \code{identify = NULL}: an observed shock.
+\item \code{\link[=recursive]{recursive()}}: the orthogonalised innovation of a variable in a
+recursive ordering. The projection controls for the variables ordered
+before it in \code{t} (Plagborg-Moller and Wolf 2021). With
+\code{method = "jorda"}, the responses are the coefficients on the first lags
+times the Cholesky shock matrix of a VAR (Jorda 2005); the uncertainty
+of the shock matrix is not in the standard errors.
+\item \code{\link[=iv]{iv()}}: two-stage least squares with external instruments (Stock and
+Watson 2018). \link[generics:glance]{glance()} reports the first-stage F
+statistic.
+\item \code{\link[=diff_in_diff]{diff_in_diff()}}: a binary treatment in a panel (Dube, Girardi, Jorda
+and Taylor 2025).
 }
 }
 
 \section{States}{
 
-With \code{\link[=state]{state()}}, the response differs between two regimes with weights
-\code{1 - F_t} and \code{F_t}. The shock and all lagged and contemporaneous
-regressors are interacted with both weights; the constant is shared. The
-responses come in one row per regime and, with \code{difference = TRUE}, a
-row for the difference between them. If the state itself responds to the
-shock, the responses are those to small shocks (Gonçalves, Herrera, Kilian
-and Pesavento 2024).
+With \code{\link[=state]{state()}}, the shock and all regressors except the constant are
+interacted with the regime weights \code{1 - F_t} and \code{F_t}. The result has
+one row per regime and, with \code{difference = TRUE}, one for their
+difference. If the state itself responds to the shock, the responses are
+those to small shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
 }
 
 \section{Panels}{
 
 With \code{\link[=panel]{panel()}}, the data are in long format, one row per unit and period.
-Lags and leads stay within units. The fixed effects are partialled out of
-the outcome, the regressors and the instruments of each regression, by
-subtracting the means of each unit or period for one dimension and with
-\code{\link[fixest:demean]{fixest::demean()}} for two, so the responses equal those of a regression
-with dummies. In a state-dependent model the fixed effects are shared by the
-regimes and \code{x} of \code{\link[=state]{state()}} is evaluated separately for each unit.
-
-Each unit needs a row for every period between its first and last; use
-\code{NA} for missing values. Units may start and end in different periods.
-The time variable is mapped to consecutive periods on a regular calendar:
-whole numbers in steps of their greatest common difference (1 for annual
-data), dates in months or days. A period that is missing for all units is
-a gap as well.
-
-A shock that is the same for all units in a period (an aggregate shock)
-cannot be estimated with time fixed effects; use \code{fe = "individual"} and
-consider Driscoll-Kraay standard errors (\code{vcov = "DK"}), which allow for
-correlation across units within a period.
-
-With few periods, unit fixed effects together with lags of the outcome
-bias the estimates (Nickell 1981).
+Lags and leads stay within units, and the fixed effects are partialled
+out, which gives the responses of a regression with dummies. Each unit
+needs a row for every period between its first and last; use \code{NA} for
+missing values. As in fixest, rows alone in their fixed-effect group are
+left out. A shock that is the same for all units in a period cannot be
+estimated with time fixed effects; use \code{fe = "individual"}, possibly with
+\code{vcov = "DK"}. With few periods, unit fixed effects and lags of the
+outcome bias the estimates (Nickell 1981).
 }
 
 \section{Difference-in-differences}{
 
 With \code{identify = diff_in_diff(pre = ...)}, \code{shock} is a binary treatment
-indicator and \code{\link[=panel]{panel()}} needs \code{fe = "time"}. At each horizon, \code{lp()}
+and \code{\link[=panel]{panel()}} needs \code{fe = "time"}. For \verb{h = -pre, ..., horizons}, \code{lp()}
 regresses \code{y[t + h] - y[t - 1]} on the indicator of units entering
-treatment in \code{t}, on a sample of newly treated units and clean controls,
-for \verb{h = -pre, ..., horizons}. \code{lags} may be left out (no lags); the
-treatment never enters with lags. The default standard errors cluster by
-unit. \code{\link[=diff_in_diff]{diff_in_diff()}} describes the samples, the weights, the baseline
-and the relation to other estimators. \code{state()}, \code{transform},
-\code{shock_size = "sd"}, \code{estimator} other than \code{"ols"} and the bootstrap
-are not available.
+treatment in \code{t}, among newly treated units and clean controls. \code{lags} may
+be left out. \code{\link[=diff_in_diff]{diff_in_diff()}} describes the samples, weights and
+baselines.
 }
 
 \section{Transformations}{
 
-With \code{lags >= 1}, \code{transform = "long_diff"} gives the same responses and
-standard errors as \code{"level"}: \code{y[t - 1]} is one of the regressors, so
-subtracting it from the outcome changes only its own coefficient. The two
-differ only with \code{lags = 0}. For the long difference regressed on lags of
-the first difference (Jorda and Taylor 2025), use the first difference
-\code{dy} as outcome with \code{transform = "cumulative"}: the outcome
-\code{dy[t] + ... + dy[t + h]} is \code{y[t + h] - y[t - 1]}, and the lags of the
-outcome are lags of \code{dy}.
-}
-
-\section{Coefficients and binary outcomes}{
-
-The result contains the responses, not the coefficients of the lags and
-controls. To see these for one horizon, estimate the regression of that
-horizon with \link[stats:lm]{lm()}, as in the examples. With a binary outcome,
-\code{lp()} estimates a linear probability model.
+With \code{lags >= 1}, \code{"long_diff"} gives the same responses as \code{"level"},
+because \code{y[t - 1]} is among the regressors. For the long difference on
+lags of the first difference (Jorda and Taylor 2025), use the first
+difference as outcome with \code{transform = "cumulative"}.
 }
 
 \section{Standard errors}{
 
-With \code{vcov = NULL}, \code{lp()} uses heteroskedasticity-robust standard errors
-(\code{"HC1"}) where lag augmentation makes them valid (Montiel Olea and
-Plagborg-Moller 2021): an observed shock, \code{\link[=recursive]{recursive()}} with
-\code{method = "controls"} or \code{\link[=iv]{iv()}}, with at least one lag of the shock and
-without \code{state}. Montiel Olea and Plagborg-Moller (2021) prove this for
-the same number of lags of all variables.
-For \code{\link[=iv]{iv()}} this requires that the instruments cannot be predicted from the
-lags in the regression. Otherwise \code{lp()} uses Newey-West (\code{"NW"}) with
-bandwidth \code{h} at horizon \code{h}, which \code{\link[=lp_options]{lp_options()}} can change. With
-\code{shock_size = "sd"} the estimated standard deviation is treated as known.
-
-In a panel the default clusters by unit (\code{"cluster"}, or by another
-variable set in \code{\link[=lp_options]{lp_options()}}). \code{"twoway"} clusters by unit and period
-(Cameron, Gelbach and Miller 2011), \code{"DK"} is Driscoll and Kraay (1998)
-and \code{"NW"} sums the autocovariances within units. Small-sample corrections
-follow \code{\link[fixest:feols]{fixest::feols()}}: \code{"HC1"} and \code{"iid"} count the absorbed fixed
-effects as parameters; clustered errors use the factor \code{G / (G - 1)} with
-the number of clusters \code{G} (for \code{"twoway"} the smaller of the two) and
-count fixed effects nested in a cluster as one parameter. \code{"NW"} and \code{"DK"} have no correction.
-As in fixest, a row alone in its fixed-effect group (a unit or period
-with one complete observation) is left out: its own fixed effect fits it
-exactly, so it does not change the estimates, but it would count in the
-small-sample factors. \link[=lp_methods]{nobs()} counts the rows used.
+With \code{vcov = NULL}, time series use \code{"HC1"} where lag augmentation makes
+it valid (Montiel Olea and Plagborg-Moller 2021): an observed shock,
+\code{recursive(method = "controls")} or \code{\link[=iv]{iv()}}, with at least one lag of the
+shock and without \code{state}. Otherwise they use Newey-West (\code{"NW"}) with
+bandwidth \code{h} at horizon \code{h}. Panels cluster by unit; \code{"twoway"} clusters
+by unit and period (Cameron, Gelbach and Miller 2011) and \code{"DK"} is
+Driscoll and Kraay (1998). Small-sample corrections follow
+\code{\link[fixest:feols]{fixest::feols()}}. With \code{shock_size = "sd"}, the standard deviation is
+treated as known.
 }
 
-\section{Estimator and inference}{
+\section{Estimators, bands and bootstrap}{
 
-The defaults are least squares at each horizon (\code{estimator = "ols"})
-with bands from the standard errors (\code{inference = "analytic"}). For
-time series with an observed shock or \code{recursive(method = "controls")},
-Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII,
-recommendation h) recommend the bias-corrected local projection with
-heteroskedasticity-robust standard errors, or better with bootstrap
-bands: \code{estimator = "bias_corrected"} and \code{inference = "bootstrap"}. They
-are not the default because they cover fewer models, the correction adds
-variance and the bootstrap depends on random numbers. Each has limits,
-described in its section below: the bias correction removes only the
-small-sample bias of order \code{1/T}, the bootstrap takes the lag length as
-fixed and uses a VAR only to generate data, and bands around smooth
-local projections have no frequentist guarantee of coverage.
+\itemize{
+\item \code{estimator = "bias_corrected"} removes the small-sample bias of order
+\code{1/T} (Herbst and Johannsen 2024). Standard errors stay those of least
+squares; \code{glance()} keeps the uncorrected responses in \code{ols.estimate}.
+For time series with an observed shock or
+\code{recursive(method = "controls")}, \code{lags >= 1} and no \code{state}.
+\item \code{estimator = "smooth"} smooths each response across horizons with
+penalised B-splines, the penalty chosen by cross-validation (Barnichon
+and Brownlees 2019); see \code{\link[=lp_options]{lp_options()}}. It is a tool for point
+estimates: bands around the smooth estimate have no guarantee of
+coverage (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026), so by
+default the bands are those of the ordinary local projection. Not for
+panels or \code{recursive(method = "jorda")}.
+\item \code{bands = "supt"} gives simultaneous bands that cover the whole response
+with probability \code{level} (Montiel Olea and Plagborg-Moller 2019). They
+use the correlation of the estimates across horizons, which \code{vcov()}
+returns.
+\item \code{inference = "bootstrap"}: for time series, percentile-t bands from a
+bias-corrected recursive VAR bootstrap (Montiel Olea and
+Plagborg-Moller 2021), for an observed shock or \code{\link[=recursive]{recursive()}} with the
+same number of lags for all variables. For panels, the wild cluster
+bootstrap-t with the null imposed (Cameron, Gelbach and Miller 2008;
+Roodman, Nielsen, MacKinnon and Webb 2019), which stays reliable with
+few clusters or few treated clusters; for an observed shock or
+\code{diff_in_diff(weights = "variance")}. Call \code{\link[=set.seed]{set.seed()}} first for
+reproducible bands. Estimates, standard errors and \code{vcov()} stay
+analytic.
+\item \code{tidy(fit, significance = TRUE)} adds significance bands around zero
+(Inoue, Jorda and Kuersteiner 2026): if the response leaves its band at
+any horizon, the hypothesis of no effect at all horizons is rejected.
 }
 
-\section{Bands}{
-
-With \code{bands = "pointwise"}, the band at each horizon covers the response
-at that horizon with probability \code{level}: estimate +- z * std.error. With
-\code{bands = "supt"}, the bands are simultaneous: for each outcome, shock and
-state, the band covers the response at all horizons together with
-probability \code{level} (Montiel Olea and Plagborg-Moller 2019). They use one
-critical value for all horizons, the quantile of the largest absolute
-value of a normal vector with the correlation of the estimates across
-horizons, from 10,000 draws. The draws use a fixed seed of their own, so
-the bands are reproducible and the random numbers of the session are left
-unchanged. Responses that are set rather than estimated, such as the
-impact response of a shock on itself with \code{\link[=recursive]{recursive()}}, do not count.
-With \code{inference = "bootstrap"}, both kinds of bands come from bootstrap
-t statistics instead; see the section on the bootstrap.
-
-The correlation comes from the influence functions of all horizons,
-aligned by the date of the shock: the covariance of the stacked system of
-all horizons (Inoue, Jorda and Kuersteiner 2026, Section 5.1), with
-Newey-West and bandwidth \code{horizons}, since the estimates of different
-horizons share the shocks between their dates. In a panel the
-influence functions are summed per cluster for \code{"cluster"}, per period
-with Newey-West for \code{"DK"}, and per unit with Newey-West for the others;
-\code{"twoway"} clusters them by unit and period. \code{vcov()} returns the joint
-covariance of all responses: this correlation, scaled by the standard
-errors, so that its diagonal is \code{std.error^2}.
+For time series, Montiel Olea, Plagborg-Moller, Qian and Wolf (2026,
+Section VII) recommend bias-corrected estimates with bootstrap bands.
+They are not the default because they cover fewer models and depend on
+random numbers. Combinations that are not available stop with a message.
 }
 
-\section{Significance bands}{
+\section{Coefficients and binary outcomes}{
 
-\code{tidy(fit, significance = TRUE)} and \code{autoplot(fit, significance = TRUE)}
-add significance bands around zero (Inoue, Jorda and Kuersteiner 2026,
-Section 6).
-They show how far the estimates would spread if the shock had no effect
-at any horizon; if the response lies outside its band at one or more
-horizons, this hypothesis is rejected at level \code{1 - level}. Their standard
-error \code{sig.se} is that of the estimate under the hypothesis, with
-Newey-West and bandwidth \code{horizons}, and the critical value divides
-\code{1 - level} among the horizons (Bonferroni; Dunn 1961). In short samples
-Newey-West with this bandwidth understates the standard error, and the
-test rejects too often: with 100 observations and horizons 0 to 8, about
-10\% of the time at a nominal 5\% in the simulations of Inoue, Jorda and
-Kuersteiner (2026, Section 6.3 and Figure 5), and below 5\% with 500
-observations. They are available for time series with an observed shock,
-\code{\link[=recursive]{recursive()}} with \code{method = "controls"} or \code{\link[=iv]{iv()}}, without \code{state}.
-}
-
-\section{Smooth local projections}{
-
-With \code{estimator = "smooth"}, the responses of each outcome to each shock
-are smoothed across horizons (Barnichon and Brownlees 2019). The response
-is a combination of cubic B-splines in the horizon whose coefficients are
-estimated by generalised ridge regression: the penalty shrinks their
-differences of order \code{smooth_order} (in \code{\link[=lp_options]{lp_options()}}, default 3), so
-that a large \code{lambda} pulls the response towards a polynomial of degree
-\code{smooth_order - 1}. \code{lambda = 0} gives the ordinary local projection. Only
-the response is smoothed; the controls keep a coefficient of their own at
-each horizon, as in the simulations and the code of Barnichon and
-Brownlees. By default, cross-validation over blocks of shock dates
-chooses \code{lambda} for each outcome and shock; see \code{\link[=lp_options]{lp_options()}}. With
-\code{\link[=state]{state()}}, each regime has its own response, with one \code{lambda} for both;
-with \code{\link[=iv]{iv()}}, the first-stage fitted value takes the place of the shock.
-Responses that are set rather than estimated, the impact response with
-\code{\link[=recursive]{recursive()}} of the shock itself and of the variables ordered before
-it, are not smoothed.
-
-Smoothing trades variance for bias: it can reduce the mean squared error
-of the estimated response considerably when the true response is smooth
-(Barnichon and Brownlees 2019, Section III), but bands around the smooth
-estimate have no guarantee of coverage, and in simulations they cover
-less often than their level says (Montiel Olea, Plagborg-Moller, Qian
-and Wolf 2026, Sections VI.B and VI.D). \code{estimator = "smooth"} is
-therefore a tool for point estimates. By default
-(\code{smooth_bands = "ols"}), the standard errors, bands, \code{vcov()} and sup-t
-bands are those of the ordinary local projection, which the estimate
-need not lie in the middle of. With \code{smooth_bands = "smooth"}, they
-come from the influence functions of the smooth response, with
-Newey-West and bandwidth \code{horizons} (as in the code of Barnichon and
-Brownlees), taking \code{lambda} as fixed. The paper computes its bands with a
-tenth of the chosen \code{lambda} to reduce their bias; \code{lp()} uses the same
-\code{lambda} as for the estimate. Significance bands are not available, and
-neither are \code{recursive(method = "jorda")} and panels.
-}
-
-\section{Bias correction}{
-
-In small samples, the responses of local projections are biased, mostly
-towards less persistent effects. With \code{estimator = "bias_corrected"},
-\code{lp()} removes the part of order \code{1/T} that Herbst and Johannsen (2024,
-eq. 11) derive for an observed shock: the response at horizon \code{h} is
-corrected with the corrected responses at the horizons before it and the
-autocovariances of the controls, that is, of every regressor except the
-shock and the constant. With \code{\link[=recursive]{recursive()}} the controls include the
-variables ordered before the shock in \code{t}, as in the code of Montiel
-Olea, Plagborg-Moller, Qian and Wolf (2026), who recommend the
-correction (Section VII, recommendation h). The impact response stays
-as it is. With \code{transform = "cumulative"} the responses in levels are
-corrected and cumulated again; \code{"long_diff"} gives the same responses as
-\code{"level"}, since the outcome in \code{t - 1} is among the lags.
-
-The correction is of order \code{1/T} and leaves the asymptotic distribution
-unchanged, so the standard errors, bands, \code{vcov()}, sup-t and
-significance bands are those of the ordinary local projection, as in
-the code of Montiel Olea, Plagborg-Moller, Qian and Wolf (2026). With
-\code{inference = "bootstrap"}, each bootstrap sample is corrected as well.
-The correction does not remove bias from a misspecified dynamic model
-(Montiel Olea, Plagborg-Moller, Qian and Wolf 2026, Section IV.B), and it
-adds variance; Herbst and Johannsen (2024, Section 3.3) find that neither
-estimator has the lower mean squared error throughout.
-It needs \code{lags} of at least 1 and \code{deterministic = "constant"}, and is
-available for time series with an observed shock or
-\code{recursive(method = "controls")}, without \code{state}. \code{glance()} shows the
-uncorrected responses in \code{ols.estimate}.
-}
-
-\section{Bootstrap}{
-
-With \code{inference = "bootstrap"}, the bands of a time series come from a
-recursive VAR
-bootstrap with percentile-t intervals (Montiel Olea and Plagborg-Moller
-2021, Section 5; Montiel Olea, Plagborg-Moller, Qian and Wolf 2026,
-Section VI.A). For each outcome, or with \code{\link[=recursive]{recursive()}} for the variables
-of the ordering together, \code{lp()} estimates a VAR with a constant and
-\code{lags} lags on the variables of the equation and corrects its
-coefficients for their small-sample bias (Pope 1990, eq. 9). If the
-estimated VAR is not stationary it is not corrected, and the correction
-is reduced in steps of 0.01 until the corrected VAR is stationary
-(Kilian 1998, p. 220). Each bootstrap sample starts with a block of
-\code{lags} periods drawn from the data and continues with this VAR and
-residual vectors drawn with replacement from its residuals (Kilian 1998).
-On every sample \code{lp()} repeats the same estimation, including the bias
-correction, the shock matrix of \code{recursive(method = "jorda")} and the
-standard deviation of the shock for \code{shock_size = "sd"}, and computes
-the t statistic of each response around the response of the bootstrap
-VAR, which is the true value in the bootstrap. The band is estimate -
-std.error * q(1 - alpha / 2) to estimate - std.error * q(alpha / 2), with
-the quantiles \code{q} of these t statistics and \code{alpha = 1 - level}. It need
-not be symmetric around the estimate, and it corrects for part of the
-small-sample bias of the local projection. With \code{bands = "supt"}, the
-pointwise level is lowered until the bands contain the bootstrap t
-statistics of a response at all horizons together in a share \code{level} of
-the samples (Montiel Olea and Plagborg-Moller 2019, Algorithm 2, applied
-to the t statistics).
-
-The number of samples is \code{boot_reps} in \code{\link[=lp_options]{lp_options()}} (default 1000
-for time series, 9999 for panels), and \code{threads} runs them in parallel. Use \code{\link[=set.seed]{set.seed()}} before \code{lp()} for
-reproducible bands; they do not depend on the number of threads.
-\code{glance()} shows the response of the bootstrap VAR in \code{boot.truth}. The
-estimates, standard errors, \code{vcov()} and significance bands are those
-of the analytic inference. As in the analytic bands, the impact
-responses with \code{recursive(method = "jorda")} are the shock matrix and
-have a band of width zero.
-
-The bootstrap takes the lag length as fixed, also with \code{\link[=select_lags]{select_lags()}}.
-The VAR only generates the bootstrap samples: the bands describe the bias
-and spread of the local projection in a world in which this VAR is the
-true model. Drawing whole residual vectors keeps their correlation across
-equations, on which the responses to recursive and observed shocks
-depend; the wild bootstrap of Montiel Olea and Plagborg-Moller (2021)
-covers responses to reduced-form innovations only (Montiel Olea,
-Plagborg-Moller, Qian and Wolf 2026, p. 140). Drawing with replacement
-treats the residuals as independent over time; when volatile periods
-cluster (conditional heteroskedasticity), the bands can be too narrow
-(Gonçalves and Kilian 2004, Tables 2 and 3). Samples in which a
-regression is rank deficient are left out, with a warning from 1\% of
-\code{boot_reps}.
-
-The bootstrap is available for time series with an observed shock or
-\code{\link[=recursive]{recursive()}}, with \code{lags >= 1}, the same number of lags for all
-variables (no \code{\link[=lag_lengths]{lag_lengths()}} with different lengths) and
-\code{deterministic = "constant"}, without \code{state}, \code{\link[=iv]{iv()}} and
-\code{estimator = "smooth"}. The variables of each VAR must not have gaps;
-missing values at the start and the end are left out.
-
-In a panel, the bands come from the wild cluster bootstrap-t with the
-null hypothesis imposed (Cameron, Gelbach and Miller 2008, Section
-III.B). Clustered standard errors rely on many clusters; with few
-clusters, or with few treated clusters in \code{\link[=diff_in_diff]{diff_in_diff()}}, they can be
-far too small (MacKinnon and Webb 2017; MacKinnon, Nielsen and Webb
-2023). To test whether the response equals a value \code{b}, the bootstrap
-re-estimates the regression without the shock, adds \code{b} times the shock
-and multiplies the residuals of each cluster by the same random sign,
-+1 or -1, which keeps the dependence within clusters. On each sample it
-computes the clustered t statistic for \code{b}, and \code{b} is rejected when the
-t statistic of the data lies in the outer \code{1 - level} of these
-statistics, half in each tail (equal-tailed p-value with ties counted on
-neither side, Roodman, Nielsen, MacKinnon and Webb 2019, eq. 19). The
-band contains the values that are not rejected; \code{lp()} finds its ends by
-search and bisection (Roodman, Nielsen, MacKinnon and Webb 2019, Section
-3.5). It need not be symmetric around the estimate. The same signs serve
-all horizons and outcomes. With \code{G} clusters and \code{2^G <= boot_reps},
-\code{lp()} uses all \code{2^G} sign vectors instead of random draws, so the result
-does not depend on the seed. \code{boot_weights = "webb"} in \code{\link[=lp_options]{lp_options()}}
-draws from six values instead of two, which helps with very few
-clusters, where two signs give only \code{2^G} distinct samples (Webb 2023,
-p. 853). MacKinnon, Nielsen and Webb
-(2023, p. 288) recommend \code{boot_reps} of at least 9999.
-
-With few treated (or few control) clusters, the bootstrap is cautious: its
-bands tend to be too wide (MacKinnon and Webb 2017, p. 248, find it
-reliable with at least 7 treated and 7 control clusters and seriously
-misleading below 4), and with one treated cluster no method is reliable.
-\code{lp()} notes horizons with fewer than 4 treated or 4 control clusters. A
-band that cannot rule out any value far from the estimate is infinite on
-that side; if a value inside the band is rejected, the band covers the
-values not rejected and \code{lp()} says so. The estimates, standard errors,
-\code{vcov()}, significance bands and simultaneous inference across horizons
-stay analytic; \code{bands = "supt"} is not available with the bootstrap in a
-panel. The panel bootstrap needs an observed shock or \code{\link[=diff_in_diff]{diff_in_diff()}}
-with \code{weights = "variance"}, \code{vcov = "cluster"} (by unit or by a variable
-that groups units) and least squares, without \code{state} and \code{\link[=iv]{iv()}}. With
-two-way fixed effects, the clusters must contain whole units.
+The result holds the responses, not the coefficients of the lags and
+controls; estimate one horizon with \link[stats:lm]{lm()} to see them, as in
+the examples. A binary outcome gives a linear probability model.
 }
 
 \section{Functions with the same name}{
 
-lpSolve and mgcv have a function \code{lp()} for linear programming, and
-fixest has a function \code{panel()}. The package attached last masks the
-function of the other; \code{lpirfs::lp()} and \code{lpirfs::panel()} always call
-those of lpirfs. \code{lp()} stops with a message if \code{panel()} in its call
-comes from another package.
+lpSolve and mgcv also have \code{lp()}, and fixest has \code{panel()}. If another
+package masks them, call \code{lpirfs::lp()} and \code{lpirfs::panel()}; \code{lp()}
+stops if \code{panel()} in its call comes from another package.
 }
 
 \examples{
@@ -519,16 +276,6 @@ fit <- lp(
   bands = "supt"
 )
 autoplot(fit, significance = TRUE)
-
-# Only the monetary policy shock
-lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  shock = FF,
-  lags = 4,
-  horizons = 12,
-  identify = recursive()
-)
 
 # The method of Jorda (2005) with the shock matrix of a VAR
 lp(
@@ -666,11 +413,9 @@ Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. \emph{Journal of Applied
 Econometrics} 40(7), 741-758. \doi{10.1002/jae.70000}
 
-Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
-Projections. \emph{American Economic Review} 95(1), 161-182.
-
-Dunn, O. J. (1961). Multiple Comparisons Among Means. \emph{Journal of the
-American Statistical Association} 56(293), 52-64.
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
+State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),
+105702.
 
 Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
 \emph{Journal of Econometrics} 240(1), 105655.
@@ -680,19 +425,11 @@ Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. \emph{Econometrics Journal} 29(1), 2-26.
 \doi{10.1093/ectj/utaf004}
 
+Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
+Projections. \emph{American Economic Review} 95(1), 161-182.
+
 Jorda, O. and Taylor, A. M. (2025). Local Projections. \emph{Journal of
 Economic Literature} 63(1), 59-110.
-
-Kilian, L. (1998). Small-Sample Confidence Intervals for Impulse Response
-Functions. \emph{Review of Economics and Statistics} 80(2), 218-230.
-
-MacKinnon, J. G., Nielsen, M. O. and Webb, M. D. (2023). Cluster-Robust
-Inference: A Guide to Empirical Practice. \emph{Journal of Econometrics}
-232(2), 272-299. \doi{10.1016/j.jeconom.2022.04.001}
-
-MacKinnon, J. G. and Webb, M. D. (2017). Wild Bootstrap Inference for
-Wildly Different Cluster Sizes. \emph{Journal of Applied Econometrics} 32(2),
-233-254. \doi{10.1002/jae.2508}
 
 Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
 Confidence Bands: Theory, Implementation, and an Application to SVARs.
@@ -707,23 +444,11 @@ Local Projections or Vector Autoregressions? A Primer for
 Macroeconomists. \emph{NBER Macroeconomics Annual} 40, 111-152.
 \doi{10.1086/738945}
 
-Gonçalves, S. and Kilian, L. (2004). Bootstrapping Autoregressions with
-Conditional Heteroskedasticity of Unknown Form. \emph{Journal of
-Econometrics} 123(1), 89-120. \doi{10.1016/j.jeconom.2003.10.030}
-
-Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
-State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),
-105702.
-
 Nickell, S. (1981). Biases in Dynamic Models with Fixed Effects.
 \emph{Econometrica} 49(6), 1417-1426.
 
 Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. \emph{Econometrica} 89(2), 955-980.
-
-Pope, A. L. (1990). Biases of Estimators in Multivariate Non-Gaussian
-Autoregressions. \emph{Journal of Time Series Analysis} 11(3), 249-258.
-\doi{10.1111/j.1467-9892.1990.tb00056.x}
 
 Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
 Good Times and in Bad. \emph{Journal of Political Economy} 126(2), 850-901.
@@ -735,8 +460,4 @@ Journal} 19(1), 4-60. \doi{10.1177/1536867X19830877}
 Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.
 \emph{Economic Journal} 128(610), 917-948.
-
-Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for
-Clustered Errors. \emph{Canadian Journal of Economics} 56(3), 839-858.
-\doi{10.1111/caje.12661}
 }

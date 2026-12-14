@@ -7,137 +7,77 @@
 #' `fe = "time"`.
 #'
 #' @section How it works:
-#' For each horizon `h`, `lp()` regresses the change of the outcome from the
-#' period before the treatment, `y[t + h] - y[t - 1]`, on an indicator of
-#' units that enter treatment in `t`, with time fixed effects. What makes
-#' this a difference-in-differences estimator is the sample of each
-#' regression: it keeps only the newly treated units and the units that are
-#' *clean controls*, whose outcome from `t - 1` to `t + h` is not moved by
-#' any treatment. Units treated earlier never serve as controls, which
-#' avoids the bias of two-way fixed effects regressions under staggered
-#' treatment with effects that vary over time or between units. The
-#' horizons before the treatment, `-pre, ..., -2`, compare `y[t + h]` with
-#' `y[t - 1]` in the same way and show whether the outcomes of treated and
-#' controls moved in parallel before the treatment.
+#' For each horizon `h`, `lp()` regresses `y[t + h] - y[t - 1]` on an
+#' indicator of units entering treatment in `t`, with time fixed effects, on
+#' a sample of newly treated units and *clean controls*, whose outcome from
+#' `t - 1` to `t + h` no treatment moves. Units treated earlier never serve
+#' as controls, which avoids the bias of two-way fixed effects under
+#' staggered treatment with heterogeneous effects. The horizons
+#' `-pre, ..., -2` show whether treated and controls moved in parallel
+#' before the treatment.
 #'
 #' @section Which rows are clean:
-#' With treatment that is *absorbing* (once treated, always treated;
-#' `stable_after = NULL`), the controls at horizon `h` are the units not
-#' yet treated in `t + h` (Dube et al. 2025, eq. 8), or never treated with
-#' `control = "never"`. Before the treatment, the controls are the units
-#' not treated in `t`.
+#' With absorbing treatment (`stable_after = NULL`), the controls at horizon
+#' `h` are the units not yet treated in `t + h` (Dube et al. 2025, eq. 8),
+#' or never treated with `control = "never"`.
 #'
-#' With treatment that switches on and off, set `stable_after = L`: the
-#' effect of a switch is assumed to stop changing after `L` periods
-#' (Assumption 9). A unit then counts as clean if its treatment status
-#' did not change in the `L` periods `t - L, ..., t - 1` and, by default,
-#' does not change between `t + 1` and `t + h` (eq. 13). This applies to the
-#' treated units, which must stay treated, and to the controls, which by
-#' default may be treated or untreated as long as their status does not
-#' change. `L` counts periods without a change, as in the Stata command
-#' `lpdid`: the condition "untreated in `t - 1`" of a newly treated unit
-#' alone is `stable_after = 0`, which the paper calls a window of one year
-#' (eq. 16). Before the treatment, at horizon `-h`, treated and controls
-#' must have no change in `t - h - L + 1, ..., t - 1`.
+#' With treatment that switches on and off, `stable_after = L` assumes that
+#' the effect of a switch stops changing after `L` periods. A unit is then
+#' clean if its status did not change in `t - L, ..., t - 1` and, by
+#' default, does not change in `t + 1, ..., t + h` (eq. 13); `future`
+#' relaxes the second condition, which can bias the estimate when units
+#' select into treatment (Acemoglu, Naidu, Restrepo and Robinson 2019).
+#' `stable_after = 0` requires only "untreated in `t - 1`", which the paper
+#' calls a window of one year. `control = "untreated"` keeps only controls
+#' that are untreated throughout. A status that is missing or before the
+#' first period of a unit is not clean by default
+#' (`unknown_history = "exclude"`).
 #'
-#' `future` relaxes the condition after `t`: Acemoglu, Naidu, Restrepo and
-#' Robinson (2019) argue that conditioning on future treatment can bias the
-#' estimate when units select into treatment, and Dube et al. (2025,
-#' Figure 4) show both versions. `control = "untreated"` keeps only controls
-#' that are untreated throughout, so that units treated for a long time do
-#' not serve as controls (eq. 16).
+#' @section Weights and baseline:
+#' `weights = "variance"` gives the regression coefficient: a weighted
+#' average of the effects of the treatment cohorts with positive weights
+#' (eq. 10). `weights = "equal"` gives the average effect on the treated, by
+#' regression adjustment on the clean controls (Sections 3.3 and 4.1.1);
+#' treated units in a period without a clean control are left out, with a
+#' message.
 #'
-#' A treatment status that is missing, or that lies before the first period
-#' of a unit, is unknown. By default (`unknown_history = "exclude"`) a
-#' window with an unknown status is not clean. `"clean"` treats it as
-#' unchanged, as the replication code of Dube et al. (2025) does; this
-#' matters only with `stable_after`.
-#'
-#' @section Weights:
-#' With `weights = "variance"`, the estimate is the coefficient of the
-#' regression: a weighted average of the effects of the groups of units
-#' treated in the same period, with positive weights that are larger for
-#' groups with more clean controls and a treated share closer to one half
-#' (Dube et al. 2025, eq. 10). With `weights = "equal"`, every treated unit
-#' counts the same: the estimate is the average over the treated of their
-#' outcome minus the mean of the clean controls in the same period
-#' (regression adjustment, Section 3.3), the same as the reweighted
-#' regression of Section 3.3. With `controls`, the controls' outcome is
-#' predicted from a regression on the time effects and the controls,
-#' estimated on the clean controls only (Section 4.1.1). Treated units in a
-#' period without any clean control are left out, with a message. The
-#' equally weighted estimate is the average effect on the treated; the
-#' variance-weighted one has the smaller variance.
-#'
-#' @section Baseline:
-#' `baseline = 1` compares with `y[t - 1]`; `h = -1` is then zero by
-#' definition. `baseline = k` compares with the mean of `y[t - k]`, ...,
-#' `y[t - 1]`, and `baseline = "all"` with the mean of all periods before
-#' `t` (pre-mean differencing, Section 3.4), which can be more efficient
-#' when the outcome is not very persistent. Then `h = -1` is estimated as
-#' well. Choose the baseline before looking at the results. With
-#' `stable_after`, the periods of the mean must also be free of changes in
-#' the treatment in the `L` periods before them, and `"all"` is not
-#' available.
+#' `baseline = 1` compares with `y[t - 1]`, so `h = -1` is zero by
+#' definition. `baseline = k` uses the mean of `y[t - k], ..., y[t - 1]`
+#' and `"all"` the mean of all earlier periods (Section 3.4); then `h = -1`
+#' is estimated too. Choose the baseline before looking at the results.
 #'
 #' @section Controls:
-#' `lags` adds lags of the outcome, `controls` and `contemporaneous` as in
-#' other models of [lp()]; without `lags`, there are none. The treatment
-#' itself never enters with lags. Control variables must not respond to the
-#' treatment; this rules out contemporaneous controls that the treatment
-#' may move. `other_treatment` controls for a second binary treatment: its
-#' changes from `t - other_lags` to `t + h`, and before the treatment (at
-#' horizon `-j`) from `t - other_lags` to `t` and from `t + 1` to `t + j`,
+#' `lags`, `controls` and `contemporaneous` work as in [lp()]; without
+#' `lags` there are none, and the treatment never enters with lags. Control
+#' variables must not respond to the treatment. `other_treatment` controls
+#' for the changes of a second treatment from `t - other_lags` to `t + h`,
 #' as in Dube et al. (2025, Figure 3).
 #'
-#' @section Standard errors:
-#' By default the standard errors are clustered by unit. With
-#' `weights = "variance"` they follow `reghdfe` and `fixest`, including
-#' their rule to drop a row that is alone in its period (or, with
-#' `fe = "twoways"`, in its unit): its fixed effect fits it exactly, so it
-#' does not change the estimate but would count in the small-sample
-#' factor. With `weights = "equal"` they come from the influence function of the
-#' regression adjustment, which includes the estimation of the controls'
-#' outcome and the variation of the treated groups, as in `teffects ra` of
-#' Stata and the `did` package (Callaway and Sant'Anna 2021). They have no
-#' small-sample factor with `vcov = "HC0"`, the factor `G / (G - 1)` with
-#' `"cluster"` and `n / (n - 1)` with `"HC1"`. `bands = "supt"` gives bands
-#' that hold for all horizons before and after the treatment together.
+#' @section Standard errors and few treated clusters:
+#' Standard errors cluster by unit. With `weights = "variance"` they match
+#' `reghdfe` and `fixest`, which drop rows alone in their fixed-effect
+#' group; with `"equal"` they come from the influence function of the
+#' regression adjustment, as `teffects ra` in Stata and the `did` package
+#' (Callaway and Sant'Anna 2021).
 #'
-#' @section Few treated clusters:
-#' Clustered standard errors treat each cluster as one independent
-#' observation of the treatment effect. When only a few clusters contain
-#' treated rows, or only a few contain controls, the estimate rests on
-#' these few, and the standard errors can be far too small, even with
-#' many clusters in total (MacKinnon and Webb 2017; 2018). `glance()` shows
-#' the number of clusters at each horizon in `clusters`, and those with
-#' treated and with control rows in `clusters.treated` and
-#' `clusters.control`; `lp()` notes horizons where either is below 4.
+#' With few treated or few control clusters, clustered standard errors can
+#' be far too small (MacKinnon and Webb 2017; 2018). `glance()` reports
+#' `clusters.treated` and `clusters.control`, and `lp()` notes horizons
+#' where either is below 4. With `weights = "variance"`,
+#' `inference = "bootstrap"` gives wild cluster bootstrap bands, which hold
+#' their level better but tend to be too wide below about 7 treated
+#' clusters; with one treated cluster no method is reliable.
 #'
-#' With `weights = "variance"`, `inference = "bootstrap"` gives bands from
-#' the wild cluster bootstrap with the null hypothesis imposed, described
-#' in the section on the bootstrap in [lp()]. It holds its level better
-#' than clustered standard errors with few treated clusters, but errs on
-#' the other side: its bands tend to be too wide below about 7 treated
-#' clusters (MacKinnon and Webb 2017, p. 248), and can be unbounded. With
-#' one treated cluster no method gives reliable bands. The bootstrap is not
-#' available with `weights = "equal"` or `bands = "supt"`.
+#' @section Pooled estimates and other estimators:
+#' With `pooled = TRUE`, [tidy()][generics::tidy] adds rows with `h = NA`
+#' for the average effect over `0, ..., horizons` (`window = "post"`) and
+#' over `-pre, ..., -2` (`window = "pre"`).
 #'
-#' @section Pooled estimates:
-#' With `pooled = TRUE`, [tidy()][generics::tidy] adds two rows with
-#' `h = NA`: the effect averaged over the horizons `0, ..., horizons`
-#' (`window = "post"`), estimated on the clean sample of the largest
-#' horizon, and the average of the horizons `-pre, ..., -2`
-#' (`window = "pre"`). Both use pointwise bands; with
-#' `inference = "bootstrap"`, from the wild cluster bootstrap of the pooled
-#' regressions, with the same random signs as the horizons.
-#'
-#' @section Relation to other estimators:
-#' Without controls, the equally weighted estimate equals the estimator of
-#' Callaway and Sant'Anna (2021) with not-yet-treated controls, aggregated
-#' by event time, and the variance-weighted one equals a stacked regression
-#' in the spirit of Cengiz, Dube, Lindner and Zipperer (2019) (Dube et al.
-#' 2025, Section 3.7 and Appendix B).
+#' Without controls, the equally weighted estimate equals that of Callaway
+#' and Sant'Anna (2021) with not-yet-treated controls, aggregated by event
+#' time, and the variance-weighted one a stacked regression in the spirit of
+#' Cengiz, Dube, Lindner and Zipperer (2019) (Dube et al. 2025, Section
+#' 3.7).
 #'
 #' @param pre The number of horizons before the treatment: `-pre, ..., -1`.
 #'   There is no default; `pre = 5` is common, `0` estimates none.

@@ -296,44 +296,29 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'   in any case: `0` gives only the value in `t`.
 #'
 #' @details Each value is a whole number of at least 0. The instruments of
-#'   [iv()] take `default`. The lengths apply per group, not per variable. A variable in two groups, such as an
-#'   outcome that is also a control, gets the lags of the first of them in
-#'   the order outcome, shock, controls, contemporaneous.
+#'   [iv()] take `default`. A variable in two groups gets the lags of the
+#'   first in the order outcome, shock, controls, contemporaneous.
 #'
-#'   Montiel Olea and Plagborg-Moller (2021) show that heteroskedasticity-
-#'   robust standard errors are valid for local projections with the same
-#'   number of lags `p` of all variables, when `p` is at least the lag order
-#'   of the underlying system. Montiel Olea, Plagborg-Moller, Qian and Wolf
-#'   (2026, Section VII, recommendation g) advise controlling for several
-#'   lags of the outcome and of the shock. Shorter lags of the controls save
-#'   degrees of freedom; keep those of the outcome and the shock generous.
+#'   Heteroskedasticity-robust standard errors are valid with the same
+#'   number of lags of all variables (Montiel Olea and Plagborg-Moller 2021),
+#'   and Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII)
+#'   advise several lags of the outcome and the shock. Shorter lags of the
+#'   controls save degrees of freedom.
 #'
-#'   Restrictions:
-#'   * With [recursive()], all variables of the ordering share `default`:
-#'     the Cholesky interpretation and the equivalence of local projections
-#'     and VARs (Plagborg-Moller and Wolf 2021) rest on a common lag length,
-#'     so `shock` and `outcome` must equal `default`. `controls` may differ;
-#'     so may `contemporaneous` with `method = "controls"`. With
-#'     `method = "jorda"`, the VAR of the shock matrix then has the same
-#'     regressors in every equation, so least squares equation by equation
-#'     stays the estimator of the VAR.
-#'   * `inference = "bootstrap"` needs equal lengths, because the bootstrap
-#'     VAR simulates all variables with the same lags.
-#'   * [select_lags()] chooses one length for all groups and cannot be used
-#'     inside `lag_lengths()`. Choose `p` with [select_lags()] first, then
-#'     write `lag_lengths(p, ...)`.
+#'   With [recursive()], the variables of the ordering share `default`, on
+#'   which the equivalence of local projections and VARs rests
+#'   (Plagborg-Moller and Wolf 2021); only `controls` and `contemporaneous`
+#'   may differ. `inference = "bootstrap"` needs equal lengths. To combine
+#'   with [select_lags()], choose `p` first, then write
+#'   `lag_lengths(p, ...)`.
 #'
 #' @section Lags of the shock:
-#' The lags of the shock make the regression a lag-augmented local
-#' projection (Montiel Olea and Plagborg-Moller 2021), for which
-#' heteroskedasticity-robust standard errors are valid. Leaving them out
-#' with `shock = 0` is common with shocks from high-frequency data (e.g.
-#' Inoue, Jorda and Kuersteiner 2026, Section 6.2) and is reasonable when
-#' the shock cannot be predicted from the other lags in the regression;
-#' otherwise the responses change. Without the lags of the shock, `lp()`
-#' uses Newey-West standard errors by default in time series and warns when
-#' `"HC0"`, `"HC1"` or `"iid"` are chosen. The instruments of [iv()] keep
-#' their lags.
+#' `shock = 0` leaves out the lags of the shock, as is common with
+#' high-frequency shocks (Inoue, Jorda and Kuersteiner 2026, Section 6.2).
+#' This is reasonable when the other lags cannot predict the shock. The
+#' regression is then no longer lag-augmented, so `lp()` uses Newey-West
+#' standard errors by default in time series and warns for `"HC0"`, `"HC1"`
+#' and `"iid"`.
 #'
 #' @return An object with the lag lengths, for the `lags` argument of
 #'   `lp()`.
@@ -437,8 +422,9 @@ lag_lengths <- function(default, outcome = default, shock = default,
 #'   the cross-validation of `smooth_lambda`, at least 2 (default 5).
 #' @param smooth_bands The bands of `estimator = "smooth"`: `"ols"`
 #'   (default) uses the standard errors of the ordinary local projection,
-#'   `"smooth"` those of the smooth estimate, with Newey-West; see the
-#'   section on smooth local projections in [lp()].
+#'   `"smooth"` those of the smooth estimate, with Newey-West and
+#'   bandwidth `horizons`, taking `lambda` as fixed. Bands around the smooth
+#'   estimate have no guarantee of coverage; see [lp()].
 #' @param boot_reps The number of bootstrap replications of
 #'   `inference = "bootstrap"`. `NULL` (default) uses 1000 for time series
 #'   and 9999 for panels, where each replication is cheap and MacKinnon,
@@ -454,28 +440,14 @@ lag_lengths <- function(default, outcome = default, shock = default,
 #'   (default 1). The results do not depend on it.
 #'
 #' @section Smoothing parameter:
-#' Barnichon and Brownlees (2019) penalise the spline coefficients with
-#' `lambda * TS * P` in their R code, where `TS` is the number of
-#' observations summed over the horizons. Their `lambda` therefore depends on
-#' the units of the shock. `lp()` uses `lambda * s * TS * P` instead, where
-#' `s` is the mean square of the shock net of the controls, over all
-#' observations of all smoothed horizons; `lambda` is then unit-free. A
-#' value of the authors' R code corresponds to `lambda / s` here; their
-#' equation (5) and Matlab code use `lambda * P`, which corresponds to
-#' `lambda / (s * TS)`. How strongly a value smooths depends on the number
-#' of horizons; in the examples of this package, `1e4` brings the response
-#' within 0.3% of the polynomial limit. With more than
-#' one value, cross-validation chooses the one with the smallest mean squared
-#' error of prediction (Barnichon and Brownlees 2019, Section II.A, as in
-#' their R code): the shock dates are split into `smooth_folds` blocks of
-#' consecutive periods, and each block is predicted at all horizons from
-#' estimates on the others. `lp()` warns if the chosen value is the smallest
-#' or largest of the grid, unless it is `0` or `Inf`.
-#'
-#' @section Lag lengths:
-#' The number of lags is the `lags` argument of [lp()]. Different lengths
-#' for the outcome, the shock, the controls and the contemporaneous controls,
-#' including leaving out the lags of the shock, come from [lag_lengths()].
+#' The penalty is `lambda * s * TS * P`, with `s` the mean square of the
+#' shock net of the controls and `TS` the number of observations summed over
+#' the horizons, so `lambda` does not depend on the units of the shock. A
+#' value of the R code of Barnichon and Brownlees (2019) corresponds to
+#' `lambda / s` here. Cross-validation chooses the value with the smallest
+#' mean squared prediction error over `smooth_folds` blocks of consecutive
+#' shock dates (Section II.A of the paper); `lp()` warns if it is at the
+#' edge of the grid, unless it is `0` or `Inf`.
 #'
 #' @references
 #' Almon, S. (1965). The Distributed Lag Between Capital Appropriations and

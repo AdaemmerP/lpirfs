@@ -37,47 +37,30 @@ of \code{lp()}; \code{lags = p} is the same as \code{lags = lag_lengths(p)}.
 }
 \details{
 Each value is a whole number of at least 0. The instruments of
-\code{\link[=iv]{iv()}} take \code{default}. The lengths apply per group, not per variable. A variable in two groups, such as an
-outcome that is also a control, gets the lags of the first of them in
-the order outcome, shock, controls, contemporaneous.
+\code{\link[=iv]{iv()}} take \code{default}. A variable in two groups gets the lags of the
+first in the order outcome, shock, controls, contemporaneous.
 
-Montiel Olea and Plagborg-Moller (2021) show that heteroskedasticity-
-robust standard errors are valid for local projections with the same
-number of lags \code{p} of all variables, when \code{p} is at least the lag order
-of the underlying system. Montiel Olea, Plagborg-Moller, Qian and Wolf
-(2026, Section VII, recommendation g) advise controlling for several
-lags of the outcome and of the shock. Shorter lags of the controls save
-degrees of freedom; keep those of the outcome and the shock generous.
+Heteroskedasticity-robust standard errors are valid with the same
+number of lags of all variables (Montiel Olea and Plagborg-Moller 2021),
+and Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII)
+advise several lags of the outcome and the shock. Shorter lags of the
+controls save degrees of freedom.
 
-Restrictions:
-\itemize{
-\item With \code{\link[=recursive]{recursive()}}, all variables of the ordering share \code{default}:
-the Cholesky interpretation and the equivalence of local projections
-and VARs (Plagborg-Moller and Wolf 2021) rest on a common lag length,
-so \code{shock} and \code{outcome} must equal \code{default}. \code{controls} may differ;
-so may \code{contemporaneous} with \code{method = "controls"}. With
-\code{method = "jorda"}, the VAR of the shock matrix then has the same
-regressors in every equation, so least squares equation by equation
-stays the estimator of the VAR.
-\item \code{inference = "bootstrap"} needs equal lengths, because the bootstrap
-VAR simulates all variables with the same lags.
-\item \code{\link[=select_lags]{select_lags()}} chooses one length for all groups and cannot be used
-inside \code{lag_lengths()}. Choose \code{p} with \code{\link[=select_lags]{select_lags()}} first, then
-write \code{lag_lengths(p, ...)}.
-}
+With \code{\link[=recursive]{recursive()}}, the variables of the ordering share \code{default}, on
+which the equivalence of local projections and VARs rests
+(Plagborg-Moller and Wolf 2021); only \code{controls} and \code{contemporaneous}
+may differ. \code{inference = "bootstrap"} needs equal lengths. To combine
+with \code{\link[=select_lags]{select_lags()}}, choose \code{p} first, then write
+\code{lag_lengths(p, ...)}.
 }
 \section{Lags of the shock}{
 
-The lags of the shock make the regression a lag-augmented local
-projection (Montiel Olea and Plagborg-Moller 2021), for which
-heteroskedasticity-robust standard errors are valid. Leaving them out
-with \code{shock = 0} is common with shocks from high-frequency data (e.g.
-Inoue, Jorda and Kuersteiner 2026, Section 6.2) and is reasonable when
-the shock cannot be predicted from the other lags in the regression;
-otherwise the responses change. Without the lags of the shock, \code{lp()}
-uses Newey-West standard errors by default in time series and warns when
-\code{"HC0"}, \code{"HC1"} or \code{"iid"} are chosen. The instruments of \code{\link[=iv]{iv()}} keep
-their lags.
+\code{shock = 0} leaves out the lags of the shock, as is common with
+high-frequency shocks (Inoue, Jorda and Kuersteiner 2026, Section 6.2).
+This is reasonable when the other lags cannot predict the shock. The
+regression is then no longer lag-augmented, so \code{lp()} uses Newey-West
+standard errors by default in time series and warns for \code{"HC0"}, \code{"HC1"}
+and \code{"iid"}.
 }
 
 \examples{
