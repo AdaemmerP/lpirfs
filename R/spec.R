@@ -24,7 +24,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   }
 
   check_object(identify, lp_identification, "identify",
-               "{.fn recursive} or {.fn iv}", call)
+               "{.fn recursive}, {.fn iv} or {.fn diff_in_diff}", call)
   check_object(state, lp_state, "state", "{.fn state}", call)
   check_object(panel, lp_panel, "panel", "{.fn panel}", call)
   if (!S7::S7_inherits(options, lp_options_class)) {
@@ -51,6 +51,10 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   horizons   <- check_whole(horizons, call = call)
   level      <- check_level(level, call)
 
+  type <- identification_type(identify)
+  # LP-DiD has no lags in its basic specification (Dube, Girardi, Jorda and
+  # Taylor 2025, eq. 4).
+  if (missing(lags) && type == "did") lags <- 0L
   if (missing(lags)) {
     abort_missing("lags", c(hint_lags(),
                             "i" = "Or let {.fn select_lags} choose the number."),
@@ -69,7 +73,19 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   # Lag length per group, NULL while select_lags() has yet to choose it.
   p_groups <- if (S7::S7_inherits(lags, lp_lag_lengths)) lag_vector(lags)
 
-  type <- identification_type(identify)
+  if (type == "did") {
+    check_did_args(identify, panel, state, transform, shock_size, estimator,
+                   inference, p_groups, vcov, call)
+    if (S7::S7_inherits(lags, lp_lag_select)) {
+      cli_abort(c(
+        "{.fn select_lags} is not available with {.fn diff_in_diff}.",
+        "i" = "Set {.arg lags} to a number, or leave it out for none."
+      ), call = call)
+    }
+    # The treatment never enters with lags.
+    lags@shock <- 0L
+    p_groups <- lag_vector(lags)
+  }
 
   # Columns ---------------------------------------------------------------------
 
@@ -96,9 +112,18 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   order <- character(0)
   instruments <- character(0)
 
-  if (type == "observed" || type == "iv") {
+  if (type %in% c("observed", "iv", "did")) {
     if (length(shock) == 0) {
-      abort_missing("shock", c("i" = "Name the shock variable."), call = call)
+      what <- if (type == "did") "treatment indicator" else "shock variable"
+      abort_missing("shock", c("i" = paste0("Name the ", what, ".")), call = call)
+    }
+    if (length(shock) > 1 && type == "did") {
+      cli_abort(c(
+        "Estimate one treatment per call.",
+        "x" = "{.arg shock} selects {length(shock)} variables: {.var {shock}}.",
+        "i" = "Control for a second treatment with {.arg other_treatment} of
+               {.fn diff_in_diff}."
+      ), call = call)
     }
     if (length(shock) > 1) {
       if (type == "observed") {
@@ -242,6 +267,11 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     time_index <- time_index[sorted]
     rownames(data) <- NULL
 
+    if (type == "did") {
+      identify <- resolve_did(identify, data, shock, outcome, controls,
+                              contemporaneous,
+                              match(data[[id]], unique(data[[id]])), call)
+    }
     if (panel@fe %in% c("time", "twoways") && type %in% c("observed", "iv") &&
         is_aggregate(data[[shock]], time_index)) {
       cli_abort(c(

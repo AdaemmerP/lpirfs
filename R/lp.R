@@ -39,6 +39,9 @@
 #'   least squares (Stock and Watson 2018). The instruments enter the first
 #'   stage in `t` and every equation with their lags. [glance()][generics::glance]
 #'   reports the first-stage F statistic of the excluded instruments.
+#' * [diff_in_diff()]: the shock is a binary treatment in a panel, and the
+#'   responses are the difference-in-differences estimates of Dube, Girardi,
+#'   Jorda and Taylor (2025); see the section on difference-in-differences.
 #'
 #' @section States:
 #' With [state()], the response differs between two regimes with weights
@@ -52,9 +55,10 @@
 #' @section Panels:
 #' With [panel()], the data are in long format, one row per unit and period.
 #' Lags and leads stay within units. The fixed effects are partialled out of
-#' the outcome, the regressors and the instruments of each regression with
-#' [fixest::demean()], so the responses equal those of a regression with
-#' dummies. In a state-dependent model the fixed effects are shared by the
+#' the outcome, the regressors and the instruments of each regression, by
+#' subtracting the means of each unit or period for one dimension and with
+#' [fixest::demean()] for two, so the responses equal those of a regression
+#' with dummies. In a state-dependent model the fixed effects are shared by the
 #' regimes and `x` of [state()] is evaluated separately for each unit.
 #'
 #' Each unit needs a row for every period between its first and last; use
@@ -71,6 +75,18 @@
 #'
 #' With few periods, unit fixed effects together with lags of the outcome
 #' bias the estimates (Nickell 1981).
+#'
+#' @section Difference-in-differences:
+#' With `identify = diff_in_diff(pre = ...)`, `shock` is a binary treatment
+#' indicator and [panel()] needs `fe = "time"`. At each horizon, `lp()`
+#' regresses `y[t + h] - y[t - 1]` on the indicator of units entering
+#' treatment in `t`, on a sample of newly treated units and clean controls,
+#' for `h = -pre, ..., horizons`. `lags` may be left out (no lags); the
+#' treatment never enters with lags. The default standard errors cluster by
+#' unit. [diff_in_diff()] describes the samples, the weights, the baseline
+#' and the relation to other estimators. `state()`, `transform`,
+#' `shock_size = "sd"`, `estimator` other than `"ols"` and the bootstrap
+#' are not available.
 #'
 #' @section Transformations:
 #' With `lags >= 1`, `transform = "long_diff"` gives the same responses and
@@ -303,11 +319,13 @@
 #' @param shock <[`tidy-select`][tidyselect::language]> The shock. Without
 #'   `identify`, exactly one observed shock variable. With [recursive()], a
 #'   subset of the ordering; `NULL` (default) estimates the responses to all
-#'   variables of the ordering.
+#'   variables of the ordering. With [diff_in_diff()], the binary treatment
+#'   indicator.
 #' @param lags The number of lags `p` of the variables in each equation: a
 #'   whole number `>= 0`, [lag_lengths()] for a number per group of
 #'   variables, or [select_lags()]. There is no default; typical values are
-#'   2 for annual, 4 for quarterly and 12 for monthly data.
+#'   2 for annual, 4 for quarterly and 12 for monthly data. With
+#'   [diff_in_diff()] it may be left out, for no lags.
 #' @param controls <[`tidy-select`][tidyselect::language]> Further variables
 #'   that enter every equation with their lags `1, ..., p`.
 #' @param contemporaneous <[`tidy-select`][tidyselect::language]> Control
@@ -317,8 +335,10 @@
 #'   with `recursive(method = "jorda")`, whose regressions are dated one
 #'   period after the shock.
 #' @param horizons The largest horizon `H`; responses are estimated for
-#'   `h = 0, 1, ..., H`.
-#' @param identify `NULL` for an observed shock, [recursive()] or [iv()].
+#'   `h = 0, 1, ..., H`, with [diff_in_diff()] also for the horizons before
+#'   the treatment.
+#' @param identify `NULL` for an observed shock, [recursive()], [iv()] or
+#'   [diff_in_diff()].
 #' @param state `NULL`, or [state()] for responses that differ between two
 #'   regimes.
 #' @param panel `NULL` for a time series, or [panel()] for panel data with
@@ -366,6 +386,10 @@
 #' Driscoll, J. C. and Kraay, A. C. (1998). Consistent Covariance Matrix
 #' Estimation With Spatially Dependent Panel Data. *Review of Economics and
 #' Statistics* 80(4), 549-560.
+#'
+#' Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+#' Projections Approach to Difference-in-Differences. *Journal of Applied
+#' Econometrics* 40(7), 741-758. \doi{10.1002/jae.70000}
 #'
 #' Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
 #' Projections. *American Economic Review* 95(1), 161-182.
@@ -598,6 +622,7 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
 
 estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   type <- identification_type(spec@identify)
+  if (type == "did") return(estimate_did(spec, call, error_call))
   is_panel <- !is.null(spec@panel)
 
   # Lag length per group; select_lags() chooses one for all.

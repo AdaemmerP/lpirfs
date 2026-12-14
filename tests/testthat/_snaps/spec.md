@@ -31,7 +31,7 @@
       make_spec(d, y1, s, identify = "recursive")
     Condition
       Error in `lp()`:
-      ! `identify` must be created with `recursive()` or `iv()`.
+      ! `identify` must be created with `recursive()`, `iv()` or `diff_in_diff()`.
     Code
       make_spec(d, y1, s, state = 1)
     Condition
