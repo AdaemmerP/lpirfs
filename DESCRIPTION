@@ -55,6 +55,7 @@ Suggests:
     callr,
     curl,
     data.table,
+    did,
     dplyr,
     haven,
     tibble,
