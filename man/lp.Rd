@@ -249,6 +249,10 @@ follow \code{\link[fixest:feols]{fixest::feols()}}: \code{"HC1"} and \code{"iid"
 effects as parameters; clustered errors use the factor \code{G / (G - 1)} with
 the number of clusters \code{G} (for \code{"twoway"} the smaller of the two) and
 count fixed effects nested in a cluster as one parameter. \code{"NW"} and \code{"DK"} have no correction.
+As in fixest, a row alone in its fixed-effect group (a unit or period
+with one complete observation) is left out: its own fixed effect fits it
+exactly, so it does not change the estimates, but it would count in the
+small-sample factors. \link[=lp_methods]{nobs()} counts the rows used.
 }
 
 \section{Estimator and inference}{

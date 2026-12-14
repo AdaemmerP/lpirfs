@@ -572,7 +572,11 @@ lists and can still be read. To plot them or call `summary()`, use lpirfs
 
 `"iid"`, `"DK"` and `"NW"` reproduce the standard errors of 0.2.6 with the
 same bandwidth. The clustered variants use the small-sample corrections of
-`fixest::feols()` and differ from those of plm by these corrections.
+`fixest::feols()` and differ from those of plm by these corrections. Like
+`feols()`, `lp()` leaves out rows that are alone in their fixed-effect
+group, such as a unit with a single complete observation; the estimates
+stay the same, but the number of observations and the small-sample
+factors can differ slightly from plm.
 
 ### No longer available
 
