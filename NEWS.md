@@ -88,6 +88,15 @@
   bands around a shrunk estimate have no guarantee of coverage;
   `lp_options()` sets the order of the penalty, the smoothing parameter,
   the number of blocks and the bands.
+* `identify = diff_in_diff()` estimates the dynamic effect of a binary
+  treatment in a panel by local projections difference-in-differences
+  (Dube, Girardi, Jordà and Taylor, 2025): one regression per horizon on
+  newly treated units and clean controls, before and after the treatment.
+  It covers absorbing treatment and treatment that switches on and off,
+  variance-weighted and equally weighted effects (regression adjustment),
+  the baseline `y[t - 1]` or a pre-treatment mean, controls, a second
+  treatment as a control and pooled effects, with `vcov()` and sup-t bands.
+  New data set `sim_did`.
 * The defaults stay `estimator = "ols"`, `bands = "pointwise"` and
   `inference = "analytic"`. `?lp` and the methods article describe the
   limits of each option and the recommendations of Montiel Olea,

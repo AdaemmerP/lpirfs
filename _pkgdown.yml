@@ -17,6 +17,7 @@ reference:
   contents:
   - recursive
   - iv
+  - diff_in_diff
   - state
   - panel
   - select_lags
@@ -38,6 +39,7 @@ reference:
   - ag_data
   - interest_rules_var_data
   - monetary_var_data
+  - sim_did
   - sim_panel
   - us_macro
 - title: Removed functions

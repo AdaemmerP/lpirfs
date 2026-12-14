@@ -35,6 +35,7 @@ run unchanged, or a table of the paper.
 | Herbst and Johannsen (2024) | `estimator = "bias_corrected"` | code of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) in Octave; Monte Carlo of the paper | `1e-10`; Monte Carlo error |
 | Montiel Olea, Plagborg-Møller, Qian and Wolf (2026) | `inference = "bootstrap"` | authors' Matlab code in Octave | `1e-10` |
 | Montiel Olea and Plagborg-Møller (2021) | `inference = "bootstrap"` | authors' Matlab code in Octave; Table I of the paper | `1e-10`; 0.03 |
+| Dube, Girardi, Jordà and Taylor (2025) | `diff_in_diff()` | authors' R code; authors' estimates in their simulations; their Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of the paper | `1e-8`; `2.5e-7` relative to the stored floats |
 
 The results of the authors' code were computed once, in a separate
 process, by the scripts in
@@ -1241,7 +1242,300 @@ root at long horizons (`rho = 1`, `h >= 36`), which the authors explain with
 their theory (p. 1798).
 
 
+## Dube, Girardi, Jordà and Taylor (2025)
+
+Dube, Girardi, Jordà and Taylor (2025) estimate the effect of a binary
+treatment that units adopt at different times with one local projection
+per horizon on a sample of newly treated units and clean controls
+(LP-DiD). In `lp()` this is `identify = diff_in_diff()`; the methods
+article explains the estimator. This section compares `lp()` with four
+computations: the R scripts that accompany the paper, the authors'
+estimates in their two simulations, and their two applications, through
+the Stata code transcribed to R and through the published figures. The
+data come from the authors' replication package (JAE Data Archive,
+doi:10.15456/jae.2025155.1159719289) and the SSC archive. They are not
+part of lpirfs, so the results below were computed in advance by the
+scripts in data-raw.
+
+**The authors' R scripts.** `LP_DiD_R_example_VW.R` and
+`LP_DiD_R_example_EW.R` (github.com/danielegirardi/lpdid) estimate the
+event study and the pooled effects on the simulated data
+`lpdidtestdata1.dta` with `fixest`, by variance weights, by reweighting
+and by regression adjustment. They were run unchanged
+([data-raw/make_lpdid_rscripts.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_rscripts.R)).
+The same estimates with `lp()`:
+
+```{r, eval = FALSE}
+d <- haven::read_dta("http://fmwww.bc.edu/repec/bocode/l/lpdidtestdata1.dta")
+fit <- lp(
+  d,
+  outcome = Y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(
+    pre = 5,
+    weights = "variance",
+    pooled = TRUE
+  )
+)
+```
+
+The tests of lpirfs download the data and compare: the estimates of all
+three methods and the standard errors of the variance-weighted ones agree
+at a relative tolerance of `1e-8`. The standard errors of the equally
+weighted scripts differ by design: the weighted regression treats the
+weights as known, and `marginaleffects::avg_comparisons()` holds the
+treated sample fixed. `lp()` uses the influence function of the
+regression adjustment, which also covers the estimated weights; it agrees
+with `did::att_gt()` of Callaway and Sant'Anna (2021), which the tests
+check as well.
+
+```{r}
+rs <- fixture("lpdid_rscripts.rds")
+rs$vw
+```
+
+**The simulations.** The authors simulate 200 panels for Section 5 and 200
+for Appendix D, in which units select into a treatment that switches on
+and off. Their replication package stores the estimates of LP-DiD and
+reweighted LP-DiD, each with the baseline `y[t - 1]` and with the mean of
+earlier periods (pre-mean differenced, PMD), for every data set and
+horizon. In `lp()`, Section 5 is
+
+```{r, eval = FALSE}
+lp(
+  d,
+  outcome = ln_y,
+  shock = treat,
+  horizons = 5,
+  panel = panel(stateid, year, fe = "time"),
+  identify = diff_in_diff(
+    pre = 5,
+    weights = "equal",
+    baseline = "all"
+  )
+)
+```
+
+with `weights = "variance"` and `baseline = 1` for the other columns.
+Appendix D has a treatment that switches on and off with effects that
+are stable after nine years, and controls for the lagged change of the
+outcome:
+
+```{r, eval = FALSE}
+lp(
+  d,
+  outcome = y,
+  shock = treat,
+  controls = dy,
+  lags = lag_lengths(0, controls = 1),
+  horizons = 10,
+  panel = panel(unit, time, fe = "time"),
+  identify = diff_in_diff(
+    pre = 10,
+    stable_after = 9,
+    unknown_history = "clean",
+    baseline = 9
+  )
+)
+```
+
+The table gives, per estimator, the largest difference between `lp()` and
+the stored estimate, relative to `max(1, |stored|)`, and the number of
+estimates beyond `2.5e-7` of that scale
+([data-raw/make_lpdid_sim.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_sim.R)).
+The do-files build the long differences with Stata's `gen`, which stores
+floats with a precision of about `6e-8`, so differences of a few float
+units remain.
+
+```{r}
+sim_did_ref <- fixture("lpdid_sim.rds")
+sim_did_ref$cells
+```
+
+Three groups of estimates differ by design. At `h = -1` the do-files
+store 0 for the reweighted PMD estimator, which `lp()` estimates (left out
+above). At `h = -2` in Appendix D, the control `y[t - 1] - y[t - 2]`
+reproduces the outcome; the do-files store a missing value, `lp()` the
+value 0 (column `stored_missing`). And in Appendix D, the PMD estimators
+of `lp()` require, as the Stata command `lpdid`, that the periods of the
+mean are themselves free of changes in the `L` periods before them; the
+do-files require this for fewer periods. The PMD columns of Appendix D
+therefore use other samples.
+
+**Table 1 against lpirfs.** The root mean squared errors (times 100) of
+the four estimators in Section 5, from the estimates of `lp()`, against
+Table 1 of the paper:
+
+```{r}
+rmse <- sim_did_ref$rmse
+t1 <- rmse[rmse$simulation == "main", ]
+compare(
+  estimator = t1$variant,
+  h = t1$event_time,
+  original = t1$published,
+  lpirfs = round(t1$lpirfs, 2)
+)
+```
+
+**Table D.1 against lpirfs.** The same for Appendix D. The columns of
+LP-DiD and reweighted LP-DiD agree; the PMD columns differ for the reason
+above, and `lp()` has the smaller error there.
+
+```{r}
+d1 <- rmse[rmse$simulation == "appendix", ]
+compare(
+  estimator = d1$variant,
+  h = d1$event_time,
+  original = d1$published,
+  lpirfs = round(d1$lpirfs, 2)
+)
+```
+
+`lp()` needs about
+`r round(max(sim_did_ref$timing))` milliseconds for one data set of
+Section 5 with eleven horizons, for each of the four estimators.
+
+**Figure 3: banking deregulation and the labor share.** The effects of
+interstate banking and interstate branching on the labor share of US
+states (Section 6.1 of the paper). Specification (A) has no controls; (B)
+controls for the changes of the other reform from `t - 4` to `t + h`
+(`other_treatment`, `other_lags = 4`); (C) adds lags of the labor share;
+(D) adds four lags of real state GDP, the average corporate tax rate and
+union membership:
+
+```{r, eval = FALSE}
+lp(
+  bank,
+  outcome = laborsh_private,
+  shock = intbanking,
+  lags = lag_lengths(4, outcome = 5),
+  controls = c(grgsp, corptax, unionmem),
+  horizons = 9,
+  panel = panel(statenum, year, fe = "time"),
+  identify = diff_in_diff(pre = 9)
+)
+```
+
+At `h = 0`, specification (B) in `figure_3.do` also controls for the
+change of the other reform in `t + 1`; the figure below uses that value
+from a separate call with this change in `contemporaneous`. The figure
+corresponds to Figure 3 of the paper, with 95% intervals.
+
+```{r, fig.height = 4.5}
+apps <- fixture("lpdid_apps.rds")
+f3 <- apps$fig3
+f3 <- f3[!(f3$spec == "B" & f3$h == 0), ]
+f3$spec[f3$spec == "B, h = 0 as published"] <- "B"
+f3$treatment <- factor(f3$treatment, c("intbanking", "intbranching"),
+                       c("Interstate banking", "Interstate branching"))
+f3_colours <- c(A = "#000000", B = "#0072B2", C = "#D55E00", D = "#009E73")
+ggplot2::ggplot(f3, ggplot2::aes(h, estimate, colour = spec)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_pointrange(
+    ggplot2::aes(ymin = conf.low, ymax = conf.high),
+    position = ggplot2::position_dodge(width = 0.6), size = 0.2
+  ) +
+  ggplot2::facet_wrap(~treatment) +
+  ggplot2::scale_colour_manual(values = f3_colours) +
+  ggplot2::labs(x = "Years relative to the reform", y = "Labor share",
+                colour = "Specification") +
+  ggplot2::theme_bw() +
+  ggplot2::theme(legend.position = "bottom")
+```
+
+**Figure 4: democracy and growth.** The effect of democratization on log
+GDP per capita times 100 (Section 6.2), with the data of Acemoglu, Naidu,
+Restrepo and Robinson (2019) and four lags of the outcome. Panel 1
+compares new democracies with countries that were autocracies in `t - 1`
+and `t` (`stable_after = 0`); panels 2 to 4 require 20 years without a
+change before `t`, and panel 3 also no change of the controls up to
+`t + h`. Panel 4 weights all democratizations equally, with the standard
+errors of `teffects ra`:
+
+```{r, eval = FALSE}
+lp(
+  ddcg,
+  outcome = y,
+  shock = dem,
+  lags = 4,
+  horizons = 30,
+  panel = panel(wbcode2, year, fe = "time"),
+  identify = diff_in_diff(
+    pre = 20,
+    stable_after = 20,
+    control = "untreated",
+    future = "none",
+    unknown_history = "clean",
+    weights = "equal"
+  ),
+  vcov = "HC0"
+)
+```
+
+```{r, fig.height = 5.5}
+f4 <- apps$fig4
+f4$panel <- factor(f4$panel, 1:4, c(
+  "1: autocracy in t - 1 and t",
+  "2: 20 years without change",
+  "3: as 2, controls clean to t + h",
+  "4: as 2, equal weights"
+))
+ggplot2::ggplot(f4, ggplot2::aes(h, estimate)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = conf.low, ymax = conf.high),
+                       fill = "#0072B2", alpha = 0.2) +
+  ggplot2::geom_line(colour = "#0072B2") +
+  ggplot2::facet_wrap(~panel) +
+  ggplot2::labs(x = "Years relative to democratization",
+                y = "Log GDP per capita x 100") +
+  ggplot2::theme_bw()
+```
+
+**The do-files and the figures against lpirfs.** The R transcription of
+`figure_3.do` and `figure_4.do` runs the same regressions with
+`fixest::feols()`, and for panel 4 of Figure 4 the regression adjustment
+with the influence function of `teffects ra`. The published values are
+read from the vector paths of the PDF figures in the replication package,
+to the precision of the drawing
+([data-raw/make_lpdid_apps.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_apps.R)).
+The table gives the largest differences per line of the figures: relative
+for the do-files, absolute for the figures. Horizons that the lags of the
+outcome set to zero are left out.
+
+```{r}
+app_diff <- function(x, group) {
+  keep <- abs(x$ref_std.error) > 1e-10
+  x <- x[keep, ]
+  group <- group[keep]
+  rel <- function(a, b) abs(a / b - 1)
+  out <- stats::aggregate(
+    cbind(
+      do_file_estimate = rel(x$estimate, x$ref_estimate),
+      do_file_std.error = rel(x$std.error, x$ref_std.error),
+      figure_estimate = abs(x$estimate - x$pdf_estimate),
+      figure_std.error = abs(x$std.error - x$pdf_std.error)
+    ) ~ line,
+    data.frame(line = group),
+    max
+  )
+  out[-1] <- lapply(out[-1], signif, 2)
+  out
+}
+app_diff(apps$fig3, paste(apps$fig3$treatment, apps$fig3$spec))
+app_diff(apps$fig4, paste("Figure 4, panel", apps$fig4$panel))
+```
+
+The estimates in Figure 3 are shares between about -0.04 and 0.01, those
+in Figure 4 range from about -8 to 30.
+
+
 ## References
+
+Acemoglu, D., Naidu, S., Restrepo, P. and Robinson, J. A. (2019).
+Democracy Does Cause Growth. *Journal of Political Economy* 127(1),
+47-100. https://doi.org/10.1086/700936
 
 Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output Responses
 to Fiscal Policy. *American Economic Journal: Economic Policy* 4(2), 1-27.
@@ -1257,6 +1551,14 @@ Surprises and High-Frequency Identification. *NBER Macroeconomics Annual*
 Blanchard, O. and Perotti, R. (2002). An Empirical Characterization of the
 Dynamic Effects of Changes in Government Spending and Taxes on Output.
 *Quarterly Journal of Economics* 117(4), 1329-1368.
+
+Callaway, B. and Sant'Anna, P. H. C. (2021). Difference-in-Differences
+with Multiple Time Periods. *Journal of Econometrics* 225(2), 200-230.
+https://doi.org/10.1016/j.jeconom.2020.12.001
+
+Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
+Projections Approach to Difference-in-Differences. *Journal of Applied
+Econometrics* 40(7), 741-758. https://doi.org/10.1002/jae.70000
 
 Gertler, M. and Karadi, P. (2015). Monetary Policy Surprises, Credit Costs,
 and Economic Activity. *American Economic Journal: Macroeconomics* 7(1),
