@@ -95,6 +95,7 @@ fe_count_clustered <- function(fe, clusters, total = fe_count(fe)) {
 
 # Number of distinct values; units and periods are integer codes in designs.
 n_levels <- function(v) {
+  if (length(v) == 0) return(0L)
   if (is.integer(v) && min(v) >= 1L) sum(tabulate(v) > 0L) else
     length(unique(v))
 }
@@ -110,6 +111,10 @@ is_nested <- function(v, g) {
 # Parameters absorbed by the fixed effects of a design: in total, and as
 # they count for clustered standard errors.
 count_fixed_effects <- function(des, spec) {
+  if (nrow(des$X) == 0) {
+    des$k_fe <- des$k_fe_cluster <- 0L
+    return(des)
+  }
   fe <- fe_vectors(spec@panel@fe, des$unit, des$period)
   des$k_fe <- fe_count(fe)
   des$k_fe_cluster <- if (S7::S7_inherits(spec@vcov, lp_vcov_cluster)) {

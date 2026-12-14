@@ -199,7 +199,8 @@ regime_contrasts <- function(spec) {
 #   frames regressors from design_frames()
 # Each design carries `targets`, the shock and state of each target, and
 # `time`, the rows of the data it uses. Panel designs also carry the unit
-# and period of each row and, for clustered standard errors, the cluster.
+# and period of each row and, for clustered standard errors, the cluster;
+# rows alone in a fixed-effect group are left out (see non_singletons()).
 build_designs <- function(spec, h, p, d = NULL, rows = NULL,
                           frames = design_frames(spec, p)) {
   type <- identification_type(spec@identify)
@@ -222,10 +223,20 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
     keep <- stats::complete.cases(X, Y)
     if (!is.null(g$Z)) keep <- keep & stats::complete.cases(g$Z)
     if (!is.null(rows)) keep <- keep & seq_len(nrow(data)) %in% rows
+    if (!is.null(spec@panel)) {
+      fe <- fe_vectors(spec@panel@fe, g$unit[keep], spec@time_index[keep])
+      singletons <- 0L
+      if (length(fe) > 0) {
+        alone <- !non_singletons(fe)
+        singletons <- sum(alone)
+        keep[keep] <- !alone
+      }
+    }
     des <- list(X = X[keep, , drop = FALSE], Y = Y[keep, , drop = FALSE],
                 h = h, time = which(keep), outcomes = g$outcomes)
     if (!is.null(g$Z)) des$Z <- g$Z[keep, , drop = FALSE]
     if (!is.null(spec@panel)) {
+      des$singletons <- singletons
       des$unit   <- g$unit[keep]
       des$period <- spec@time_index[keep]
       if (S7::S7_inherits(spec@vcov, lp_vcov_cluster)) {

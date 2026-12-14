@@ -102,6 +102,20 @@ test_that("fixed effects count each connected set of units and periods", {
 
 # Estimates and standard errors against fixest ------------------------------------
 
+test_that("rows alone in their fixed-effect group are dropped as in feols()", {
+  # Unit 21 has three periods: with two lags, one complete row at h = 0,
+  # alone in its unit; period 2016 has only unit 21.
+  d <- unbalanced_panel()
+  extra <- data.frame(id = 21L, year = 2014:2016, y = c(0.1, -0.4, 0.3),
+                      x = c(-0.2, 0.5, 1.1), z = 0, w = 0, a = 0, g = 4)
+  d <- rbind(d, extra)
+  for (fe in c("individual", "time", "twoways")) {
+    fit <- lp(d, outcome = y, shock = x, lags = 2, horizons = 2,
+              panel = panel(id, year, fe = fe))
+    expect_feols(fit, d, 2, c("y", "x"), fe = fe)
+  }
+})
+
 test_that("lp() matches feols() for each kind of fixed effects", {
   d <- unbalanced_panel()
   for (fe in c("individual", "time", "twoways", "none")) {
