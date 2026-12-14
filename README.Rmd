@@ -32,11 +32,6 @@ golden <- function(rows = 1, cols = 1, width = 7, extra = 1.4) {
 [![Downloads](https://cranlogs.r-pkg.org/badges/lpirfs)](https://CRAN.R-project.org/package=lpirfs)
 <!-- badges: end -->
 
-**Documentation: <https://adaemmerp.github.io/lpirfs/>**, with
-[Get started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html),
-[Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html) and
-[Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html).
-
 > **lpirfs 1.0 is not yet on CRAN.** It replaces `lp_lin()`, `lp_nl()` and
 > the other estimation functions with one function, `lp()`; calling an old
 > function stops with an error that shows the corresponding `lp()` call. The
@@ -93,6 +88,20 @@ install.packages("lpirfs")
 ```
 
 
+## Documentation
+
+The documentation is at <https://adaemmerp.github.io/lpirfs/>:
+
+* [Get started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html):
+  `lp()` in ten minutes.
+* [Migrating to lpirfs 1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html):
+  the functions of 0.2.6 written with `lp()`.
+* [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html):
+  what `lp()` estimates and how it computes bands.
+* [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
+  published results reproduced with `lp()`.
+
+
 ## Example
 
 The responses of the output gap, inflation and the federal funds rate to
@@ -116,18 +125,6 @@ autoplot(fit)
 ```
 
 `tidy(fit)` returns the responses as a data frame.
-
-
-## Learn more
-
-* [Get started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html):
-  `lp()` in ten minutes.
-* [Migrating to lpirfs 1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html):
-  the functions of 0.2.6 written with `lp()`.
-* [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html):
-  what `lp()` estimates and how it computes bands.
-* [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
-  published results reproduced with `lp()`.
 
 
 ## Citation
