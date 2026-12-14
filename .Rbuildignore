@@ -13,6 +13,7 @@
 ^ROADMAP\.md$
 ^SPEC\.md$
 ^CLAUDE\.md$
+^OVERVIEW\.md$
 ^_pkgdown\.yml$
 ^pkgdown$
 ^data-raw$
