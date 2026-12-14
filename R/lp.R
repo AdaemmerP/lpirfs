@@ -124,6 +124,10 @@
 #' effects as parameters; clustered errors use the factor `G / (G - 1)` with
 #' the number of clusters `G` (for `"twoway"` the smaller of the two) and
 #' count fixed effects nested in a cluster as one parameter. `"NW"` and `"DK"` have no correction.
+#' As in fixest, a row alone in its fixed-effect group (a unit or period
+#' with one complete observation) is left out: its own fixed effect fits it
+#' exactly, so it does not change the estimates, but it would count in the
+#' small-sample factors. [nobs()][lp_methods] counts the rows used.
 #'
 #' @section Estimator and inference:
 #' The defaults are least squares at each horizon (`estimator = "ols"`)
@@ -858,6 +862,11 @@ check_design_size <- function(des, call) {
       "Too few complete observations at horizon {des$h}.",
       "x" = paste0("The regression for {.var {des$outcomes}} has {nrow(des$X)}
              observation{?s} for {ncol(des$X)} regressors", absorbed, "."),
+      "i" = if (isTRUE(des$singletons > 0)) {
+        "{des$singletons} row{?s} alone in {?its/their} fixed-effect group
+         {?was/were} left out; {?it does/they do} not identify the
+         coefficients."
+      },
       "i" = "Reduce {.arg horizons} or {.arg lags}, or check the data for
              missing values."
     ), call = call)

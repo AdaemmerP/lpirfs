@@ -34,7 +34,8 @@
     Condition
       Error in `lp()`:
       ! Too few complete observations at horizon 1.
-      x The regression for `y` has 20 observations for 5 regressors and 20 fixed effects.
+      x The regression for `y` has 0 observations for 5 regressors.
+      i 20 rows alone in their fixed-effect group were left out; they do not identify the coefficients.
       i Reduce `horizons` or `lags`, or check the data for missing values.
 
 # lp() names the package whose panel() masks lpirfs::panel()
