@@ -122,20 +122,54 @@ regressor_matrix <- function(data, ls, deterministic, unit = NULL) {
 
 # Group the outcomes by their lag specification. Returns a list of groups,
 # each with the outcomes and the shared specification.
-design_groups <- function(spec, p) {
-  specs <- lapply(spec@outcome, function(k) lag_spec(spec, k, p))
-  keys  <- vapply(specs, function(s) paste(s$var, s$lag, s$role, collapse = "|"),
-                  character(1))
-  lapply(unique(keys), function(key) {
+#
+# With an observed or instrumented shock, outcomes that are also controls
+# have the same regressors in a different order. Their equations are put in
+# one order, so that they share a design and one QR, as long as they also
+# share the sample: groups are merged only when the outcomes of each group
+# are missing in the same rows taken together, which every transformation
+# of the outcome preserves. The bootstrap keeps the groups apart (`merge =
+# FALSE`), since it draws the data of each group from its own VAR.
+design_groups <- function(spec, p, merge = TRUE) {
+  spec_key <- function(s) paste(s$var, s$lag, s$role, collapse = "|")
+  specs  <- lapply(spec@outcome, function(k) lag_spec(spec, k, p))
+  keys   <- vapply(specs, spec_key, character(1))
+  groups <- lapply(unique(keys), function(key) {
     idx <- which(keys == key)
     list(outcomes = spec@outcome[idx], ls = specs[[idx[1]]])
+  })
+  if (!merge || length(groups) < 2 ||
+      !identification_type(spec@identify) %in% c("observed", "iv")) {
+    return(groups)
+  }
+
+  vars <- unique(c(spec@outcome, spec@shock, spec@controls,
+                   spec@contemporaneous, spec@instruments))
+  canonical <- lapply(groups, function(g) {
+    s <- g$ls
+    lagged <- s$role == "lag"
+    o <- base::order(s$lag[lagged], match(s$var[lagged], vars))
+    s <- rbind(s[lagged, , drop = FALSE][o, , drop = FALSE],
+               s[!lagged, , drop = FALSE])
+    rownames(s) <- NULL
+    s
+  })
+  merge_keys <- vapply(seq_along(groups), function(i) {
+    missing <- which(!stats::complete.cases(spec@data[groups[[i]]$outcomes]))
+    paste(spec_key(canonical[[i]]), paste(missing, collapse = ","), sep = "#")
+  }, character(1))
+  lapply(unique(merge_keys), function(key) {
+    idx <- which(merge_keys == key)
+    if (length(idx) == 1) return(groups[[idx]])
+    list(outcomes = unlist(lapply(groups[idx], `[[`, "outcomes")),
+         ls = canonical[[idx[1]]])
   })
 }
 
 # Regressors on the full time grid for each group of outcomes that share a
 # lag specification, with the instruments for iv() and the interactions for
 # state(). They do not depend on the horizon, so lp() builds them once.
-design_frames <- function(spec, p) {
+design_frames <- function(spec, p, merge = TRUE) {
   type  <- identification_type(spec@identify)
   det   <- design_deterministic(spec)
   n_det <- deterministic_count(det)
@@ -145,7 +179,7 @@ design_frames <- function(spec, p) {
   K <- regime_contrasts(spec)
   targets <- list2DF(list(shock = rep(spec@shock, each = ncol(K)),
                           state = rep(colnames(K), length(spec@shock))))
-  lapply(design_groups(spec, p), function(g) {
+  lapply(design_groups(spec, p, merge), function(g) {
     g$unit <- unit
     g$targets <- targets
     X <- regressor_matrix(spec@data, g$ls, det, unit)

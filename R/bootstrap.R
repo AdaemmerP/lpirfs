@@ -39,7 +39,9 @@ boot_variables <- function(type, outcomes, shock, order, controls,
 
 # One VAR and its plan per group of outcomes with the same equation.
 boot_setup <- function(spec, p, call = rlang::caller_env()) {
-  lapply(design_frames(spec, p), function(g) boot_group(spec, p, g, call))
+  lapply(design_frames(spec, p, merge = FALSE), function(g) {
+    boot_group(spec, p, g, call)
+  })
 }
 
 boot_group <- function(spec, p, g, call) {
