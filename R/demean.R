@@ -216,6 +216,11 @@ demean_columns <- function(M, f) {
 check_demeaned <- function(M, f) {
   scale <- max(abs(M), 1)
   worst <- max(vapply(f, function(g) {
+    if (is.integer(g) && min(g) >= 1L) {
+      # Sums in the order of the codes; tabulate() counts the rows
+      n <- tabulate(g)
+      return(max(abs(rowsum(M, g, reorder = TRUE) / n[n > 0])))
+    }
     n <- rowsum(rep(1, length(g)), g, reorder = FALSE)
     max(abs(rowsum(M, g, reorder = FALSE) / as.vector(n)))
   }, numeric(1)))
