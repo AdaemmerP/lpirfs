@@ -43,7 +43,8 @@ function, `lp()`, covers
 
 * time series and panels with fixed effects,
 * observed shocks, recursive identification and instrumental variables,
-* responses that differ between two states,
+* responses that differ between two states, or between positive and
+  negative shocks [@goncalves2021],
 * difference-in-differences for staggered treatments [@dube2025],
 
 with inference from the recent literature:
