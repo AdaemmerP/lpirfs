@@ -14,6 +14,8 @@
 #'
 #' * `tidy()` returns one row per outcome, shock, state and horizon with the
 #'   estimate, its standard error and the band for each confidence level.
+#'   With [asymmetry()], the column `asymmetry` gives the response:
+#'   `"positive"`, `"negative"` and `"sum"` or `"difference"`.
 #'   With `significance = TRUE` it adds the significance band around zero,
 #'   `sig.low` and `sig.high` (see the section in [lp()]).
 #' * `glance()` returns one row per regression with its diagnostics and the
@@ -103,6 +105,7 @@ S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
     d
   })
   out <- do.call(rbind, out)
+  if (!is.null(x@spec@asymmetry)) out <- asymmetry_column(out)
   pooled <- x@estimator_info$pooled
   if (!is.null(pooled)) {
     out <- tidy_pooled(x, out, pooled, levels, significance)
@@ -110,6 +113,16 @@ S7::`method<-`(tidy, lp_result, value = function(x, conf.level = NULL,
   rownames(out) <- NULL
   out
 })
+
+# The responses of asymmetry() are stored like regimes; for the user they
+# get their own column after state.
+asymmetry_column <- function(d) {
+  at <- match("state", names(d))
+  d <- data.frame(d[seq_len(at)], asymmetry = d$state,
+                  d[-seq_len(at)])
+  d$state <- NA_character_
+  d
+}
 
 # Pooled estimates of diff_in_diff() as rows with h = NA, marked by the
 # column window; their bands are pointwise, from the normal distribution or
@@ -225,6 +238,8 @@ check_significance <- function(x, call = rlang::caller_env()) {
     "panels"
   } else if (!is.null(sp@state)) {
     "{.fn state}"
+  } else if (!is.null(sp@asymmetry)) {
+    "{.fn asymmetry}"
   } else {
     "{.code recursive(method = \"jorda\")}"
   }
@@ -232,7 +247,7 @@ check_significance <- function(x, call = rlang::caller_env()) {
     paste0("Significance bands are not available for ", why, "."),
     "i" = "They are available for time series with an observed shock,
            {.code recursive(method = \"controls\")} or {.fn iv}, without
-           {.fn state}.",
+           {.fn state} or {.fn asymmetry}.",
     "i" = "Use {.code significance = FALSE}."
   ), call = call)
 }
@@ -302,6 +317,7 @@ header_lines <- function(x) {
 
   if (!is.null(x@bootstrap)) lines <- c(lines, boot_label(x))
   if (!is.null(sp@state)) lines <- c(lines, state_label(sp@state))
+  if (!is.null(sp@asymmetry)) lines <- c(lines, asymmetry_label(sp))
 
   extra <- c(
     if (sp@transform == "long_diff") "Outcome: y(t+h) - y(t-1)",
@@ -363,6 +379,25 @@ state_label <- function(st) {
     sprintf(", lagged %d period%s", st@lag, if (st@lag == 1) "" else "s")
   sprintf("States: %s / %s; weight of %s = %s, x = %s%s", st@labels[1],
           st@labels[2], st@labels[2], weight, quo_label(st@x), lag)
+}
+
+asymmetry_label <- function(sp) {
+  asym <- sp@asymmetry
+  unit <- if (sp@shock_size == "sd") " sd" else ""
+  out <- if (asym@response == "unconditional") {
+    sprintf("Asymmetry: unconditional responses to shocks of +1%s and -1%s",
+            unit, unit)
+  } else {
+    "Asymmetry: conditional, coefficients of the positive and the negative part"
+  }
+  if (asym@difference) {
+    out <- paste0(out, if (asym@response == "unconditional") {
+      " | sum of both"
+    } else {
+      " | positive minus negative"
+    })
+  }
+  out
 }
 
 vcov_label <- function(vcov) {

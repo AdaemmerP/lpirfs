@@ -88,6 +88,22 @@ lp_state <- S7::new_class("lp_state",
   }
 )
 
+# Asymmetric responses to an observed shock: x and max(x, 0) with their lags
+# (Goncalves, Herrera, Kilian and Pesavento 2021, Section 5).
+lp_asymmetry <- S7::new_class("lp_asymmetry",
+  package    = "lpirfs",
+  properties = list(
+    response   = S7::class_character,
+    difference = S7::class_logical
+  ),
+  validator = function(self) {
+    if (length(self@response) != 1 ||
+        !self@response %in% c("unconditional", "conditional")) {
+      "@response must be \"unconditional\" or \"conditional\""
+    }
+  }
+)
+
 lp_panel <- S7::new_class("lp_panel",
   package    = "lpirfs",
   properties = list(
@@ -248,6 +264,8 @@ lp_spec <- S7::new_class("lp_spec",
     instruments     = S7::class_character,
     state           = NULL | lp_state,
     state_weight    = NULL | S7::class_double,
+    asymmetry       = NULL | lp_asymmetry,
+    shock_positive  = S7::class_character, # column max(shock, 0), or empty
     panel           = NULL | lp_panel,
     id              = S7::class_character,
     time            = S7::class_character,
@@ -285,7 +303,10 @@ lp_result <- S7::new_class("lp_result",
   package    = "lpirfs",
   properties = list(
     irf          = S7::class_data.frame, # outcome, shock, state, h, estimate,
-                                         # std.error, sig.se, nobs
+                                         # std.error, sig.se, nobs; with
+                                         # asymmetry() the component sits in
+                                         # state, which tidy() names
+                                         # asymmetry
     influence    = S7::class_list,
     diagnostics  = S7::class_data.frame, # outcome, shock, state, h, r.squared,
                                          # adj.r.squared, first_stage_F, nobs

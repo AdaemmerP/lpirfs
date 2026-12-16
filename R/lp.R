@@ -39,6 +39,20 @@
 #' difference. If the state itself responds to the shock, the responses are
 #' those to small shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
 #'
+#' @section Asymmetry:
+#' With [asymmetry()], the shock enters together with its positive part
+#' `max(x, 0)`, both in `t` and with their lags (Gonçalves, Herrera, Kilian
+#' and Pesavento 2021, Section 5). By default the result has the responses to
+#' shocks of +1 and -1, averaged over the distribution of the shock, and
+#' with `difference = TRUE` their sum, which is zero if the response is
+#' symmetric. These responses assume an i.i.d. shock and the right lag
+#' order; `lp()` warns if the shock looks serially correlated. Unlike a
+#' linear response, they depend on the size of the shock, so choose a size
+#' within the range of the shock, for instance with `shock_size = "sd"`.
+#' `response = "conditional"` gives the coefficients of the positive and the
+#' negative part of the shock per unit, as in Tenreyro and Thwaites (2016).
+#' For time series with an observed shock only.
+#'
 #' @section Panels:
 #' With [panel()], the data are in long format, one row per unit and period.
 #' Lags and leads stay within units, and the fixed effects are partialled
@@ -68,10 +82,12 @@
 #' With `vcov = NULL`, time series use `"HC1"` where lag augmentation makes
 #' it valid (Montiel Olea and Plagborg-Moller 2021): an observed shock,
 #' `recursive(method = "controls")` or [iv()], with at least one lag of the
-#' shock and without `state`. Otherwise they use Newey-West (`"NW"`) with
-#' bandwidth `h` at horizon `h`. Panels cluster by unit; `"twoway"` clusters
-#' by unit and period (Cameron, Gelbach and Miller 2011) and `"DK"` is
-#' Driscoll and Kraay (1998). Small-sample corrections follow
+#' shock and without `state`; with [asymmetry()], the standard errors of
+#' the unconditional responses include the estimation of the mean effect
+#' of the shock on its positive part. Otherwise they use Newey-West
+#' (`"NW"`) with bandwidth `h` at horizon `h`. Panels cluster by unit;
+#' `"twoway"` clusters by unit and period (Cameron, Gelbach and Miller 2011)
+#' and `"DK"` is Driscoll and Kraay (1998). Small-sample corrections follow
 #' [fixest::feols()]. With `shock_size = "sd"`, the standard deviation is
 #' treated as known.
 #'
@@ -151,6 +167,8 @@
 #'   [diff_in_diff()].
 #' @param state `NULL`, or [state()] for responses that differ between two
 #'   regimes.
+#' @param asymmetry `NULL`, or [asymmetry()] for responses that differ
+#'   between positive and negative shocks.
 #' @param panel `NULL` for a time series, or [panel()] for panel data with
 #'   fixed effects.
 #' @param transform The outcome at horizon `h`: `"level"` is `y[t + h]`,
@@ -206,6 +224,11 @@
 #' Projections Approach to Difference-in-Differences. *Journal of Applied
 #' Econometrics* 40(7), 741-758. \doi{10.1002/jae.70000}
 #'
+#' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2021).
+#' Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+#' Regressors. *Journal of Econometrics* 225(1), 107-130.
+#' \doi{10.1016/j.jeconom.2021.06.009}
+#'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
 #' 105702.
@@ -253,6 +276,10 @@
 #' Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 #' Dynamic Causal Effects in Macroeconomics Using External Instruments.
 #' *Economic Journal* 128(610), 917-948.
+#'
+#' Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
+#' Policy Is Less Powerful in Recessions. *American Economic Journal:
+#' Macroeconomics* 8(4), 43-74. \doi{10.1257/mac.20150016}
 #'
 #' @export
 #' @examples
@@ -304,6 +331,18 @@
 #'     gamma = 3,
 #'     labels = c("recession", "expansion")
 #'   )
+#' )
+#'
+#' # Responses to positive and negative spending shocks of one standard
+#' # deviation, with their sum as a check of symmetry
+#' lp(
+#'   rz,
+#'   outcome = c(Gov, GDP),
+#'   shock = Gov_shock_mean,
+#'   lags = 4,
+#'   horizons = 12,
+#'   shock_size = "sd",
+#'   asymmetry = asymmetry(difference = TRUE)
 #' )
 #'
 #' # Smooth local projection of output growth on a monetary policy shock
@@ -396,7 +435,7 @@
 #' coef(lm(GDP_gap_h4 ~ ., data = reg))
 lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                contemporaneous = NULL, horizons = 20, identify = NULL,
-               state = NULL, panel = NULL,
+               state = NULL, asymmetry = NULL, panel = NULL,
                transform = c("level", "long_diff", "cumulative"),
                shock_size = c("unit", "sd"), vcov = NULL,
                level = c(0.68, 0.90),
@@ -411,7 +450,7 @@ lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                        horizons, identify, state, panel, transform,
                        shock_size, vcov, level, options, bands = bands,
                        estimator = estimator, inference = inference,
-                       call = rlang::current_env())
+                       asymmetry = asymmetry, call = rlang::current_env())
   estimate_lp(spec, call, error_call = rlang::current_env())
 }
 
@@ -431,6 +470,11 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   frames <- design_frames(spec, p)
   rows <- if (spec@options@sample == "fixed") fixed_rows(spec, p, d, frames)
   size <- shock_scale(spec, p, rows)
+  # The unconditional response of asymmetry() averages over the shocks of
+  # the sample at h = 0 and sets the size of the shock itself.
+  A <- if (unconditional_asymmetry(spec)) {
+    asymmetry_mean(spec, p, rows, frames, size)
+  }
   significance <- significance_available(spec)
   # Estimators that combine the horizons afterwards keep the fits.
   keep <- keeps_fits(spec@estimator)
@@ -455,7 +499,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
       next
     }
     infl_h <- list()
-    designs <- build_designs(spec, h, p, d, rows, frames)
+    designs <- build_designs(spec, h, p, d, rows, frames, A)
     for (g in seq_along(designs)) {
       des <- designs[[g]]
       if (is_panel) des <- count_fixed_effects(des, spec)
@@ -464,11 +508,19 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         des <- absorb_fixed_effects(des, spec, cache, key = as.character(g))
       }
       fit <- lp_estimate(spec@estimator, des)
+      if (!is.null(A)) {
+        aug <- add_asymmetry_influence(fit, des, A, spec@shock_positive)
+        fit <- aug$fit
+        des <- aug$des
+      }
       V   <- lp_variance(spec@vcov, fit, des, h)
 
       tg <- des$targets
-      scale <- if (type == "recursive_jorda") rep(1, nrow(tg)) else
+      scale <- if (type == "recursive_jorda" || !is.null(A)) {
+        rep(1, nrow(tg))
+      } else {
         unname(size[tg$shock])
+      }
       est <- fit$estimate * scale
       se  <- sqrt(apply(V, 3, diag)) * scale
       se  <- matrix(se, nrow(est), ncol(est))
@@ -538,6 +590,56 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
     fit@critical <- supt_critical(fit, spec@level, error_call)
   }
   fit
+}
+
+unconditional_asymmetry <- function(spec) {
+  !is.null(spec@asymmetry) && spec@asymmetry@response == "unconditional"
+}
+
+# A(delta) = mean of f(x_t + delta) - f(x_t), f(x) = max(x, 0), over the
+# shock dates of the regressions at h = 0, for delta = +size and -size
+# (Goncalves, Herrera, Kilian and Pesavento 2021, Algorithm, step ii).
+# Returns the sizes, the means, the dates and the terms a_t.
+asymmetry_mean <- function(spec, p, rows, frames, size) {
+  time <- sort(unique(unlist(lapply(
+    build_designs(spec, 0, p, rows = rows, frames = frames), `[[`, "time"
+  ))))
+  x <- spec@data[[spec@shock]][time]
+  delta <- c(1, -1) * unname(size[spec@shock])
+  a <- vapply(delta, function(dl) pmax(x + dl, 0) - pmax(x, 0),
+              numeric(length(x)))
+  a <- matrix(a, length(x))
+  list(delta = delta, mean = colMeans(a), time = time, a = a)
+}
+
+# Influence functions of the unconditional response with the estimation of
+# A(delta). With theta = pi_x delta + pi_f A(delta), theta_hat - theta is
+# approximately c' (beta_hat - beta) + pi_f (A_hat - A), and
+# A_hat - A = sum_t (a_t - A) / n_A, so each date of the sample of A_hat
+# adds pi_f (a_t - A_hat) / n_A. The rows become the union of the dates of
+# the regression and of A_hat, which may reach beyond the regression at
+# horizon h; the small-sample factors keep the regression's n and m.
+add_asymmetry_influence <- function(fit, des, A, positive) {
+  target <- sub(".*:", "", colnames(des$C))
+  w <- cbind(positive = A$a[, 1] - A$mean[1],
+             negative = A$a[, 2] - A$mean[2],
+             sum      = rowSums(A$a) - sum(A$mean))
+  dev <- w[, target, drop = FALSE] / length(A$time)
+  pf <- fit$coef[match(positive, rownames(fit$coef)), ]
+
+  time <- sort(union(des$time, A$time))
+  d <- dim(fit$psi)
+  psi <- array(0, c(length(time), d[2], d[3]), dimnames = dimnames(fit$psi))
+  r_fit <- match(des$time, time)
+  r_A <- match(A$time, time)
+  for (k in seq_len(d[3])) {
+    psi[r_fit, , k] <- fit$psi[, , k]
+    psi[r_A, , k] <- psi[r_A, , k] + dev * pf[k]
+    fit$vcov_iid[, , k] <- fit$vcov_iid[, , k] + crossprod(dev) * pf[k]^2
+  }
+  fit$psi <- psi
+  des$time <- time
+  list(fit = fit, des = des)
 }
 
 vcov_name <- function(vcov) {

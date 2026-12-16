@@ -34,8 +34,11 @@ lag_vector <- function(p) {
 lag_spec <- function(spec, k, p) {
   type <- identification_type(spec@identify)
   p <- lag_vector(p)
+  # With asymmetry(), max(shock, 0) enters with the shock, in t and lagged
+  # (Goncalves, Herrera, Kilian and Pesavento 2021, Proposition 5.1).
+  shocks <- c(spec@shock, spec@shock_positive)
   groups <- switch(type,
-    observed           = list(k, spec@shock, spec@controls,
+    observed           = list(k, shocks, spec@controls,
                               spec@contemporaneous),
     iv                 = list(k, spec@shock, spec@controls,
                               spec@contemporaneous, spec@instruments),
@@ -58,7 +61,8 @@ lag_spec <- function(spec, k, p) {
   lagged <- lagged[first]
   len <- len[first]
   now <- c(spec@contemporaneous,
-           if (type %in% c("observed", "iv")) spec@shock,
+           if (type == "observed") shocks,
+           if (type == "iv") spec@shock,
            if (type == "recursive_controls") spec@order)
   now_role <- c(rep("contemporaneous", length(spec@contemporaneous)),
                 rep(if (type == "recursive_controls") "system" else "shock",
@@ -143,7 +147,8 @@ design_groups <- function(spec, p, merge = TRUE) {
     return(groups)
   }
 
-  vars <- unique(c(spec@outcome, spec@shock, spec@controls,
+  vars <- unique(c(spec@outcome, spec@shock, spec@shock_positive,
+                   spec@controls,
                    spec@contemporaneous, spec@instruments))
   canonical <- lapply(groups, function(g) {
     s <- g$ls
@@ -223,6 +228,10 @@ regime_cols <- function(name, labels) {
 # state(difference = TRUE), the response in the high regime minus that in
 # the low regime. Rows are regimes, columns targets named by state.
 regime_contrasts <- function(spec) {
+  if (!is.null(spec@asymmetry)) {
+    labels <- asymmetry_labels(spec@asymmetry)
+    return(matrix(1, 1, length(labels), dimnames = list(NULL, labels)))
+  }
   if (is.null(spec@state)) {
     return(matrix(1, 1, 1, dimnames = list(NULL, NA_character_)))
   }
@@ -230,6 +239,40 @@ regime_contrasts <- function(spec) {
   colnames(K) <- spec@state@labels
   if (spec@state@difference) K <- cbind(K, difference = c(-1, 1))
   K
+}
+
+# Targets of asymmetry(): the responses to positive and negative shocks and,
+# with difference = TRUE, the check of symmetry. The columns of a state
+# take their place in the results.
+asymmetry_labels <- function(asym) {
+  extra <- if (asym@response == "unconditional") "sum" else "difference"
+  c("positive", "negative", if (asym@difference) extra)
+}
+
+# Loadings of the targets of asymmetry() on the shock x and its positive
+# part f(x) = max(x, 0), a 2 x targets matrix.
+#   conditional    coefficient of max(x, 0) is pi_x + pi_f, of min(x, 0)
+#                  is pi_x, their difference pi_f (Tenreyro and Thwaites
+#                  2016)
+#   unconditional  pi_x delta + pi_f A(delta) for delta = +-size, with
+#                  A(delta) the mean of f(x + delta) - f(x) in `A`
+#                  (Goncalves, Herrera, Kilian and Pesavento 2021, Section 5)
+# Without `A` (only the sample is needed), the loadings are those of the
+# conditional coefficients.
+asymmetry_loadings <- function(spec, A = NULL) {
+  asym <- spec@asymmetry
+  labels <- asymmetry_labels(asym)
+  if (asym@response == "conditional" || is.null(A)) {
+    L <- cbind(positive = c(1, 1), negative = c(1, 0), difference = c(0, 1),
+               sum = c(0, 1))
+  } else {
+    L <- cbind(positive = c(A$delta[1], A$mean[1]),
+               negative = c(A$delta[2], A$mean[2]),
+               sum      = c(0, sum(A$mean)))
+  }
+  L <- L[, labels, drop = FALSE]
+  rownames(L) <- c(spec@shock, spec@shock_positive)
+  L
 }
 
 # Designs for horizon h on rows `rows` (NULL: all complete rows).
@@ -240,8 +283,10 @@ regime_contrasts <- function(spec) {
 # `time`, the rows of the data it uses. Panel designs also carry the unit
 # and period of each row and, for clustered standard errors, the cluster;
 # rows alone in a fixed-effect group are left out (see non_singletons()).
+#   A      for the unconditional response of asymmetry(), the shock sizes
+#          and the means A(delta), see asymmetry_mean()
 build_designs <- function(spec, h, p, d = NULL, rows = NULL,
-                          frames = design_frames(spec, p)) {
+                          frames = design_frames(spec, p), A = NULL) {
   type <- identification_type(spec@identify)
   if (type == "recursive_jorda" && h == 0) {
     # The impact responses are the shock matrix itself.
@@ -300,6 +345,13 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
     cols <- colnames(X)
     C <- matrix(0, length(cols), nrow(des$targets),
                 dimnames = list(cols, NULL))
+    if (!is.null(spec@asymmetry)) {
+      L <- asymmetry_loadings(spec, A)
+      C[rownames(L), ] <- L
+      colnames(C) <- paste(des$targets$shock, des$targets$state, sep = ":")
+      des$C <- C
+      return(des)
+    }
     j <- 0
     for (s in spec@shock) {
       for (r in seq_len(ncol(K))) {
