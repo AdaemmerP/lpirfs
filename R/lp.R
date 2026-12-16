@@ -519,6 +519,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   irf  <- sort_irf(irf[c(setdiff(names(irf), c("sig.se", "nobs")),
                          "sig.se", "nobs")], spec)
   diag <- bind_columns(diag)
+  if (isTRUE(attr(frames, "merged"))) diag <- sort_diagnostics(diag, spec, p)
 
   attr(d, "nobs") <- NULL
   critical <- data.frame(outcome = character(0), shock = character(0),
@@ -624,7 +625,7 @@ diagnostic_rows <- function(fit, des, type, h, spec) {
   }
   if (type == "recursive_jorda") return(one(fit$stats, NA_character_))
   if (type == "iv") {
-    f <- first_stage_f(des)
+    f <- first_stage_f(des, fit)
     if (is.null(spec@state)) return(one(fit$stats, spec@shock, f = f))
     return(bind_columns(lapply(seq_along(f), function(a) {
       one(fit$stats, spec@shock, state = spec@state@labels[a], f = f[a])
@@ -636,22 +637,28 @@ diagnostic_rows <- function(fit, des, type, h, spec) {
 # F statistic of the excluded instruments in the first stage of each
 # endogenous regressor, with the exogenous regressors partialled out. In a
 # panel the parameters absorbed by the fixed effects count in the degrees of
-# freedom.
-first_stage_f <- function(des) {
+# freedom. The sums of squared residuals come from the fit when it has them.
+first_stage_f <- function(des, fit = NULL) {
   X <- des$X
   Z <- des$Z
   endo <- setdiff(colnames(X), colnames(Z))
   exo  <- intersect(colnames(X), colnames(Z))
+  q  <- ncol(Z) - length(exo)
+  k_fe <- des$k_fe %||% 0
+  fs <- fit$first_stage
+  if (!is.null(fs)) {
+    return(unname((fs$ssr_excluded / q) /
+                    (fs$ssr_all / (nrow(Z) - fs$rank_z - k_fe))))
+  }
   Xe <- X[, endo, drop = FALSE]
   ssr <- function(M) {
     if (ncol(M) == 0) return(colSums(Xe^2))
     colSums(qr.resid(qr(M), Xe)^2)
   }
-  q  <- ncol(Z) - length(exo)
   qz <- qr(Z)
   ssr_u <- ssr(Z)
   unname(((ssr(Z[, exo, drop = FALSE]) - ssr_u) / q) /
-           (ssr_u / (nrow(Z) - qz$rank - (des$k_fe %||% 0))))
+           (ssr_u / (nrow(Z) - qz$rank - k_fe)))
 }
 
 check_design_size <- function(des, call) {
@@ -717,6 +724,17 @@ bind_columns <- function(pieces, frame = TRUE) {
   if ("h" %in% cols) out$h <- as.integer(out$h)
   if ("nobs" %in% cols) out$nobs <- as.integer(out$nobs)
   out
+}
+
+# Diagnostics of each horizon in the order of the groups of outcomes before
+# design_groups() merged those that share their regressors.
+sort_diagnostics <- function(diag, spec, p) {
+  groups <- design_groups(spec, p, merge = FALSE)
+  group_of <- rep(seq_along(groups), lengths(lapply(groups, `[[`, "outcomes")))
+  names(group_of) <- unlist(lapply(groups, `[[`, "outcomes"))
+  diag <- diag[base::order(diag$h, group_of[diag$outcome]), , drop = FALSE]
+  rownames(diag) <- NULL
+  diag
 }
 
 # Rows by outcome, shock and state in the order of the call, then by
