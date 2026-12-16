@@ -158,12 +158,14 @@ design_groups <- function(spec, p, merge = TRUE) {
     missing <- which(!stats::complete.cases(spec@data[groups[[i]]$outcomes]))
     paste(spec_key(canonical[[i]]), paste(missing, collapse = ","), sep = "#")
   }, character(1))
-  lapply(unique(merge_keys), function(key) {
+  merged <- lapply(unique(merge_keys), function(key) {
     idx <- which(merge_keys == key)
     if (length(idx) == 1) return(groups[[idx]])
     list(outcomes = unlist(lapply(groups[idx], `[[`, "outcomes")),
          ls = canonical[[idx[1]]])
   })
+  attr(merged, "merged") <- length(merged) < length(groups)
+  merged
 }
 
 # Regressors on the full time grid for each group of outcomes that share a
@@ -179,7 +181,8 @@ design_frames <- function(spec, p, merge = TRUE) {
   K <- regime_contrasts(spec)
   targets <- list2DF(list(shock = rep(spec@shock, each = ncol(K)),
                           state = rep(colnames(K), length(spec@shock))))
-  lapply(design_groups(spec, p, merge), function(g) {
+  groups <- design_groups(spec, p, merge)
+  frames <- lapply(groups, function(g) {
     g$unit <- unit
     g$targets <- targets
     X <- regressor_matrix(spec@data, g$ls, det, unit)
@@ -192,6 +195,8 @@ design_frames <- function(spec, p, merge = TRUE) {
     g$X <- interact_regimes(X, w, n_det, labels)
     g
   })
+  attr(frames, "merged") <- isTRUE(attr(groups, "merged"))
+  frames
 }
 
 # State-dependent regressors: every column except the deterministic terms

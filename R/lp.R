@@ -518,7 +518,8 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
                          irf$std.error == 0, 0, sig)
   irf  <- sort_irf(irf[c(setdiff(names(irf), c("sig.se", "nobs")),
                          "sig.se", "nobs")], spec)
-  diag <- sort_diagnostics(bind_columns(diag), spec, p, length(frames))
+  diag <- bind_columns(diag)
+  if (isTRUE(attr(frames, "merged"))) diag <- sort_diagnostics(diag, spec, p)
 
   attr(d, "nobs") <- NULL
   critical <- data.frame(outcome = character(0), shock = character(0),
@@ -727,9 +728,8 @@ bind_columns <- function(pieces, frame = TRUE) {
 
 # Diagnostics of each horizon in the order of the groups of outcomes before
 # design_groups() merged those that share their regressors.
-sort_diagnostics <- function(diag, spec, p, n_frames) {
+sort_diagnostics <- function(diag, spec, p) {
   groups <- design_groups(spec, p, merge = FALSE)
-  if (length(groups) == n_frames) return(diag)
   group_of <- rep(seq_along(groups), lengths(lapply(groups, `[[`, "outcomes")))
   names(group_of) <- unlist(lapply(groups, `[[`, "outcomes"))
   diag <- diag[base::order(diag$h, group_of[diag$outcome]), , drop = FALSE]

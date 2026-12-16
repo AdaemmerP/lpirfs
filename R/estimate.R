@@ -69,11 +69,11 @@ fit_ols_qr <- function(design) {
   ols_result(design, X, kept, coef, resid, G = apply_q(q, A))
 }
 
-# Q_cols A' for columns `cols` of the factor Q of a full-rank QR and a
-# matrix A with one column per element of `cols`, from the reflections.
-apply_q <- function(q, A, cols = seq_len(ncol(A))) {
+# Q A' for the n x m factor Q of a full-rank QR and a matrix A with m
+# columns, from the reflections.
+apply_q <- function(q, A) {
   B <- matrix(0, nrow(q$qr), nrow(A))
-  B[cols, ] <- t(A)
+  B[seq_len(ncol(A)), ] <- t(A)
   qr.qy(q, B)
 }
 
@@ -300,8 +300,10 @@ fit_nested <- function(design) {
   ns <- length(shock_cols)
   r  <- ncol(K)
   nt <- ns * r
+  # Q is formed here: every shock needs its own residuals and columns
+  Q <- qr.Q(q)
   R <- qr.R(q)
-  QtY <- qr.qty(q, Y)
+  QtY <- crossprod(Q, Y)
 
   estimate <- matrix(NA_real_, nt, k)
   psi   <- array(NA_real_, c(n, nt, k))
@@ -318,15 +320,11 @@ fit_nested <- function(design) {
     j  <- shock_cols[s]
     B  <- (j - b + 1):j
     tg <- (s - 1) * r + seq_len(r)
-    # Residuals of the regression on the first j columns: Q applied to Q'Y
-    # with its first j rows set to zero
-    QtU <- QtY
-    QtU[seq_len(j), ] <- 0
-    U  <- qr.qy(q, QtU)
+    U  <- Y - Q[, seq_len(j), drop = FALSE] %*% QtY[seq_len(j), , drop = FALSE]
     # Rows of G: c' R_BB^{-1} for each contrast c
     G  <- t(backsolve(R[B, B, drop = FALSE], K, transpose = TRUE))
     estimate[tg, ] <- G %*% QtY[B, , drop = FALSE]
-    W <- apply_q(q, G, B)
+    W <- Q[, B, drop = FALSE] %*% t(G)
     weights[, tg] <- W
     for (i in seq_len(k)) psi[, tg, i] <- W * U[, i]
     sigma[s] <- abs(R[j, j]) / sqrt(n - j + 1)
