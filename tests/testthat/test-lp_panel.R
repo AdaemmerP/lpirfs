@@ -23,14 +23,21 @@ at <- function(d, v, k) {
   d[[v]][match(paste(d$id, d$year + k), paste(d$id, d$year))]
 }
 
-# Outcome Y at horizon h and lags v_l1, ..., v_lp of the variables `lagged`.
+# Outcome Y at horizon h and lags v_l1, ..., v_lp of the variables `lagged`;
+# with long differences the lags of y are first differences.
 ref_data <- function(d, h, p, lagged, transform = "level") {
   d$Y <- switch(transform,
     level      = at(d, "y", h),
     long_diff  = at(d, "y", h) - at(d, "y", -1),
     cumulative = Reduce(`+`, lapply(0:h, function(j) at(d, "y", j)))
   )
-  for (v in lagged) for (l in seq_len(p)) d[[paste0(v, "_l", l)]] <- at(d, v, -l)
+  for (v in lagged) for (l in seq_len(p)) {
+    d[[paste0(v, "_l", l)]] <- if (transform == "long_diff" && v == "y") {
+      at(d, v, -l) - at(d, v, -l - 1)
+    } else {
+      at(d, v, -l)
+    }
+  }
   d
 }
 

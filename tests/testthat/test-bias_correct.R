@@ -162,15 +162,18 @@ test_that("the correction is linear in the outcome and invariant to the controls
                tolerance = 1e-14)
 })
 
-test_that("long_diff equals level and cumulative corrects the level responses", {
+test_that("long_diff and cumulative correct the responses before summing", {
   ir <- interest_rules_var_data
-  fit <- function(transform, lags = 4) {
-    lp(ir, outcome = GDP_gap, shock = FF, lags = lags, horizons = 12,
+  fit <- function(transform, lags = 4, data = ir) {
+    lp(data, outcome = GDP_gap, shock = FF, lags = lags, horizons = 12,
        transform = transform, estimator = "bias_corrected")
   }
+  # Long differences are the cumulative responses of the first difference
+  d <- ir
+  d$GDP_gap <- c(NA, diff(d$GDP_gap))
   for (p in c(1, 4)) {
-    expect_equal(fit("long_diff", p)@irf$estimate, fit("level", p)@irf$estimate,
-                 tolerance = 1e-10)
+    expect_equal(fit("long_diff", p)@irf$estimate,
+                 fit("cumulative", p, d)@irf$estimate, tolerance = 1e-12)
   }
   level <- fit("level")
   cum <- fit("cumulative")

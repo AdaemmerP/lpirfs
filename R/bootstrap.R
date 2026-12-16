@@ -59,6 +59,9 @@ boot_group <- function(spec, p, g, call) {
 
   gspec <- spec
   gspec@data <- as.data.frame(Z)
+  # Bootstrap data have no gaps: long differences are sums of the first
+  # differences of the VAR
+  gspec@outcome_level <- character(0)
   gspec@outcome <- g$outcomes
   gspec@lags <- lag_lengths(p)
   gspec@inference <- "analytic"
@@ -217,7 +220,7 @@ boot_truth <- function(A, res, vars, spec, type, call) {
     R <- Theta[[h + 1]] %*% P[, js, drop = FALSE]
     out[, , h + 1] <- R[ks, , drop = FALSE] * rep(size, each = length(ks))
   }
-  if (spec@transform == "cumulative" && H > 0) {
+  if (spec@transform %in% c("cumulative", "long_diff") && H > 0) {
     out <- aperm(apply(out, c(1, 2), cumsum), c(2, 3, 1))
   }
   as.vector(out)
@@ -261,7 +264,8 @@ boot_plan <- function(gspec, p, vars, type) {
   plan <- list(
     p = as.integer(p), H = as.integer(H), xvar = xvar, xlag = xlag,
     out = match(outcomes, vars) - 1L,
-    transform = match(gspec@transform, c("level", "long_diff", "cumulative")) - 1L,
+    # Long differences sum the first differences in the data (transforms.R)
+    transform = if (gspec@transform == "level") 0L else 2L,
     offset = if (type == "recursive_jorda") -1L else 0L,
     lo = lo, hi = hi, ns = length(shocks), nk = length(outcomes),
     type = 0L, shock_col = integer(0), out_col = integer(0),

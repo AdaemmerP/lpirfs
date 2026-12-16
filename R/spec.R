@@ -316,6 +316,27 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     state_weight <- state_weights(state, data, unit, sorted, call)
   }
 
+  # Long differences ------------------------------------------------------------
+
+  # The outcome column holds the first difference, so that its lags are
+  # differences, as in the long-difference local projection of Jorda and
+  # Taylor (2025). The left-hand side y_{t+h} - y_{t-1} comes from the
+  # levels, kept in their own columns, and needs only its two end points.
+  outcome_level <- character(0)
+  if (transform == "long_diff") {
+    check_long_diff(type, outcome, shock, controls, contemporaneous, call)
+    unit <- if (is_panel) match(data[[id]], unique(data[[id]]))
+    outcome_level <- stats::setNames(
+      utils::tail(make.unique(c(names(data), paste0(outcome, "_level"))),
+                  length(outcome)),
+      outcome
+    )
+    for (k in outcome) {
+      data[[outcome_level[[k]]]] <- data[[k]]
+      data[[k]] <- data[[k]] - shift(data[[k]], 1, unit)
+    }
+  }
+
   # Standard errors -------------------------------------------------------------
 
   cluster <- if (is_panel) id else character(0)
@@ -351,6 +372,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     state_weight    = state_weight,
     asymmetry       = asymmetry,
     shock_positive  = shock_positive,
+    outcome_level   = outcome_level,
     panel           = panel,
     id              = id,
     time            = time,
@@ -1192,6 +1214,32 @@ check_sample_size <- function(spec, call) {
       "x" = "The regression at the largest horizon has at most {max(n_obs, 0)}
              observation{?s} for {m} regressors.",
       "i" = "Reduce {.arg horizons} or {.arg lags}."
+    ), call = call)
+  }
+}
+
+
+# With transform = "long_diff", the outcome is replaced by its first
+# difference, so it must not enter the regressions in any other role.
+check_long_diff <- function(type, outcome, shock, controls, contemporaneous,
+                            call) {
+  if (startsWith(type, "recursive")) {
+    cli_abort(c(
+      "{.code transform = \"long_diff\"} is not available with
+       {.fn recursive}.",
+      "i" = "The outcomes are part of the ordering, whose lags enter in
+             levels. {.code transform = \"level\"} estimates the same response
+             with lags in levels."
+    ), call = call)
+  }
+  both <- intersect(outcome, c(shock, controls, contemporaneous))
+  if (length(both) > 0) {
+    cli_abort(c(
+      "With {.code transform = \"long_diff\"}, an outcome cannot also be the
+       shock or a control.",
+      "x" = "{.var {both}} {?is/are} also selected as shock or control.",
+      "i" = "The outcome enters with lags of its first difference. Use
+             {.code transform = \"level\"} for lags in levels."
     ), call = call)
   }
 }

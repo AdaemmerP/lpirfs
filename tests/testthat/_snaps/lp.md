@@ -1,3 +1,27 @@
+# long differences need an outcome that enters nowhere else
+
+    Code
+      lp(ir, outcome = c(GDP_gap, FF), lags = 2, identify = recursive(), transform = "long_diff")
+    Condition
+      Error in `lp()`:
+      ! `transform = "long_diff"` is not available with `recursive()`.
+      i The outcomes are part of the ordering, whose lags enter in levels. `transform = "level"` estimates the same response with lags in levels.
+    Code
+      lp(ir, outcome = c(GDP_gap, Infl), shock = FF, controls = Infl, lags = 2,
+      transform = "long_diff")
+    Condition
+      Error in `lp()`:
+      ! With `transform = "long_diff"`, an outcome cannot also be the shock or a control.
+      x `Infl` is also selected as shock or control.
+      i The outcome enters with lags of its first difference. Use `transform = "level"` for lags in levels.
+    Code
+      lp(ir, outcome = FF, shock = FF, lags = 2, transform = "long_diff")
+    Condition
+      Error in `lp()`:
+      ! With `transform = "long_diff"`, an outcome cannot also be the shock or a control.
+      x `FF` is also selected as shock or control.
+      i The outcome enters with lags of its first difference. Use `transform = "level"` for lags in levels.
+
 # print() and summary() describe the estimation
 
     Code
@@ -10,13 +34,22 @@
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       ir_fit(shock = FF, identify = recursive(method = "jorda"), shock_size = "sd",
-      transform = "long_diff")
+      transform = "cumulative")
     Output
       Local projections: 3 outcomes x 1 shock, horizons 0-6
       Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF; shock: FF
       Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
-      Outcome: y(t+h) - y(t-1) | Shock size: one standard deviation
+      Outcome: y(t) + ... + y(t+h) | Shock size: one standard deviation
       Observations: 189 (h = 0) to 184 (h = 6)
+      Use summary(), tidy() or autoplot() to inspect the results.
+    Code
+      lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 3, transform = "long_diff")
+    Output
+      Local projections: 1 outcome x 1 shock, horizons 0-3
+      Identification: observed shock FF
+      Lags: 2 | Standard errors: HC1 | Bands: 68%, 90%
+      Outcome: y(t+h) - y(t-1), lags in first differences
+      Observations: 190 (h = 0) to 187 (h = 3)
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = select_lags("BIC", max = 4),

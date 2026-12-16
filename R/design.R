@@ -300,7 +300,10 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
   lapply(frames, function(g) {
     X <- g$X
     Y <- vapply(g$outcomes, function(k) {
-      transform_outcome(data[[k]], h, spec@transform, offset, g$unit)
+      level <- if (length(spec@outcome_level) > 0) {
+        data[[spec@outcome_level[[k]]]]
+      }
+      transform_outcome(data[[k]], h, spec@transform, offset, g$unit, level)
     }, numeric(nrow(data)))
     Y <- matrix(Y, nrow(data), dimnames = list(NULL, g$outcomes))
 

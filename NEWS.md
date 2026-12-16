@@ -121,8 +121,10 @@
   Plagborg-Møller, Qian and Wolf (2026).
 * Panel models with fixed effects, partialled out with `fixest::demean()`,
   and clustered, two-way clustered and Driscoll-Kraay standard errors.
-* `transform = "long_diff"` and `transform = "cumulative"` estimate
-  responses of long differences and cumulative sums.
+* `transform = "long_diff"` estimates the long-difference local projection
+  of Jordà and Taylor (2025), with lags of the first difference of the
+  outcome; `transform = "cumulative"` estimates responses of cumulative
+  sums.
 * `hp_cycle()`, `hp_cycle_onesided()` and `hamilton_cycle()` compute state
   variables from a series.
 * `tidy()`, `glance()` and `autoplot()` are available directly after

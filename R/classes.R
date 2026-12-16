@@ -266,6 +266,7 @@ lp_spec <- S7::new_class("lp_spec",
     state_weight    = NULL | S7::class_double,
     asymmetry       = NULL | lp_asymmetry,
     shock_positive  = S7::class_character, # column max(shock, 0), or empty
+    outcome_level   = S7::class_character, # levels of differenced outcomes
     panel           = NULL | lp_panel,
     id              = S7::class_character,
     time            = S7::class_character,
