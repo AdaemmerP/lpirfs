@@ -7,27 +7,27 @@
 #' `fe = "time"`.
 #'
 #' @section How it works:
-#' For each horizon `h`, `lp()` regresses `y[t + h] - y[t - 1]` on an
-#' indicator of units entering treatment in `t`, with time fixed effects, on
+#' For each horizon \eqn{h}{h}, `lp()` regresses \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on an
+#' indicator of units entering treatment in \eqn{t}{t}, with time fixed effects, on
 #' a sample of newly treated units and *clean controls*, whose outcome from
-#' `t - 1` to `t + h` no treatment moves. Units treated earlier never serve
+#' \eqn{t - 1}{t - 1} to \eqn{t + h}{t + h} no treatment moves. Units treated earlier never serve
 #' as controls, which avoids the bias of two-way fixed effects under
 #' staggered treatment with heterogeneous effects. The horizons
-#' `-pre, ..., -2` show whether treated and controls moved in parallel
+#' \eqn{-\mathrm{pre}, \dots, -2}{-pre, ..., -2} show whether treated and controls moved in parallel
 #' before the treatment.
 #'
 #' @section Which rows are clean:
 #' With absorbing treatment (`stable_after = NULL`), the controls at horizon
-#' `h` are the units not yet treated in `t + h` (Dube et al. 2025, eq. 8),
+#' \eqn{h}{h} are the units not yet treated in \eqn{t + h}{t + h} (Dube et al. 2025, eq. 8),
 #' or never treated with `control = "never"`.
 #'
 #' With treatment that switches on and off, `stable_after = L` assumes that
 #' the effect of a switch stops changing after `L` periods. A unit is then
-#' clean if its status did not change in `t - L, ..., t - 1` and, by
-#' default, does not change in `t + 1, ..., t + h` (eq. 13); `future`
+#' clean if its status did not change in \eqn{t - L, \dots, t - 1}{t - L, ..., t - 1} and, by
+#' default, does not change in \eqn{t + 1, \dots, t + h}{t + 1, ..., t + h} (eq. 13); `future`
 #' relaxes the second condition, which can bias the estimate when units
 #' select into treatment (Acemoglu, Naidu, Restrepo and Robinson 2019).
-#' `stable_after = 0` requires only "untreated in `t - 1`", which the paper
+#' `stable_after = 0` requires only "untreated in \eqn{t - 1}{t - 1}", which the paper
 #' calls a window of one year. `control = "untreated"` keeps only controls
 #' that are untreated throughout. A status that is missing or before the
 #' first period of a unit is not clean by default
@@ -41,16 +41,17 @@
 #' treated units in a period without a clean control are left out, with a
 #' message.
 #'
-#' `baseline = 1` compares with `y[t - 1]`, so `h = -1` is zero by
-#' definition. `baseline = k` uses the mean of `y[t - k], ..., y[t - 1]`
-#' and `"all"` the mean of all earlier periods (Section 3.4); then `h = -1`
+#' `baseline = 1` compares with \eqn{y_{t-1}}{y[t - 1]}, so \eqn{h = -1}{h = -1} is zero by
+#' definition. `baseline = k` uses the mean of \eqn{y_{t-k}, \dots, y_{t-1}}{y[t - k], ..., y[t - 1]}
+#' and `"all"` the mean of all earlier periods (Section 3.4); then \eqn{h = -1}{h = -1}
 #' is estimated too. Choose the baseline before looking at the results.
 #'
 #' @section Controls:
 #' `lags`, `controls` and `contemporaneous` work as in [lp()]; without
 #' `lags` there are none, and the treatment never enters with lags. Control
 #' variables must not respond to the treatment. `other_treatment` controls
-#' for the changes of a second treatment from `t - other_lags` to `t + h`,
+#' for the changes of a second treatment from `other_lags` periods before \eqn{t}{t}
+#' to \eqn{t + h}{t + h},
 #' as in Dube et al. (2025, Figure 3).
 #'
 #' @section Standard errors and few treated clusters:
@@ -70,8 +71,8 @@
 #'
 #' @section Pooled estimates and other estimators:
 #' With `pooled = TRUE`, [tidy()][generics::tidy] adds rows with `h = NA`
-#' for the average effect over `0, ..., horizons` (`window = "post"`) and
-#' over `-pre, ..., -2` (`window = "pre"`).
+#' for the average effect over \eqn{0, \dots, H}{0, ..., horizons} (`window = "post"`) and
+#' over \eqn{-\mathrm{pre}, \dots, -2}{-pre, ..., -2} (`window = "pre"`).
 #'
 #' Without controls, the equally weighted estimate equals that of Callaway
 #' and Sant'Anna (2021) with not-yet-treated controls, aggregated by event
@@ -85,8 +86,9 @@
 #'   regression coefficient) or `"equal"` for the average effect on the
 #'   treated, each treated unit weighted equally.
 #' @param baseline The period subtracted from the outcome: `1` for
-#'   `y[t - 1]`, a whole number `k >= 2` for the mean of `y[t - k], ...,
-#'   y[t - 1]`, or `"all"` for the mean of all periods before `t`.
+#'   \eqn{y_{t-1}}{y[t - 1]}, a whole number `k >= 2` for the mean of
+#'   \eqn{y_{t-k}, \dots, y_{t-1}}{y[t - k], ..., y[t - 1]}, or `"all"` for the mean of all
+#'   periods before \eqn{t}{t}.
 #' @param control The controls: `"clean"` (default) for all units that
 #'   meet the conditions above, `"untreated"` for those among them that are
 #'   untreated throughout, `"never"` for units that are never treated in the

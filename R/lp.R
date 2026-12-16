@@ -1,8 +1,8 @@
 #' Estimate impulse responses with local projections
 #'
 #' `lp()` estimates impulse responses by local projections (Jorda 2005): for
-#' each horizon `h = 0, ..., horizons`, one regression of the outcome in
-#' `t + h` on the shock in `t` and lags of the variables. Standard errors come
+#' each horizon \eqn{h = 0, \dots, H}{h = 0, ..., horizons}, one regression of the outcome in
+#' \eqn{t + h}{t + h} on the shock in \eqn{t}{t} and lags of the variables. Standard errors come
 #' from the influence functions of the responses. The article
 #' [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html)
 #' explains each option in detail.
@@ -34,7 +34,7 @@
 #'
 #' @section States:
 #' With [state()], the shock and all regressors except the constant are
-#' interacted with the regime weights `1 - F_t` and `F_t`. The result has
+#' interacted with the regime weights \eqn{1 - F_t}{1 - F_t} and \eqn{F_t}{F_t}. The result has
 #' one row per regime and, with `difference = TRUE`, one for their
 #' difference. If the state itself responds to the shock, the responses are
 #' those to small shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
@@ -52,15 +52,15 @@
 #'
 #' @section Difference-in-differences:
 #' With `identify = diff_in_diff(pre = ...)`, `shock` is a binary treatment
-#' and [panel()] needs `fe = "time"`. For `h = -pre, ..., horizons`, `lp()`
-#' regresses `y[t + h] - y[t - 1]` on the indicator of units entering
-#' treatment in `t`, among newly treated units and clean controls. `lags` may
+#' and [panel()] needs `fe = "time"`. For \eqn{h = -\mathrm{pre}, \dots, H}{h = -pre, ..., horizons}, `lp()`
+#' regresses \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on the indicator of units entering
+#' treatment in \eqn{t}{t}, among newly treated units and clean controls. `lags` may
 #' be left out. [diff_in_diff()] describes the samples, weights and
 #' baselines.
 #'
 #' @section Transformations:
 #' With `lags >= 1`, `"long_diff"` gives the same responses as `"level"`,
-#' because `y[t - 1]` is among the regressors. For the long difference on
+#' because \eqn{y_{t-1}}{y[t - 1]} is among the regressors. For the long difference on
 #' lags of the first difference (Jorda and Taylor 2025), use the first
 #' difference as outcome with `transform = "cumulative"`.
 #'
@@ -77,7 +77,7 @@
 #'
 #' @section Estimators, bands and bootstrap:
 #' * `estimator = "bias_corrected"` removes the small-sample bias of order
-#'   `1/T` (Herbst and Johannsen 2024). Standard errors stay those of least
+#'   \eqn{1/T}{1/T} (Herbst and Johannsen 2024). Standard errors stay those of least
 #'   squares; `glance()` keeps the uncorrected responses in `ols.estimate`.
 #'   For time series with an observed shock or
 #'   `recursive(method = "controls")`, `lags >= 1` and no `state`.
@@ -144,8 +144,8 @@
 #'   they are ordered before all variables of the ordering; not available
 #'   with `recursive(method = "jorda")`, whose regressions are dated one
 #'   period after the shock.
-#' @param horizons The largest horizon `H`; responses are estimated for
-#'   `h = 0, 1, ..., H`, with [diff_in_diff()] also for the horizons before
+#' @param horizons The largest horizon \eqn{H}{H}; responses are estimated for
+#'   \eqn{h = 0, 1, \dots, H}{h = 0, 1, ..., H}, with [diff_in_diff()] also for the horizons before
 #'   the treatment.
 #' @param identify `NULL` for an observed shock, [recursive()], [iv()] or
 #'   [diff_in_diff()].
@@ -153,9 +153,9 @@
 #'   regimes.
 #' @param panel `NULL` for a time series, or [panel()] for panel data with
 #'   fixed effects.
-#' @param transform The outcome at horizon `h`: `"level"` is `y[t + h]`,
-#'   `"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
-#'   `y[t] + ... + y[t + h]`; see the section on transformations.
+#' @param transform The outcome at horizon \eqn{h}{h}: `"level"` is \eqn{y_{t+h}}{y[t + h]},
+#'   `"long_diff"` is \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} and `"cumulative"` is
+#'   \eqn{y_t + \dots + y_{t+h}}{y[t] + ... + y[t + h]}; see the section on transformations.
 #' @param shock_size `"unit"` for a shock that moves the shock variable by
 #'   one unit, `"sd"` for a shock of one standard deviation: of the shock
 #'   variable for an observed shock, of the orthogonalised innovation with

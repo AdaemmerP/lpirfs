@@ -86,17 +86,17 @@ iv <- function(instruments) {
 #' State-dependent local projections
 #'
 #' Lets the response differ between two regimes. The weight of the regime
-#' with high values of `x` is `F_t`, that of the regime with low values is
-#' `1 - F_t`. Use it in the `state` argument of `lp()`.
+#' with high values of `x` is \eqn{F_t}{F_t}, that of the regime with low values is
+#' \eqn{1 - F_t}{1 - F_t}. Use it in the `state` argument of `lp()`.
 #'
 #' @param x An expression evaluated in the data of `lp()`: a column, a
 #'   transformation such as `GDP_MA - 0.8`, a filter such as
 #'   `hamilton_cycle(GDP, h = 8, p = 4)`, or a vector with one value per row.
 #'   In a panel it is evaluated separately for each unit.
-#' @param transition How `x` becomes the weight `F_t`.
-#'   * `"none"` (default): `F_t = x_t`, which must lie in \[0, 1\], e.g. a
+#' @param transition How `x` becomes the weight \eqn{F_t}{F_t}.
+#'   * `"none"` (default): \eqn{F_t = x_t}{F_t = x_t}, which must lie in \[0, 1\], e.g. a
 #'     recession dummy.
-#'   * `"logistic"`: `F_t = 1 / (1 + exp(-gamma * x_t))`, increasing in `x`.
+#'   * `"logistic"`: \eqn{F_t = 1 / (1 + \exp(-\gamma x_t))}{F_t = 1 / (1 + exp(-gamma * x_t))}, increasing in `x`.
 #'     `x` is not standardised; use `as.numeric(scale(...))` for that.
 #' @param gamma The slope of the logistic function, a positive number.
 #'   Required for `transition = "logistic"`.

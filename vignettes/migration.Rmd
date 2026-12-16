@@ -54,13 +54,13 @@ Five conventions apply to all functions:
 * **Horizons.** `lp()` estimates `0, 1, ..., horizons`. For `lp_lin()` and
   `lp_nl()` with `hor = H`, use `horizons = H`; for `lp_lin_iv()`,
   `lp_nl_iv()`, `lp_lin_panel()` and `lp_nl_panel()`, which estimated
-  `0, ..., H - 1` (shown as `1, ..., H`), use `horizons = H - 1`.
+  $0, \dots, H - 1$ (shown as $1, \dots, H$), use `horizons = H - 1`.
 * **Bands.** `level = 0.95` instead of `confint = 1.96`; the default is 68%
   and 90%.
 * **Standard errors.** Heteroskedasticity-robust (`"HC1"`) for lag-augmented
   local projections [@montielolea2021]: an observed
   shock, `recursive()` or `iv()`, with at least one lag and without `state`.
-  Otherwise Newey-West (`"NW"`) with bandwidth `h`; panels cluster by unit.
+  Otherwise Newey-West (`"NW"`) with bandwidth $h$; panels cluster by unit.
 
 
 ## Function by function
@@ -94,7 +94,7 @@ autoplot(fit)
 ```
 
 The point estimates and standard errors are the same; both compute the
-bands as in @jorda2005, from the variance `d' V d` of the linear
+bands as in @jorda2005, from the variance $d' V d$ of the linear
 combination of coefficients.
 
 * `shock_type = 0` becomes `shock_size = "sd"`: one standard deviation of
@@ -157,7 +157,7 @@ regressions.
 
 * **Regimes.** `labels` names them, `c("low", "high")` by default. With
   the logistic function, `labels[2]` has the weight
-  `F_t = 1 / (1 + exp(-gamma x_t))`, high values of `x`, and is regime 1
+  $F_t = 1 / (1 + \exp(-\gamma x_t))$, high values of `x`, and is regime 1
   (`irf_s1_*`) of 0.2.6. With a dummy (`use_logistic = FALSE`), regime 2 of
   0.2.6 is `labels[2]`.
 * `use_hp = TRUE` with `lambda` becomes
@@ -218,7 +218,7 @@ lp(
 
 gives the same estimates with heteroskedasticity-robust standard errors.
 
-* `lp_lin_iv()` used the Newey-West bandwidth `h + 1`, `lp()` uses `h`;
+* `lp_lin_iv()` used the Newey-West bandwidth $h + 1$, `lp()` uses $h$;
   `lp_options(nw_lag = ...)` matches `nw_lag` in `lp_lin_iv()`.
 * If the shock is not an endogenous variable, `lp()` adds its lags.
   `lags = lag_lengths(4, shock = 0)` leaves them out, as `lp_lin_iv()` did
@@ -350,7 +350,7 @@ autoplot(fit)
 ```
 
 The estimates and standard errors are the same. `nw_lag = 2` is plm's
-bandwidth, `floor(T^(1/4))` with `T` the longest unit.
+bandwidth, $\lfloor T^{1/4} \rfloor$ with $T$ the longest unit.
 
 * `lp_lin_panel()` defaulted to `cumul_mult = TRUE` and `diff_shock = TRUE`;
   `lp()` uses levels and the shock as given. Difference the shock within

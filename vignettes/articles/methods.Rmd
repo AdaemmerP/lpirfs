@@ -22,14 +22,15 @@ library(lpirfs)
 
 ## One regression per horizon
 
-For an observed shock `s` and an outcome `y`, `lp()` estimates for each
-horizon `h = 0, 1, ..., H`
+For an observed shock $s$ and an outcome $y$, `lp()` estimates for each
+horizon $h = 0, 1, \dots, H$
 
-```
-y[t + h] = a + b_h s[t] + lags 1, ..., p of y, s and the controls + e[t + h]
-```
+$$
+y_{t+h} = \alpha_h + \beta_h s_t
+  + \text{lags } 1, \dots, p \text{ of } y, s \text{ and the controls} + e_{h,t+h}
+$$
 
-and reports `b_h` as the response [@jorda2005]. Each horizon uses all
+and reports $\beta_h$ as the response [@jorda2005]. Each horizon uses all
 observations available to it; `lp_options(sample = "fixed")` uses those of
 the largest horizon throughout.
 
@@ -64,9 +65,9 @@ them in `controls`.
 
 ## Lags and lag augmentation
 
-With the shock in `t`, the lags `1, ..., p` make the regression a
+With the shock in $t$, the lags $1, \dots, p$ make the regression a
 lag-augmented local projection [@montielolea2021] if
-`p` is at least the lag order of the data. Heteroskedasticity-robust
+$p$ is at least the lag order of the data. Heteroskedasticity-robust
 standard errors are then valid at all horizons, without a correction for
 serial correlation. `lp()` adds no lag beyond `lags`, so choose it
 generously. `select_lags()` chooses it from a VAR by an information
@@ -98,14 +99,15 @@ as a narrative series or a high-frequency surprise.
 
 **Recursive identification.** `recursive()` orders the variables as the
 outcomes, or as `order`. With `method = "controls"`, the default, the
-projection for the shock to `x_s` controls for the variables ordered before
-it in `t`:
+projection for the shock to $x_s$ controls for the variables ordered before
+it in $t$:
 
-```
-y[t + h] = a + b_h x_s[t] + sum of c_j x_j[t] for j before s + lags + e[t + h]
-```
+$$
+y_{t+h} = \alpha_h + \beta_h x_{s,t} + \sum_{j < s} \gamma_{h,j} x_{j,t}
+  + \text{lags} + e_{h,t+h}
+$$
 
-`b_h` is the response to a shock that moves `x_s` by one unit on impact;
+$\beta_h$ is the response to a shock that moves $x_s$ by one unit on impact;
 in population it equals that of a VAR with the same ordering
 [@plagborgmoller2021]. With `method = "jorda"`, the responses are
 the coefficients on the first lags times the Cholesky shock matrix of a VAR
@@ -142,10 +144,10 @@ statistic for each horizon; a small value signals weak instruments.
 
 ## Transformations of the outcome
 
-`transform` sets the left-hand side: `"level"` is `y[t + h]`,
-`"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
-`y[t] + ... + y[t + h]`. With `lags >= 1`, `"long_diff"` gives the same
-responses as `"level"`, because `y[t - 1]` is a regressor:
+`transform` sets the left-hand side: `"level"` is $y_{t+h}$,
+`"long_diff"` is $y_{t+h} - y_{t-1}$ and `"cumulative"` is
+$y_t + \dots + y_{t+h}$. With `lags >= 1`, `"long_diff"` gives the same
+responses as `"level"`, because $y_{t-1}$ is a regressor:
 
 ```{r}
 level <- lp(
@@ -191,7 +193,7 @@ With `vcov = NULL`, `lp()` chooses the standard errors from the model;
 | Model | Default |
 |---|---|
 | Time series with an observed shock, `recursive()` or `iv()`, at least one lag of the shock, without `state()` | `"HC1"`, heteroskedasticity-robust |
-| Time series with `state()`, without lags of the shock, or with `recursive(method = "jorda")` | `"NW"`, Newey-West with bandwidth `h` |
+| Time series with `state()`, without lags of the shock, or with `recursive(method = "jorda")` | `"NW"`, Newey-West with bandwidth $h$ |
 | Panel | `"cluster"`, by unit |
 
 The first row is the lag-augmented local projection; for `iv()` it also
@@ -208,12 +210,12 @@ estimated standard deviation is treated as known.
 ## States
 
 `state()` lets the response differ between two regimes. Without
-`transition`, its expression is the weight `F_t` of the second regime, for
+`transition`, its expression is the weight $F_t$ of the second regime, for
 example a logical condition. With `transition = "logistic"`, the weight is
-`F_t = 1 / (1 + exp(-gamma x_t))`, so high values of `x` belong to the
+$F_t = 1 / (1 + \exp(-\gamma x_t))$, so high values of `x` belong to the
 second regime, `labels[2]`; `x` is not standardised. The weight is lagged by
 one period by default. The shock and all regressors except the constant
-are interacted with `1 - F_t` and `F_t`; `difference = TRUE` adds the
+are interacted with $1 - F_t$ and $F_t$; `difference = TRUE` adds the
 difference between the regimes.
 
 If the state itself responds to the shock, the responses are those to small
@@ -286,7 +288,7 @@ fit <- lp(
 autoplot(fit)
 ```
 
-The horizons `-pre, ..., -2` are consistent with parallel trends if they
+The horizons $-\text{pre}, \dots, -2$ are consistent with parallel trends if they
 are near zero, but do not prove them. The estimates are causal under no
 anticipation and parallel trends between treated and clean controls,
 conditional on any controls (Assumptions 1 and 2, Section 4.1).
@@ -307,12 +309,12 @@ trends over a longer period. Choose it before looking at the estimates.
 models; controls must not respond to the treatment.
 
 **Treatment that switches on and off.** With `stable_after = L`, the effect
-of a change is assumed constant after `L` periods. A unit is clean if its
-treatment did not change in the `L` periods before `t` and, by default,
-does not change up to `t + h`; `future` and `control` relax these
+of a change is assumed constant after $L$ periods. A unit is clean if its
+treatment did not change in the $L$ periods before $t$ and, by default,
+does not change up to $t + h$; `future` and `control` relax these
 conditions (see [`?diff_in_diff`](../reference/diff_in_diff.html)).
 @acemoglu2019 argue that conditioning on
-treatment after `t` can bias the estimate when units select into
+treatment after $t$ can bias the estimate when units select into
 treatment, and @dube2025 [Figure 4] show both versions.
 
 ```{r}
@@ -463,7 +465,7 @@ autoplot(fit)
 **Significance bands** [@inoue2026, Section 6] ask
 whether the shock could have had no effect at any horizon. They are drawn
 around zero; if the response leaves its band at any horizon, this
-hypothesis is rejected at level `1 - level`. Their standard error is that
+hypothesis is rejected at level $1 -$ `level`. Their standard error is that
 under the hypothesis, with Newey-West and bandwidth `horizons`, and the
 critical value is Bonferroni's over the horizons.
 
@@ -482,7 +484,7 @@ are available for time series with an observed shock,
 
 In small samples, local projections are biased, mostly towards less
 persistent effects. @herbst2024 [Section 3] derive the part
-of order `1/T` for an observed shock: it depends on the responses at
+of order $1/T$ for an observed shock: it depends on the responses at
 earlier horizons and the autocovariances of the controls. Their correction
 (eq. 11) removes it horizon by horizon, leaving the impact response as it
 is. `estimator = "bias_corrected"` applies it; with `recursive()` the
@@ -534,8 +536,9 @@ recursive VAR bootstrap [@montielolea2021, Section 5; @montielolea2026, Section 
    continues with this VAR and residual vectors drawn with replacement.
 3. On each sample, `lp()` repeats the whole estimation and computes the t
    statistic of each response around the response of the VAR.
-4. The band is estimate − std.error · q(1 − α/2) to estimate − std.error ·
-   q(α/2), with the quantiles `q` of these t statistics. It need not be
+4. The band is $\hat\beta_h - \widehat{\text{se}}_h\, q_h(1 - \alpha/2)$ to
+   $\hat\beta_h - \widehat{\text{se}}_h\, q_h(\alpha/2)$, with the quantiles $q_h$ of these
+   t statistics and $\alpha = 1 -$ `level`. It need not be
    symmetric and corrects part of the small-sample bias.
 
 With `bands = "supt"`, the pointwise level is lowered until the bands
@@ -593,7 +596,7 @@ the null imposed [@cameron2008]:
    which keeps the dependence within clusters.
 3. On each sample, `lp()` computes the clustered t statistic for $b$.
 4. $b$ is rejected if the t statistic of the data lies in the outer
-   `1 - level` of these statistics, half in each tail [@roodman2019, eq. 19].
+   $1 -$ `level` of these statistics, half in each tail [@roodman2019, eq. 19].
 
 The band is the set of values not rejected, found by search and bisection
 as in boottest [@roodman2019, Section 3.5]. The same signs serve all
@@ -620,7 +623,7 @@ Each horizon has its own regression, so responses can look jagged. With
 `estimator = "smooth"`, each response is a combination of cubic B-splines
 in the horizon, estimated by generalised ridge regression [@barnichon2019]. The penalty on differences of order `smooth_order`
 (default 3) pulls the response towards a polynomial of degree
-`smooth_order - 1`; `lambda = 0` gives the ordinary local projection. Only
+`smooth_order` $- 1$; `lambda = 0` gives the ordinary local projection. Only
 the response is smoothed, not the controls. Cross-validation over blocks
 of shock dates chooses `lambda`; `lp_options()` sets the grid, the blocks
 and the order.

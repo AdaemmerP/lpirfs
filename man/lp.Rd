@@ -55,8 +55,8 @@ they are ordered before all variables of the ordering; not available
 with \code{recursive(method = "jorda")}, whose regressions are dated one
 period after the shock.}
 
-\item{horizons}{The largest horizon \code{H}; responses are estimated for
-\verb{h = 0, 1, ..., H}, with \code{\link[=diff_in_diff]{diff_in_diff()}} also for the horizons before
+\item{horizons}{The largest horizon \eqn{H}{H}; responses are estimated for
+\eqn{h = 0, 1, \dots, H}{h = 0, 1, ..., H}, with \code{\link[=diff_in_diff]{diff_in_diff()}} also for the horizons before
 the treatment.}
 
 \item{identify}{\code{NULL} for an observed shock, \code{\link[=recursive]{recursive()}}, \code{\link[=iv]{iv()}} or
@@ -68,9 +68,9 @@ regimes.}
 \item{panel}{\code{NULL} for a time series, or \code{\link[=panel]{panel()}} for panel data with
 fixed effects.}
 
-\item{transform}{The outcome at horizon \code{h}: \code{"level"} is \code{y[t + h]},
-\code{"long_diff"} is \code{y[t + h] - y[t - 1]} and \code{"cumulative"} is
-\code{y[t] + ... + y[t + h]}; see the section on transformations.}
+\item{transform}{The outcome at horizon \eqn{h}{h}: \code{"level"} is \eqn{y_{t+h}}{y[t + h]},
+\code{"long_diff"} is \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} and \code{"cumulative"} is
+\eqn{y_t + \dots + y_{t+h}}{y[t] + ... + y[t + h]}; see the section on transformations.}
 
 \item{shock_size}{\code{"unit"} for a shock that moves the shock variable by
 one unit, \code{"sd"} for a shock of one standard deviation: of the shock
@@ -108,8 +108,8 @@ other models.
 }
 \description{
 \code{lp()} estimates impulse responses by local projections (Jorda 2005): for
-each horizon \verb{h = 0, ..., horizons}, one regression of the outcome in
-\code{t + h} on the shock in \code{t} and lags of the variables. Standard errors come
+each horizon \eqn{h = 0, \dots, H}{h = 0, ..., horizons}, one regression of the outcome in
+\eqn{t + h}{t + h} on the shock in \eqn{t}{t} and lags of the variables. Standard errors come
 from the influence functions of the responses. The article
 \href{https://adaemmerp.github.io/lpirfs/articles/methods.html}{Methods}
 explains each option in detail.
@@ -148,7 +148,7 @@ and Taylor 2025).
 \section{States}{
 
 With \code{\link[=state]{state()}}, the shock and all regressors except the constant are
-interacted with the regime weights \code{1 - F_t} and \code{F_t}. The result has
+interacted with the regime weights \eqn{1 - F_t}{1 - F_t} and \eqn{F_t}{F_t}. The result has
 one row per regime and, with \code{difference = TRUE}, one for their
 difference. If the state itself responds to the shock, the responses are
 those to small shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
@@ -170,9 +170,9 @@ outcome bias the estimates (Nickell 1981).
 \section{Difference-in-differences}{
 
 With \code{identify = diff_in_diff(pre = ...)}, \code{shock} is a binary treatment
-and \code{\link[=panel]{panel()}} needs \code{fe = "time"}. For \verb{h = -pre, ..., horizons}, \code{lp()}
-regresses \code{y[t + h] - y[t - 1]} on the indicator of units entering
-treatment in \code{t}, among newly treated units and clean controls. \code{lags} may
+and \code{\link[=panel]{panel()}} needs \code{fe = "time"}. For \eqn{h = -\mathrm{pre}, \dots, H}{h = -pre, ..., horizons}, \code{lp()}
+regresses \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on the indicator of units entering
+treatment in \eqn{t}{t}, among newly treated units and clean controls. \code{lags} may
 be left out. \code{\link[=diff_in_diff]{diff_in_diff()}} describes the samples, weights and
 baselines.
 }
@@ -180,7 +180,7 @@ baselines.
 \section{Transformations}{
 
 With \code{lags >= 1}, \code{"long_diff"} gives the same responses as \code{"level"},
-because \code{y[t - 1]} is among the regressors. For the long difference on
+because \eqn{y_{t-1}}{y[t - 1]} is among the regressors. For the long difference on
 lags of the first difference (Jorda and Taylor 2025), use the first
 difference as outcome with \code{transform = "cumulative"}.
 }
@@ -202,7 +202,7 @@ treated as known.
 
 \itemize{
 \item \code{estimator = "bias_corrected"} removes the small-sample bias of order
-\code{1/T} (Herbst and Johannsen 2024). Standard errors stay those of least
+\eqn{1/T}{1/T} (Herbst and Johannsen 2024). Standard errors stay those of least
 squares; \code{glance()} keeps the uncorrected responses in \code{ols.estimate}.
 For time series with an observed shock or
 \code{recursive(method = "controls")}, \code{lags >= 1} and no \code{state}.

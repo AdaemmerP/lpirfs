@@ -18,7 +18,7 @@ Both versions ran on two performance cores, with the calls of
 except for two-stage least squares and the observed shock with states, where
 the versions use different lags and regime labels.
 
-| Model | 0.2.6 | 1.0 | Times faster |
+| Model | 0.2.6 | 1.0 | Speedup |
 |---|---|---|---|
 | @jorda2005: three variables, 4 lags, horizons 0-12 | 0.90 s | 8.5 ms | 110 |
 | same, two states | 0.88 s | 11 ms | 83 |
@@ -27,7 +27,7 @@ the versions use different lags and regime labels.
 | Observed shock, two states, horizons 0-19 | 0.71 s | 25 ms | 28 |
 | Panel (`sim_panel`), horizons 0-7 | 131 ms | 9.7 ms | 14 |
 | same, two states | 165 ms | 11 ms | 14 |
-| 8 variables, 12 lags, T = 1,000, horizons 0-24, all shocks | 12.4 s | 0.18 s | 68 |
+| 8 variables, 12 lags, $T$ = 1,000, horizons 0-24, all shocks | 12.4 s | 0.18 s | 68 |
 | Panel, 1,000 units and 40 periods, two-way fixed effects, Driscoll-Kraay, horizons 0-20 | 13.2 s | 0.30 s | 44 |
 
 The time-series functions of 0.2.6 start worker processes in every call,
@@ -86,7 +86,7 @@ The run time grows in proportion to the samples: 0.13 s for 200 and
 | `bands = "supt"` | 0.62 s |
 | `estimator = "bias_corrected"` | 1.0 s |
 
-8 variables with 12 lags, T = 1,000, horizons 0-24 and all shocks take
+8 variables with 12 lags, $T$ = 1,000, horizons 0-24 and all shocks take
 almost 4 minutes with one thread and 66 s with eight (single runs).
 
 
@@ -96,8 +96,7 @@ almost 4 minutes with one thread and 66 s with eight (single runs).
 as R's BLAS library), `fixest::demean()` in panels
 (`fixest::setFixest_nthreads()`) and the bootstrap
 (`lp_options(threads = )`). [Parallel computing](parallel.html) shows how
-these threads affect the run time and how to run many calls of `lp()` in
-parallel.
+to run many calls of `lp()` in parallel.
 
 
 ## Running the benchmarks

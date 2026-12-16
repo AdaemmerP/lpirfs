@@ -19,11 +19,11 @@ transformation such as \code{GDP_MA - 0.8}, a filter such as
 \code{hamilton_cycle(GDP, h = 8, p = 4)}, or a vector with one value per row.
 In a panel it is evaluated separately for each unit.}
 
-\item{transition}{How \code{x} becomes the weight \code{F_t}.
+\item{transition}{How \code{x} becomes the weight \eqn{F_t}{F_t}.
 \itemize{
-\item \code{"none"} (default): \code{F_t = x_t}, which must lie in [0, 1], e.g. a
+\item \code{"none"} (default): \eqn{F_t = x_t}{F_t = x_t}, which must lie in [0, 1], e.g. a
 recession dummy.
-\item \code{"logistic"}: \code{F_t = 1 / (1 + exp(-gamma * x_t))}, increasing in \code{x}.
+\item \code{"logistic"}: \eqn{F_t = 1 / (1 + \exp(-\gamma x_t))}{F_t = 1 / (1 + exp(-gamma * x_t))}, increasing in \code{x}.
 \code{x} is not standardised; use \code{as.numeric(scale(...))} for that.
 }}
 
@@ -44,8 +44,8 @@ An object describing the state dependence, for \code{lp()}.
 }
 \description{
 Lets the response differ between two regimes. The weight of the regime
-with high values of \code{x} is \code{F_t}, that of the regime with low values is
-\code{1 - F_t}. Use it in the \code{state} argument of \code{lp()}.
+with high values of \code{x} is \eqn{F_t}{F_t}, that of the regime with low values is
+\eqn{1 - F_t}{1 - F_t}. Use it in the \code{state} argument of \code{lp()}.
 }
 \details{
 If the state itself responds to the shock, state-dependent local

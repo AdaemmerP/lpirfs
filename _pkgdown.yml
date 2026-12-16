@@ -2,6 +2,7 @@ url: https://adaemmerp.github.io/lpirfs/
 
 template:
   bootstrap: 5
+  math-rendering: katex
 
 navbar:
   structure:
