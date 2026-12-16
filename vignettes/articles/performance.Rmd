@@ -95,7 +95,9 @@ almost 4 minutes with one thread and 66 s with eight (single runs).
 `lp()` runs in one thread, except for the linear algebra (as many threads
 as R's BLAS library), `fixest::demean()` in panels
 (`fixest::setFixest_nthreads()`) and the bootstrap
-(`lp_options(threads = )`).
+(`lp_options(threads = )`). [Parallel computing](parallel.html) shows how
+these threads affect the run time and how to run many calls of `lp()` in
+parallel.
 
 
 ## Running the benchmarks
