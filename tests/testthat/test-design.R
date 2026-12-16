@@ -83,6 +83,42 @@ test_that("each outcome enters only its own lags", {
   expect_equal(fit_design(des[[1]])$estimate, fit_design(alone[[1]])$estimate)
 })
 
+test_that("outcomes that are also controls share one design", {
+  sp <- make_spec(d, c(y1, y2, y3), s, controls = c(y1, y2, y3, z))
+  des <- build_designs(sp, 2, 2)
+  expect_length(des, 1)
+  expect_equal(des[[1]]$outcomes, c("y1", "y2", "y3"))
+  expect_length(build_designs(sp, 2, 2, frames = design_frames(sp, 2,
+                                                         merge = FALSE)), 3)
+  # Each response is that of its own regression
+  shared <- lp(d, outcome = c(y1, y2, y3), shock = s,
+               controls = c(y1, y2, y3, z), lags = 2, horizons = 4,
+               vcov = "NW")
+  for (k in c("y1", "y2", "y3")) {
+    alone <- lp(d, outcome = !!rlang::sym(k), shock = s,
+                controls = c(y1, y2, y3, z), lags = 2, horizons = 4,
+                vcov = "NW")
+    a <- tidy(alone)
+    b <- tidy(shared)
+    b <- b[b$outcome == k, ]
+    expect_equal(b$estimate, a$estimate, tolerance = 1e-10)
+    expect_equal(b$std.error, a$std.error, tolerance = 1e-10)
+    expect_equal(b$nobs, a$nobs)
+  }
+
+  # An outcome missing in other rows keeps its own sample
+  d2 <- d
+  d2$y2[c(3, 40)] <- NA
+  sp <- make_spec(d2, c(y1, y2, y3), s, controls = c(y1, y2, y3, z))
+  des <- build_designs(sp, 2, 2)
+  expect_equal(lapply(des, `[[`, "outcomes"), list(c("y1", "y3"), "y2"))
+  # glance() keeps the order of the outcomes
+  fit <- lp(d2, outcome = c(y1, y2, y3), shock = s,
+            controls = c(y1, y2, y3, z), lags = 2, horizons = 1)
+  expect_equal(glance(fit)$outcome, rep(c("y1", "y2", "y3"), 2))
+  expect_equal(rownames(glance(fit)), as.character(1:6))
+})
+
 test_that("system outcomes share one design", {
   sp <- make_spec(d, c(y1, y2, y3), identify = recursive())
   expect_length(build_designs(sp, 1, 2), 1)

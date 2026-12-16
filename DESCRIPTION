@@ -51,9 +51,10 @@ Suggests:
     haven,
     tibble,
     knitr,
+    mirai,
     mvtnorm,
     rmarkdown,
     sandwich(>= 2.5-1)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
-Config/Needs/website: gt
+Config/Needs/website: gt, mori

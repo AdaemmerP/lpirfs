@@ -51,19 +51,30 @@ fit_design <- function(design, method = c("auto", "qr", "chol")) {
 
 # OLS ---------------------------------------------------------------------------
 
+# Q is applied through its Householder reflections and never formed: the
+# fit needs Q'Y and Q times the few columns of A', which cost O(n m) per
+# column instead of the O(n m^2) of the explicit n x m factor.
 fit_ols_qr <- function(design) {
   kept <- drop_collinear(design$X, design$C, quiet = design$absorbed)
   X <- kept$X
-  q <- qr(X)
-  Q <- qr.Q(q)
+  q <- kept$qr
+  m <- ncol(X)
   R <- qr.R(q)
-  QtY <- crossprod(Q, design$Y)
+  QtY <- qr.qty(q, design$Y)
 
-  coef  <- backsolve(R, QtY)
-  resid <- design$Y - Q %*% QtY
+  coef  <- backsolve(R, QtY[seq_len(m), , drop = FALSE])
+  resid <- qr.resid(q, design$Y)
   # (X'X)^{-1} x_t = R^{-1} q_t, so psi_t = (C' R^{-1}) q_t u_t.
   A <- t(backsolve(R, kept$C, transpose = TRUE))
-  ols_result(design, X, kept, coef, resid, W = Q, A = A)
+  ols_result(design, X, kept, coef, resid, G = apply_q(q, A))
+}
+
+# Q A' for the n x m factor Q of a full-rank QR and a matrix A with m
+# columns, from the reflections.
+apply_q <- function(q, A) {
+  B <- matrix(0, nrow(q$qr), nrow(A))
+  B[seq_len(ncol(A)), ] <- t(A)
+  qr.qy(q, B)
 }
 
 fit_ols_chol <- function(design) {
@@ -77,15 +88,15 @@ fit_ols_chol <- function(design) {
   resid <- design$Y - X %*% coef
   kept  <- list(X = X, C = design$C, keep = seq_len(ncol(X)),
                 na_targets = rep(FALSE, ncol(design$C)))
-  ols_result(design, X, kept, coef, resid, W = X, A = t(XtX_inv %*% design$C))
+  ols_result(design, X, kept, coef, resid, G = X %*% (XtX_inv %*% design$C))
 }
 
-ols_result <- function(design, X, kept, coef, resid, W, A) {
+# G holds c' (X'X)^{-1} x_t, one column per target.
+ols_result <- function(design, X, kept, coef, resid, G) {
   n <- nrow(X)
   m <- ncol(X)
   k_fe <- design$k_fe %||% 0L
   estimate <- crossprod(kept$C, coef)
-  G   <- W %*% t(A)
   psi <- compute_influence(G, resid, colnames(design$C))
   # Classical variance sigma^2 c' (X'X)^{-1} c, with sum_t g_t g_t' = C'(X'X)^{-1}C.
   iid <- outer(crossprod(G), colSums(resid^2) / (n - m - k_fe))
@@ -113,8 +124,8 @@ ols_result <- function(design, X, kept, coef, resid, W, A) {
   )
 }
 
-# Influence functions psi[t, j, k] = G[t, j] * u[t, k], where
-# G = W A' holds c_j' (X'X)^{-1} x_t (W = Q and A = C' R^{-1} after a QR).
+# Influence functions psi[t, j, k] = G[t, j] * u[t, k], where G holds
+# c_j' (X'X)^{-1} x_t.
 compute_influence <- function(G, resid, target_names = NULL) {
   n <- nrow(G)
   q <- ncol(G)
@@ -130,15 +141,38 @@ compute_influence <- function(G, resid, target_names = NULL) {
 
 # beta = (Xh'Xh)^{-1} Xh'y with Xh = P_Z X, and psi_t = c' (Xh'Xh)^{-1} xh_t u_t
 # with the structural residuals u = y - X beta (not those of the second stage).
+#
+# The exogenous regressors are instruments and project onto themselves, so
+# only the endogenous columns E (those not in Z) are projected. Xh has full
+# rank only if X has, so the QR of X is needed only when Xh is singular, to
+# tell collinear regressors from instruments that fail to identify.
+#
+# With E last, as lp() builds the designs, the first stage of each
+# endogenous regressor follows from R_EE of the QR of Xh: its residual on
+# the exogenous regressors splits into M_exo xh_e and the first-stage
+# residual x_e - xh_e, which is orthogonal to all instruments. The sum of
+# squares explained by the excluded instruments is therefore
+# colSums(R_EE^2).
 fit_2sls <- function(design) {
-  kept <- drop_collinear(design$X, design$C, quiet = design$absorbed)
-  X <- kept$X
-  Z <- drop_collinear(design$Z, NULL, what = "instrument",
-                      quiet = design$absorbed)$X
-  Xh <- qr.fitted(qr(Z), X)
-  colnames(Xh) <- colnames(X)
+  zk <- drop_collinear(design$Z, NULL, what = "instrument",
+                       quiet = design$absorbed)
+  X <- design$X
+  m0 <- ncol(X)
+  e <- which(!colnames(X) %in% colnames(zk$X))
+  Xh <- X
+  if (length(e) > 0) {
+    Xh[, e] <- qr.fitted(zk$qr, X[, e, drop = FALSE])
+  }
 
   qh <- qr(Xh)
+  kept <- list(X = X, C = design$C, keep = seq_len(m0),
+               na_targets = rep(FALSE, ncol(design$C)))
+  if (qh$rank < m0) {
+    kept <- drop_collinear(X, design$C, quiet = design$absorbed)
+    X <- kept$X
+    Xh <- Xh[, kept$keep, drop = FALSE]
+    qh <- qr(Xh)
+  }
   if (qh$rank < ncol(X)) {
     cli_abort(c(
       "The instruments do not identify all coefficients.",
@@ -146,13 +180,21 @@ fit_2sls <- function(design) {
              correlated with the variable it instruments."
     ), call = NULL)
   }
-  Q <- qr.Q(qh)
+  m <- ncol(X)
   R <- qr.R(qh)
-  coef  <- backsolve(R, crossprod(Q, design$Y))
+  coef  <- backsolve(R, qr.qty(qh, design$Y)[seq_len(m), , drop = FALSE])
   resid <- design$Y - X %*% coef
   A <- t(backsolve(R, kept$C, transpose = TRUE))
-  fit <- ols_result(design, X, kept, coef, resid, W = Q, A = A)
+  fit <- ols_result(design, X, kept, coef, resid, G = apply_q(qh, A))
   fit$first_stage_resid <- (X - Xh) %*% kept$C
+
+  if (m == m0 && length(e) > 0 && identical(e, seq.int(m - length(e) + 1, m))) {
+    fit$first_stage <- list(
+      ssr_excluded = colSums(R[e, e, drop = FALSE]^2),
+      ssr_all = colSums((X[, e, drop = FALSE] - Xh[, e, drop = FALSE])^2),
+      rank_z  = zk$qr$rank
+    )
+  }
   fit
 }
 
@@ -203,6 +245,7 @@ fit_nested <- function(design) {
   ns <- length(shock_cols)
   r  <- ncol(K)
   nt <- ns * r
+  # Q is formed here: every shock needs its own residuals and columns
   Q <- qr.Q(q)
   R <- qr.R(q)
   QtY <- crossprod(Q, Y)
@@ -271,21 +314,22 @@ fit_nested <- function(design) {
 
 # Drop columns that are linear combinations of earlier ones. Targets that put
 # weight on a dropped column cannot be estimated and become NA. Columns in
-# `quiet` have been reported already.
+# `quiet` have been reported already. `qr` is the QR of the columns kept.
 drop_collinear <- function(X, C, what = "regressor", quiet = NULL) {
   q <- qr(X)
   if (q$rank == ncol(X)) {
     return(list(X = X, C = C, keep = seq_len(ncol(X)),
-                na_targets = rep(FALSE, NCOL(C))))
+                na_targets = rep(FALSE, NCOL(C)), qr = q))
   }
   keep <- sort(q$pivot[seq_len(q$rank)])
   dropped <- setdiff(colnames(X)[-keep], quiet)
   if (length(dropped) > 0) warn_collinear(dropped, what)
   na_targets <- if (is.null(C)) logical(0) else
     colSums(abs(C[-keep, , drop = FALSE])) > 0
-  list(X = X[, keep, drop = FALSE],
+  X <- X[, keep, drop = FALSE]
+  list(X = X,
        C = if (is.null(C)) NULL else C[keep, , drop = FALSE],
-       keep = keep, na_targets = na_targets)
+       keep = keep, na_targets = na_targets, qr = qr(X))
 }
 
 warn_collinear <- function(vars, what = "regressor", call = NULL) {

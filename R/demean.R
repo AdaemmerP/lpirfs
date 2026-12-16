@@ -36,13 +36,19 @@ non_singletons <- function(fe) {
   keep <- rep(TRUE, if (length(fe)) length(fe[[1]]) else 0L)
   repeat {
     single <- rep(FALSE, sum(keep))
-    for (g in fe) {
-      k <- g[keep]
-      single <- single | !(duplicated(k) | duplicated(k, fromLast = TRUE))
-    }
+    for (g in fe) single <- single | is_alone(g[keep])
     if (!any(single)) return(keep)
     keep[keep] <- !single
   }
+}
+
+# TRUE for the elements whose value occurs once. Units and periods are
+# positive integer codes in designs, which tabulate() counts directly.
+is_alone <- function(k) {
+  if (is.integer(k) && length(k) > 0 && min(k) >= 1L) {
+    return(tabulate(k)[k] == 1L)
+  }
+  !(duplicated(k) | duplicated(k, fromLast = TRUE))
 }
 
 # Number of parameters the fixed effects absorb: the levels of each
@@ -57,10 +63,12 @@ fe_count <- function(fe) {
 }
 
 # Connected components of the bipartite graph of units and periods, by
-# propagating the smallest unit label through shared periods and back.
+# propagating the smallest unit label through shared periods and back. A
+# period with every unit, or a unit in every period, connects them all.
 fe_components <- function(unit, period) {
   u <- match(unit, unique(unit))
   p <- match(period, unique(period))
+  if (max(tabulate(p)) == max(u) || max(tabulate(u)) == max(p)) return(1L)
   label <- seq_len(max(u))
   repeat {
     by_period <- group_min(label[u], p, max(p))
@@ -100,12 +108,11 @@ n_levels <- function(v) {
     length(unique(v))
 }
 
-# TRUE if every level of v lies within one level of g.
+# TRUE if every level of v lies within one level of g: each row has the g
+# of the first row with its level of v. Missing values count as a level.
 is_nested <- function(v, g) {
-  vi <- match(v, unique(v))
-  gi <- match(g, unique(g))
-  pairs <- vi + (gi - 1) * max(vi)
-  length(unique(pairs)) == max(vi)
+  g <- unname(g)
+  identical(g, g[match(v, v)])
 }
 
 # Parameters absorbed by the fixed effects of a design: in total, and as
@@ -137,13 +144,19 @@ absorb_fixed_effects <- function(des, spec, cache = NULL, key = NULL) {
   f <- as.data.frame(fe)
   cached <- if (!is.null(cache) && !is.null(key)) cache[[key]]
   if (is.null(cached)) {
-    cached <- list(X = demean_columns(des$X, f),
-                   Z = if (!is.null(des$Z)) demean_columns(des$Z, f))
+    # One pass of the alternating projections for all columns
+    parts <- split_columns(demean_columns(cbind(des$X, des$Z, des$Y), f),
+                           c(X = ncol(des$X),
+                             Z = if (is.null(des$Z)) 0L else ncol(des$Z),
+                             Y = ncol(des$Y)))
+    cached <- list(X = parts$X, Z = if (!is.null(des$Z)) parts$Z)
     if (!is.null(cache) && !is.null(key)) cache[[key]] <- cached
+    des$Y <- parts$Y
+  } else {
+    des$Y <- demean_columns(des$Y, f)
   }
   des$X <- cached$X
   des$Z <- cached$Z
-  des$Y <- demean_columns(des$Y, f)
 
   absorbed <- unique(c(attr(des$X, "absorbed"), attr(des$Z, "absorbed")))
   if (length(absorbed) > 0) {
@@ -156,6 +169,19 @@ absorb_fixed_effects <- function(des, spec, cache = NULL, key = NULL) {
     des$absorbed <- absorbed
   }
   des
+}
+
+# The blocks of columns of M with the given widths, each with the absorbed
+# columns among its own.
+split_columns <- function(M, widths) {
+  end <- cumsum(widths)
+  gone <- attr(M, "gone")
+  lapply(stats::setNames(seq_along(widths), names(widths)), function(i) {
+    cols <- seq_len(widths[i]) + end[i] - widths[i]
+    out <- M[, cols, drop = FALSE]
+    attr(out, "absorbed") <- colnames(out)[gone[cols]]
+    out
+  })
 }
 
 # Demean the columns of M by the fixed effects in f. Columns that the fixed
@@ -180,6 +206,7 @@ demean_columns <- function(M, f) {
   gone <- after <= absorbed_tol * before
   out[, gone] <- 0
   attr(out, "absorbed") <- colnames(M)[gone]
+  attr(out, "gone") <- gone
   out
 }
 
@@ -189,6 +216,11 @@ demean_columns <- function(M, f) {
 check_demeaned <- function(M, f) {
   scale <- max(abs(M), 1)
   worst <- max(vapply(f, function(g) {
+    if (is.integer(g) && min(g) >= 1L) {
+      # Sums in the order of the codes; tabulate() counts the rows
+      n <- tabulate(g)
+      return(max(abs(rowsum(M, g, reorder = TRUE) / n[n > 0])))
+    }
     n <- rowsum(rep(1, length(g)), g, reorder = FALSE)
     max(abs(rowsum(M, g, reorder = FALSE) / as.vector(n)))
   }, numeric(1)))

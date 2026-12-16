@@ -14,6 +14,7 @@ loaded by `pkgload::load_all()`.
 | `compare_0.2.6.R` | The functions of lpirfs 0.2.6, for the comparison with `compare_1.0.R`; run with `R_LIBS=~/R/lpirfs-0.2.6` |
 | `compare_1.0.R` | `lp()` for the same models as `compare_0.2.6.R`, and the methods added in 1.0, including the bootstrap for a large system (about half an hour in total); needs the installed package |
 | `compare_fixest.R` | `lp()` against `fixest::feols()` for panel local projections |
+| `parallel.R` | The Monte Carlo study of the article "Parallel computing" (400 calls of `lp()`) on 1, 2, 4 and 8 mirai daemons; needs the installed package |
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
 
 `bench_data.R` holds the data and the timing function of the `compare_*`
