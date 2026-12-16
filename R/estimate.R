@@ -156,8 +156,6 @@ compute_influence <- function(G, resid, target_names = NULL) {
 fit_2sls <- function(design) {
   zk <- drop_collinear(design$Z, NULL, what = "instrument",
                        quiet = design$absorbed)
-  fit <- fit_2sls_partial(design, zk$qr)
-  if (!is.null(fit)) return(fit)
   X <- design$X
   m0 <- ncol(X)
   e <- which(!colnames(X) %in% colnames(zk$X))
@@ -200,59 +198,6 @@ fit_2sls <- function(design) {
   fit
 }
 
-
-# 2SLS from the QR of Z alone, when X = [W, E] and Z = [W, Z2]: the
-# exogenous regressors W come first in both and the targets load only on
-# the endogenous columns E, as in the designs of lp(). With Q = [Q_W, Q_2]
-# and A = Q_2' E, M_W xh_E = Q_2 A (Frisch-Waugh-Lovell), so
-#   beta_E = (A'A)^{-1} A' Q_2' Y,   G = Q_2 A (A'A)^{-1} C_E,
-# and colSums(A^2) is the sum of squares the excluded instruments explain
-# in the first stage. NULL when the layout differs or the second stage is
-# close to singular, which fit_2sls() handles.
-fit_2sls_partial <- function(design, qz) {
-  X <- design$X
-  Z <- design$Z
-  C <- design$C
-  m <- ncol(X)
-  r <- ncol(Z)
-  e <- which(!colnames(X) %in% colnames(Z))
-  nw <- m - length(e)
-  if (qz$rank < r || length(e) == 0 || !identical(e, seq.int(nw + 1, m)) ||
-      !identical(colnames(Z)[seq_len(nw)], colnames(X)[seq_len(nw)]) ||
-      any(C[seq_len(nw), ] != 0) || r <= nw) {
-    return(NULL)
-  }
-  w  <- seq_len(nw)
-  z2 <- seq.int(nw + 1, r)
-  QtE <- qr.qty(qz, X[, e, drop = FALSE])
-  A <- QtE[z2, , drop = FALSE]
-  # Second stage singular at the tolerance of qr(): the excluded
-  # instruments explain too little of an endogenous column
-  if (any(colSums(A^2) < 1e-14 * colSums(QtE[seq_len(r), , drop = FALSE]^2)) ||
-      qr(A)$rank < length(e)) {
-    return(NULL)
-  }
-  QtY <- qr.qty(qz, design$Y)
-  AtA_inv <- chol2inv(chol(crossprod(A)))
-  beta_e <- AtA_inv %*% crossprod(A, QtY[z2, , drop = FALSE])
-  beta_w <- if (nw == 0) matrix(0, 0, ncol(QtY)) else {
-    backsolve(qr.R(qz)[w, w, drop = FALSE],
-              QtY[w, , drop = FALSE] - QtE[w, , drop = FALSE] %*% beta_e)
-  }
-  coef  <- rbind(beta_w, beta_e)
-  resid <- design$Y - X %*% coef
-  B <- matrix(0, nrow(X), ncol(C))
-  B[z2, ] <- A %*% (AtA_inv %*% C[e, , drop = FALSE])
-  G <- qr.qy(qz, B)
-  kept <- list(X = X, C = C, keep = seq_len(m),
-               na_targets = rep(FALSE, ncol(C)))
-  fit <- ols_result(design, X, kept, coef, resid, G = G)
-  V <- qr.resid(qz, X[, e, drop = FALSE])
-  fit$first_stage_resid <- V %*% C[e, , drop = FALSE]
-  fit$first_stage <- list(ssr_excluded = colSums(A^2),
-                          ssr_all = colSums(V^2), rank_z = r)
-  fit
-}
 
 # Nested QR for recursive identification ----------------------------------------
 
