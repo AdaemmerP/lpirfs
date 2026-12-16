@@ -17,6 +17,7 @@ articles:
   - articles/methods
   - articles/replications
   - articles/performance
+  - articles/parallel
 
 reference:
 - title: Estimate
