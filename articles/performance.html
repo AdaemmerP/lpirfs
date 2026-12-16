@@ -44,6 +44,7 @@
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
+    <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -76,7 +77,7 @@
     
 <p>Run times of <code><a href="../reference/lp.html">lp()</a></code> compared with lpirfs 0.2.6 and
 <code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>, and of the methods added in 1.0. All times
-are medians from <code>bench::mark()</code>, measured on 13 December
+are medians from <code>bench::mark()</code>, measured on 16 December
 2026 with R 4.6.0 and OpenBLAS 0.3.32 (one thread) on Ubuntu 26.04,
 Intel Core Ultra 7 258V, with lpirfs installed from clean sources.</p>
 <div class="section level2">
@@ -103,58 +104,58 @@ states, where the versions use different lags and regime labels.</p>
 <td>
 <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span>: three variables, 4 lags,
 horizons 0-12</td>
-<td>0.93 s</td>
-<td>8 ms</td>
+<td>0.90 s</td>
+<td>8.5 ms</td>
 <td>110</td>
 </tr>
 <tr class="even">
 <td>same, two states</td>
-<td>0.92 s</td>
-<td>10 ms</td>
-<td>91</td>
+<td>0.88 s</td>
+<td>11 ms</td>
+<td>83</td>
 </tr>
 <tr class="odd">
 <td>Observed shock, horizons 0-19</td>
-<td>0.74 s</td>
-<td>22 ms</td>
-<td>34</td>
+<td>0.70 s</td>
+<td>12 ms</td>
+<td>59</td>
 </tr>
 <tr class="even">
 <td>Two-stage least squares, horizons 0-19</td>
-<td>0.75 s</td>
-<td>46 ms</td>
-<td>16</td>
+<td>0.71 s</td>
+<td>14 ms</td>
+<td>50</td>
 </tr>
 <tr class="odd">
 <td>Observed shock, two states, horizons 0-19</td>
-<td>0.74 s</td>
-<td>24 ms</td>
-<td>30</td>
+<td>0.71 s</td>
+<td>25 ms</td>
+<td>28</td>
 </tr>
 <tr class="even">
 <td>Panel (<code>sim_panel</code>), horizons 0-7</td>
-<td>130 ms</td>
-<td>19 ms</td>
-<td>7</td>
+<td>131 ms</td>
+<td>9.7 ms</td>
+<td>14</td>
 </tr>
 <tr class="odd">
 <td>same, two states</td>
-<td>158 ms</td>
-<td>21 ms</td>
-<td>8</td>
+<td>165 ms</td>
+<td>11 ms</td>
+<td>14</td>
 </tr>
 <tr class="even">
 <td>8 variables, 12 lags, T = 1,000, horizons 0-24, all shocks</td>
-<td>12.1 s</td>
-<td>0.24 s</td>
-<td>50</td>
+<td>12.4 s</td>
+<td>0.18 s</td>
+<td>68</td>
 </tr>
 <tr class="odd">
 <td>Panel, 1,000 units and 40 periods, two-way fixed effects,
 Driscoll-Kraay, horizons 0-20</td>
-<td>12.4 s</td>
+<td>13.2 s</td>
 <td>0.30 s</td>
-<td>42</td>
+<td>44</td>
 </tr>
 </tbody>
 </table>
@@ -191,35 +192,36 @@ small-sample correction of <code>feols()</code>.</p>
 <tr class="odd">
 <td>1,000</td>
 <td>1</td>
-<td>0.29 s</td>
-<td>0.23 s</td>
-<td>0.41 s</td>
+<td>0.25 s</td>
+<td>0.24 s</td>
+<td>0.42 s</td>
 </tr>
 <tr class="even">
 <td>1,000</td>
 <td>2</td>
-<td>0.28 s</td>
-<td>0.23 s</td>
-<td>0.41 s</td>
+<td>0.22 s</td>
+<td>0.24 s</td>
+<td>0.43 s</td>
 </tr>
 <tr class="odd">
 <td>10,000</td>
 <td>1</td>
 <td>2.9 s</td>
-<td>1.3 s</td>
-<td>2.5 s</td>
+<td>1.4 s</td>
+<td>2.6 s</td>
 </tr>
 <tr class="even">
 <td>10,000</td>
 <td>2</td>
-<td>2.3 s</td>
+<td>2.1 s</td>
 <td>1.3 s</td>
-<td>2.5 s</td>
+<td>2.4 s</td>
 </tr>
 </tbody>
 </table>
-<p>One <code>feols()</code> call for all horizons is faster than
-<code><a href="../reference/lp.html">lp()</a></code>, which partials out the fixed effects horizon by
+<p>With 1,000 units <code><a href="../reference/lp.html">lp()</a></code> is as fast as one
+<code>feols()</code> call for all horizons. With 10,000 units that call
+is faster: <code><a href="../reference/lp.html">lp()</a></code> partials out the fixed effects horizon by
 horizon and also keeps the influence functions for <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>
 and sup-t bands. One <code>feols()</code> call per horizon is about as
 fast as <code><a href="../reference/lp.html">lp()</a></code>.</p>
@@ -241,28 +243,28 @@ fast as <code><a href="../reference/lp.html">lp()</a></code>.</p>
 <tbody>
 <tr class="odd">
 <td>Least squares</td>
-<td>10 ms</td>
+<td>11 ms</td>
 </tr>
 <tr class="even">
 <td><code>estimator = "bias_corrected"</code></td>
-<td>11 ms</td>
+<td>13 ms</td>
 </tr>
 <tr class="odd">
 <td><code>bands = "supt"</code></td>
-<td>19 ms</td>
+<td>22 ms</td>
 </tr>
 <tr class="even">
 <td>
 <code>estimator = "smooth"</code>, fixed
 <code>smooth_lambda</code>
 </td>
-<td>15 ms</td>
+<td>17 ms</td>
 </tr>
 <tr class="odd">
 <td>
 <code>estimator = "smooth"</code>, cross-validation over the default
 grid</td>
-<td>88 ms</td>
+<td>92 ms</td>
 </tr>
 </tbody>
 </table>
@@ -284,14 +286,14 @@ with 1,000 samples:</p>
 </tr></thead>
 <tbody><tr class="odd">
 <td>Run time</td>
-<td>0.61 s</td>
-<td>0.31 s</td>
+<td>0.63 s</td>
+<td>0.32 s</td>
 <td>0.20 s</td>
 <td>0.12 s</td>
 </tr></tbody>
 </table>
 <p>The run time grows in proportion to the samples: 0.13 s for 200 and
-3.0 s for 5,000 with one thread. With 1,000 samples and one thread:</p>
+3.2 s for 5,000 with one thread. With 1,000 samples and one thread:</p>
 <table class="table">
 <thead><tr class="header">
 <th>Call</th>
@@ -300,7 +302,7 @@ with 1,000 samples:</p>
 <tbody>
 <tr class="odd">
 <td><code>bands = "supt"</code></td>
-<td>0.60 s</td>
+<td>0.62 s</td>
 </tr>
 <tr class="even">
 <td><code>estimator = "bias_corrected"</code></td>
@@ -309,7 +311,8 @@ with 1,000 samples:</p>
 </tbody>
 </table>
 <p>8 variables with 12 lags, T = 1,000, horizons 0-24 and all shocks
-take almost 4 minutes with one thread (a single run).</p>
+take almost 4 minutes with one thread and 66 s with eight (single
+runs).</p>
 </div>
 <div class="section level2">
 <h2 id="threads">Threads<a class="anchor" aria-label="anchor" href="#threads"></a>
@@ -317,7 +320,9 @@ take almost 4 minutes with one thread (a single run).</p>
 <p><code><a href="../reference/lp.html">lp()</a></code> runs in one thread, except for the linear algebra
 (as many threads as R’s BLAS library), <code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code> in
 panels (<code><a href="https://lrberge.github.io/fixest/reference/setFixest_nthreads.html" class="external-link">fixest::setFixest_nthreads()</a></code>) and the bootstrap
-(<code>lp_options(threads = )</code>).</p>
+(<code>lp_options(threads = )</code>). <a href="parallel.html">Parallel
+computing</a> shows how these threads affect the run time and how to run
+many calls of <code><a href="../reference/lp.html">lp()</a></code> in parallel.</p>
 </div>
 <div class="section level2">
 <h2 id="running-the-benchmarks">Running the benchmarks<a class="anchor" aria-label="anchor" href="#running-the-benchmarks"></a>

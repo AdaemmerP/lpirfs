@@ -888,17 +888,17 @@ rbind(
 | h                       | original | lpirfs   | difference   |
 |-------------------------|----------|----------|--------------|
 | estimate                |          |          |              |
-| 0                       | −0.06647 | −0.06647 | 2.8 × 10⁻¹⁷  |
-| 12                      | −0.2252  | −0.2252  | 1.2 × 10⁻¹⁵  |
-| 24                      | −1.502   | −1.502   | −6.7 × 10⁻¹⁶ |
-| 36                      | −2.679   | −2.679   | 2.4 × 10⁻¹⁴  |
+| 0                       | −0.06647 | −0.06647 | −1.4 × 10⁻¹⁷ |
+| 12                      | −0.2252  | −0.2252  | −1.4 × 10⁻¹⁵ |
+| 24                      | −1.502   | −1.502   | −1.8 × 10⁻¹⁵ |
+| 36                      | −2.679   | −2.679   | 1.7 × 10⁻¹⁴  |
 | 48                      | −3.618   | −3.618   | 1.4 × 10⁻¹⁴  |
 | upper significance band |          |          |              |
-| 0                       | 0.1895   | 0.1895   | −4.4 × 10⁻¹⁶ |
-| 12                      | 1.464    | 1.464    | −2.2 × 10⁻¹⁵ |
-| 24                      | 3.396    | 3.396    | 5.8 × 10⁻¹⁵  |
-| 36                      | 5.259    | 5.259    | −8.0 × 10⁻¹⁵ |
-| 48                      | 6.106    | 6.106    | 1.2 × 10⁻¹⁴  |
+| 0                       | 0.1895   | 0.1895   | −5.3 × 10⁻¹⁶ |
+| 12                      | 1.464    | 1.464    | −2.7 × 10⁻¹⁵ |
+| 24                      | 3.396    | 3.396    | −1.8 × 10⁻¹⁵ |
+| 36                      | 5.259    | 5.259    | −1.3 × 10⁻¹⁴ |
+| 48                      | 6.106    | 6.106    | 1.3 × 10⁻¹⁴  |
 
 The tests compare all horizons, also with the further controls of
 `Figure4.do` and with lags of the shock, and check the standard error
@@ -1484,7 +1484,7 @@ rbind(
 | 6 | −0.370736 | −0.370736 | −3.8 × 10⁻¹⁴ |
 | 9 | −0.510419 | −0.510419 | −2.7 × 10⁻¹⁴ |
 | 12 | −0.0906480 | −0.0906480 | 3.4 × 10⁻¹⁴ |
-| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.4e-14 (observed shock) |  |  |  |
+| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.3e-14 (observed shock) |  |  |  |
 
 The tests also compare the response of the bootstrap VAR, the bootstrap
 samples and the estimates on the first samples.

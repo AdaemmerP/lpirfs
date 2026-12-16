@@ -10,3 +10,5 @@
 - [Replications with
   lpirfs](https://adaemmerp.github.io/lpirfs/articles/replications.md):
 - [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.md):
+- [Parallel
+  computing](https://adaemmerp.github.io/lpirfs/articles/parallel.md):

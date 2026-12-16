@@ -44,6 +44,7 @@
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
+    <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -2497,28 +2498,28 @@ Code
 <td headers="estimate  h" class="gt_row gt_right">0</td>
 <td headers="estimate  original" class="gt_row gt_right">−0.06647</td>
 <td headers="estimate  lpirfs" class="gt_row gt_right">−0.06647</td>
-<td headers="estimate  difference" class="gt_row gt_right">2.8 × 10<sup style="font-size: 65%;">−17</sup>
+<td headers="estimate  difference" class="gt_row gt_right">−1.4 × 10<sup style="font-size: 65%;">−17</sup>
 </td>
 </tr>
 <tr>
 <td headers="estimate  h" class="gt_row gt_right">12</td>
 <td headers="estimate  original" class="gt_row gt_right">−0.2252</td>
 <td headers="estimate  lpirfs" class="gt_row gt_right">−0.2252</td>
-<td headers="estimate  difference" class="gt_row gt_right">1.2 × 10<sup style="font-size: 65%;">−15</sup>
+<td headers="estimate  difference" class="gt_row gt_right">−1.4 × 10<sup style="font-size: 65%;">−15</sup>
 </td>
 </tr>
 <tr>
 <td headers="estimate  h" class="gt_row gt_right">24</td>
 <td headers="estimate  original" class="gt_row gt_right">−1.502</td>
 <td headers="estimate  lpirfs" class="gt_row gt_right">−1.502</td>
-<td headers="estimate  difference" class="gt_row gt_right">−6.7 × 10<sup style="font-size: 65%;">−16</sup>
+<td headers="estimate  difference" class="gt_row gt_right">−1.8 × 10<sup style="font-size: 65%;">−15</sup>
 </td>
 </tr>
 <tr>
 <td headers="estimate  h" class="gt_row gt_right">36</td>
 <td headers="estimate  original" class="gt_row gt_right">−2.679</td>
 <td headers="estimate  lpirfs" class="gt_row gt_right">−2.679</td>
-<td headers="estimate  difference" class="gt_row gt_right">2.4 × 10<sup style="font-size: 65%;">−14</sup>
+<td headers="estimate  difference" class="gt_row gt_right">1.7 × 10<sup style="font-size: 65%;">−14</sup>
 </td>
 </tr>
 <tr>
@@ -2535,35 +2536,35 @@ Code
 <td headers="upper-significance-band  h" class="gt_row gt_right">0</td>
 <td headers="upper-significance-band  original" class="gt_row gt_right">0.1895</td>
 <td headers="upper-significance-band  lpirfs" class="gt_row gt_right">0.1895</td>
-<td headers="upper-significance-band  difference" class="gt_row gt_right">−4.4 × 10<sup style="font-size: 65%;">−16</sup>
+<td headers="upper-significance-band  difference" class="gt_row gt_right">−5.3 × 10<sup style="font-size: 65%;">−16</sup>
 </td>
 </tr>
 <tr>
 <td headers="upper-significance-band  h" class="gt_row gt_right">12</td>
 <td headers="upper-significance-band  original" class="gt_row gt_right">1.464</td>
 <td headers="upper-significance-band  lpirfs" class="gt_row gt_right">1.464</td>
-<td headers="upper-significance-band  difference" class="gt_row gt_right">−2.2 × 10<sup style="font-size: 65%;">−15</sup>
+<td headers="upper-significance-band  difference" class="gt_row gt_right">−2.7 × 10<sup style="font-size: 65%;">−15</sup>
 </td>
 </tr>
 <tr>
 <td headers="upper-significance-band  h" class="gt_row gt_right">24</td>
 <td headers="upper-significance-band  original" class="gt_row gt_right">3.396</td>
 <td headers="upper-significance-band  lpirfs" class="gt_row gt_right">3.396</td>
-<td headers="upper-significance-band  difference" class="gt_row gt_right">5.8 × 10<sup style="font-size: 65%;">−15</sup>
+<td headers="upper-significance-band  difference" class="gt_row gt_right">−1.8 × 10<sup style="font-size: 65%;">−15</sup>
 </td>
 </tr>
 <tr>
 <td headers="upper-significance-band  h" class="gt_row gt_right">36</td>
 <td headers="upper-significance-band  original" class="gt_row gt_right">5.259</td>
 <td headers="upper-significance-band  lpirfs" class="gt_row gt_right">5.259</td>
-<td headers="upper-significance-band  difference" class="gt_row gt_right">−8.0 × 10<sup style="font-size: 65%;">−15</sup>
+<td headers="upper-significance-band  difference" class="gt_row gt_right">−1.3 × 10<sup style="font-size: 65%;">−14</sup>
 </td>
 </tr>
 <tr>
 <td headers="upper-significance-band  h" class="gt_row gt_right">48</td>
 <td headers="upper-significance-band  original" class="gt_row gt_right">6.106</td>
 <td headers="upper-significance-band  lpirfs" class="gt_row gt_right">6.106</td>
-<td headers="upper-significance-band  difference" class="gt_row gt_right">1.2 × 10<sup style="font-size: 65%;">−14</sup>
+<td headers="upper-significance-band  difference" class="gt_row gt_right">1.3 × 10<sup style="font-size: 65%;">−14</sup>
 </td>
 </tr>
 </tbody>
@@ -5190,7 +5191,7 @@ Code
 </tr>
 </tbody>
 <tfoot><tr class="gt_sourcenotes">
-<td class="gt_sourcenote" colspan="4">Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.4e-14 (observed shock)</td>
+<td class="gt_sourcenote" colspan="4">Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.3e-14 (observed shock)</td>
     </tr></tfoot>
 </table>
 </div>

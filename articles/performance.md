@@ -5,7 +5,7 @@ Run times of
 with lpirfs 0.2.6 and
 [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html),
 and of the methods added in 1.0. All times are medians from
-`bench::mark()`, measured on 13 December 2026 with R 4.6.0 and OpenBLAS
+`bench::mark()`, measured on 16 December 2026 with R 4.6.0 and OpenBLAS
 0.3.32 (one thread) on Ubuntu 26.04, Intel Core Ultra 7 258V, with
 lpirfs installed from clean sources.
 
@@ -20,15 +20,15 @@ regime labels.
 
 | Model | 0.2.6 | 1.0 | Times faster |
 |----|----|----|----|
-| Jordà ([2005](#ref-jorda2005)): three variables, 4 lags, horizons 0-12 | 0.93 s | 8 ms | 110 |
-| same, two states | 0.92 s | 10 ms | 91 |
-| Observed shock, horizons 0-19 | 0.74 s | 22 ms | 34 |
-| Two-stage least squares, horizons 0-19 | 0.75 s | 46 ms | 16 |
-| Observed shock, two states, horizons 0-19 | 0.74 s | 24 ms | 30 |
-| Panel (`sim_panel`), horizons 0-7 | 130 ms | 19 ms | 7 |
-| same, two states | 158 ms | 21 ms | 8 |
-| 8 variables, 12 lags, T = 1,000, horizons 0-24, all shocks | 12.1 s | 0.24 s | 50 |
-| Panel, 1,000 units and 40 periods, two-way fixed effects, Driscoll-Kraay, horizons 0-20 | 12.4 s | 0.30 s | 42 |
+| Jordà ([2005](#ref-jorda2005)): three variables, 4 lags, horizons 0-12 | 0.90 s | 8.5 ms | 110 |
+| same, two states | 0.88 s | 11 ms | 83 |
+| Observed shock, horizons 0-19 | 0.70 s | 12 ms | 59 |
+| Two-stage least squares, horizons 0-19 | 0.71 s | 14 ms | 50 |
+| Observed shock, two states, horizons 0-19 | 0.71 s | 25 ms | 28 |
+| Panel (`sim_panel`), horizons 0-7 | 131 ms | 9.7 ms | 14 |
+| same, two states | 165 ms | 11 ms | 14 |
+| 8 variables, 12 lags, T = 1,000, horizons 0-24, all shocks | 12.4 s | 0.18 s | 68 |
+| Panel, 1,000 units and 40 periods, two-way fixed effects, Driscoll-Kraay, horizons 0-20 | 13.2 s | 0.30 s | 44 |
 
 The time-series functions of 0.2.6 start worker processes in every call,
 which dominates for small data sets; its panel functions use plm.
@@ -44,13 +44,15 @@ small-sample correction of `feols()`.
 
 | Units | fixest threads | [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) | `feols()`, all horizons in one call | `feols()`, one call per horizon |
 |----|----|----|----|----|
-| 1,000 | 1 | 0.29 s | 0.23 s | 0.41 s |
-| 1,000 | 2 | 0.28 s | 0.23 s | 0.41 s |
-| 10,000 | 1 | 2.9 s | 1.3 s | 2.5 s |
-| 10,000 | 2 | 2.3 s | 1.3 s | 2.5 s |
+| 1,000 | 1 | 0.25 s | 0.24 s | 0.42 s |
+| 1,000 | 2 | 0.22 s | 0.24 s | 0.43 s |
+| 10,000 | 1 | 2.9 s | 1.4 s | 2.6 s |
+| 10,000 | 2 | 2.1 s | 1.3 s | 2.4 s |
 
-One `feols()` call for all horizons is faster than
-[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md), which
+With 1,000 units
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) is as fast
+as one `feols()` call for all horizons. With 10,000 units that call is
+faster: [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
 partials out the fixed effects horizon by horizon and also keeps the
 influence functions for [`vcov()`](https://rdrr.io/r/stats/vcov.html)
 and sup-t bands. One `feols()` call per horizon is about as fast as
@@ -63,11 +65,11 @@ The example of Jordà ([2005](#ref-jorda2005)) with all three shocks and
 
 | Call                                                           | Run time |
 |----------------------------------------------------------------|----------|
-| Least squares                                                  | 10 ms    |
-| `estimator = "bias_corrected"`                                 | 11 ms    |
-| `bands = "supt"`                                               | 19 ms    |
-| `estimator = "smooth"`, fixed `smooth_lambda`                  | 15 ms    |
-| `estimator = "smooth"`, cross-validation over the default grid | 88 ms    |
+| Least squares                                                  | 11 ms    |
+| `estimator = "bias_corrected"`                                 | 13 ms    |
+| `bands = "supt"`                                               | 22 ms    |
+| `estimator = "smooth"`, fixed `smooth_lambda`                  | 17 ms    |
+| `estimator = "smooth"`, cross-validation over the default grid | 92 ms    |
 
 ## Bootstrap
 
@@ -77,18 +79,18 @@ samples:
 
 | Threads  | 1      | 2      | 4      | 8      |
 |----------|--------|--------|--------|--------|
-| Run time | 0.61 s | 0.31 s | 0.20 s | 0.12 s |
+| Run time | 0.63 s | 0.32 s | 0.20 s | 0.12 s |
 
-The run time grows in proportion to the samples: 0.13 s for 200 and 3.0
+The run time grows in proportion to the samples: 0.13 s for 200 and 3.2
 s for 5,000 with one thread. With 1,000 samples and one thread:
 
 | Call                           | Run time |
 |--------------------------------|----------|
-| `bands = "supt"`               | 0.60 s   |
+| `bands = "supt"`               | 0.62 s   |
 | `estimator = "bias_corrected"` | 1.0 s    |
 
 8 variables with 12 lags, T = 1,000, horizons 0-24 and all shocks take
-almost 4 minutes with one thread (a single run).
+almost 4 minutes with one thread and 66 s with eight (single runs).
 
 ## Threads
 
@@ -98,7 +100,11 @@ library),
 [`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html)
 in panels
 ([`fixest::setFixest_nthreads()`](https://lrberge.github.io/fixest/reference/setFixest_nthreads.html))
-and the bootstrap (`lp_options(threads = )`).
+and the bootstrap (`lp_options(threads = )`). [Parallel
+computing](https://adaemmerp.github.io/lpirfs/articles/parallel.md)
+shows how these threads affect the run time and how to run many calls of
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) in
+parallel.
 
 ## Running the benchmarks
 
