@@ -498,7 +498,9 @@ check_panel_rows <- function(unit, time_index, time, call) {
   if (anyNA(unit)) {
     cli_abort("The unit variable has missing values.", call = call)
   }
-  dup <- duplicated(data.frame(unit, time_index))
+  # Unit and period as one integer key per row
+  u <- match(unit, unique(unit))
+  dup <- duplicated((u - 1) * max(time_index) + time_index)
   if (any(dup)) {
     cli_abort(c(
       "Each unit must appear at most once per period.",
@@ -523,9 +525,12 @@ check_panel_rows <- function(unit, time_index, time, call) {
              the periods in a column of whole numbers."
     ), call = call)
   }
-  gaps <- tapply(time_index, unit, function(t) any(diff(sort(t)) != 1))
+  # Without duplicates, the periods of a unit are consecutive when they span
+  # as many periods as it has rows.
+  first <- tapply_range(u, time_index)
+  gaps <- first$max - first$min + 1 != tabulate(u)
   if (any(gaps)) {
-    bad <- names(gaps)[gaps]
+    bad <- as.character(sort(unique(unit)[gaps]))
     shown <- cli::cli_vec(bad, list("vec-trunc" = 5))
     cli_abort(c(
       "The periods of each unit must be consecutive.",
@@ -534,6 +539,17 @@ check_panel_rows <- function(unit, time_index, time, call) {
              the periods in a column of whole numbers."
     ), call = call)
   }
+}
+
+# Smallest and largest x for each group code 1..max(g).
+tapply_range <- function(g, x) {
+  o <- base::order(g, x)
+  go <- g[o]
+  xo <- x[o]
+  n <- length(go)
+  start <- c(TRUE, go[-1] != go[-n])
+  end <- c(start[-1], TRUE)
+  list(min = xo[start], max = xo[end])
 }
 
 is_aggregate <- function(x, time_index) {
