@@ -76,18 +76,18 @@ threads. The example of @jorda2005 with 1,000 samples:
 
 | Threads | 1 | 2 | 4 | 8 |
 |---|---|---|---|---|
-| Run time | 0.64 s | 0.37 s | 0.25 s | 0.18 s |
+| Run time | 0.63 s | 0.32 s | 0.20 s | 0.12 s |
 
-The run time grows in proportion to the samples: 0.18 s for 200 and
-3.1 s for 5,000 with one thread. With 1,000 samples and one thread:
+The run time grows in proportion to the samples: 0.13 s for 200 and
+3.2 s for 5,000 with one thread. With 1,000 samples and one thread:
 
 | Call | Run time |
 |---|---|
-| `bands = "supt"` | 0.71 s |
-| `estimator = "bias_corrected"` | 1.1 s |
+| `bands = "supt"` | 0.62 s |
+| `estimator = "bias_corrected"` | 1.0 s |
 
 8 variables with 12 lags, T = 1,000, horizons 0-24 and all shocks take
-4 minutes with one thread and 70 s with eight (single runs).
+almost 4 minutes with one thread and 66 s with eight (single runs).
 
 
 ## Threads
