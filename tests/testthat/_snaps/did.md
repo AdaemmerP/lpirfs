@@ -279,7 +279,7 @@
     Condition
       Error in `tidy()`:
       ! Significance bands are not available for panels.
-      i They are available for time series with an observed shock, `recursive(method = "controls")` or `iv()`, without `state()`.
+      i They are available for time series with an observed shock, `recursive(method = "controls")` or `iv()`, without `state()` or `asymmetry()`.
       i Use `significance = FALSE`.
 
 ---

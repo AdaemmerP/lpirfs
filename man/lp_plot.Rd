@@ -13,6 +13,10 @@ and shocks to show; all if \code{NULL}. Useful for large systems.}
 \code{\link[=state]{state()}}, the regimes to show, by their \code{labels}, and \code{difference} if
 it was estimated; all if \code{NULL}.}
 
+\item{asymmetry}{<\code{\link[tidyselect:language]{tidy-select}}> For a model with
+\code{\link[=asymmetry]{asymmetry()}}, the responses to show: \code{positive}, \code{negative} and \code{sum}
+or \code{difference} if it was estimated; all if \code{NULL}.}
+
 \item{significance}{If \code{TRUE}, add dashed significance bands around zero
 for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
 Figure 4); see the section in \code{\link[=lp]{lp()}}.}
@@ -28,7 +32,9 @@ A ggplot object, which can be changed further with ggplot2.
 shock (columns) and a band for each confidence level, the narrower bands
 darker. With \code{\link[=state]{state()}}, each regime has its own colour, named by the
 \code{labels} of \code{\link[=state]{state()}}: blue for the regime of low values of the state
-variable, orange for high values and grey for the difference. The colours
+variable, orange for high values and grey for the difference. With
+\code{\link[=asymmetry]{asymmetry()}}, the responses to positive and negative shocks are blue and
+orange, their sum or difference grey. The colours
 carry no meaning such as good or bad times and remain distinguishable with
 colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 \code{\link[ggplot2:scale_manual]{ggplot2::scale_colour_manual()}} as in the examples. The bands are

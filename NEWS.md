@@ -107,6 +107,14 @@
   the baseline `y[t - 1]` or a pre-treatment mean, controls, a second
   treatment as a control and pooled effects, with `vcov()` and sup-t bands.
   New data set `sim_did`.
+* `asymmetry()` lets the response to an observed shock in a time series
+  differ between positive and negative shocks. By default `lp()` reports
+  the responses to shocks of +1 and -1, averaged over the distribution of
+  an i.i.d. shock (Gonçalves, Herrera, Kilian and Pesavento, 2021), with
+  standard errors that include the estimation of this average and, with
+  `difference = TRUE`, their sum as a check of symmetry;
+  `response = "conditional"` gives the coefficients of the positive and
+  the negative part of the shock, as in Tenreyro and Thwaites (2016).
 * The defaults stay `estimator = "ols"`, `bands = "pointwise"` and
   `inference = "analytic"`. `?lp` and the methods article describe the
   limits of each option and the recommendations of Montiel Olea,
