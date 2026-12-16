@@ -193,13 +193,12 @@ p <- autoplot(fit) +
     scales = "free_y",
     labeller = ggplot2::labeller(shock = function(s) paste("Shock:", s))
   ) +
-  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
   ggplot2::labs(x = "Quarter") +
   theme_replication()
 with_source(
   p,
   "Replicates Figure 5 of Jordà (2005, p. 176): shocks in the
-  rows, quarters counted from 1 at impact."
+  rows, impact at quarter 0 (quarter 1 in the paper)."
 )
 ```
 
@@ -242,7 +241,7 @@ p <- ggplot2::ggplot(irf_state, ggplot2::aes(h, estimate, colour = state)) +
   ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
   ggplot2::geom_line() +
   ggplot2::facet_grid(outcome ~ ., scales = "free_y") +
-  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 10, 2)) +
   ggplot2::scale_colour_manual(
     values = c(`low inflation` = "#0072B2", `high inflation` = "#E69F00"),
     breaks = c("low inflation", "high inflation")
@@ -300,8 +299,8 @@ Code
 
 ``` r
 
-# Government spending and GDP side by side, GDP in dollars per dollar and
-# quarters counted from 1 at impact, as in Ramey and Zubairy (2018)
+# Government spending and GDP side by side, GDP in dollars per dollar as in
+# Ramey and Zubairy (2018); impact at quarter 0, which the paper counts as 1
 rz_figure <- function(fit) {
   irf <- tidy(fit)
   irf <- irf[irf$outcome %in% c("Gov", "GDP"), ]
@@ -316,7 +315,7 @@ rz_figure <- function(fit) {
   )
   irf$state <- factor(irf$state, c("linear", "recession", "expansion"))
   colours <- c(linear = "grey20", recession = "#0072B2", expansion = "#E69F00")
-  ggplot2::ggplot(irf, ggplot2::aes(h + 1, estimate)) +
+  ggplot2::ggplot(irf, ggplot2::aes(h, estimate)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
     ggplot2::geom_ribbon(
       ggplot2::aes(ymin = conf.low, ymax = conf.high, fill = state),
@@ -325,7 +324,7 @@ rz_figure <- function(fit) {
     ggplot2::geom_line(ggplot2::aes(colour = state)) +
     ggplot2::facet_wrap(~outcome, scales = "free_y") +
     ggplot2::scale_colour_manual(values = colours, aesthetics = c("colour", "fill")) +
-    ggplot2::scale_x_continuous(breaks = c(1, 5, 10, 15, 20)) +
+    ggplot2::scale_x_continuous(breaks = seq(0, 20, 5)) +
     ggplot2::labs(x = "Quarter", y = NULL, colour = NULL, fill = NULL,
                   caption = "95% bands") +
     theme_replication(
@@ -889,17 +888,17 @@ rbind(
 | h                       | original | lpirfs   | difference   |
 |-------------------------|----------|----------|--------------|
 | estimate                |          |          |              |
-| 0                       | −0.06647 | −0.06647 | −1.2 × 10⁻¹⁶ |
-| 12                      | −0.2252  | −0.2252  | −7.2 × 10⁻¹⁶ |
-| 24                      | −1.502   | −1.502   | −3.3 × 10⁻¹⁵ |
-| 36                      | −2.679   | −2.679   | 2.0 × 10⁻¹⁴  |
-| 48                      | −3.618   | −3.618   | 1.2 × 10⁻¹⁴  |
+| 0                       | −0.06647 | −0.06647 | 2.8 × 10⁻¹⁷  |
+| 12                      | −0.2252  | −0.2252  | 1.2 × 10⁻¹⁵  |
+| 24                      | −1.502   | −1.502   | −6.7 × 10⁻¹⁶ |
+| 36                      | −2.679   | −2.679   | 2.4 × 10⁻¹⁴  |
+| 48                      | −3.618   | −3.618   | 1.4 × 10⁻¹⁴  |
 | upper significance band |          |          |              |
-| 0                       | 0.1895   | 0.1895   | −2.5 × 10⁻¹⁶ |
-| 12                      | 1.464    | 1.464    | −3.6 × 10⁻¹⁵ |
-| 24                      | 3.396    | 3.396    | 4.4 × 10⁻¹⁶  |
-| 36                      | 5.259    | 5.259    | −1.2 × 10⁻¹⁴ |
-| 48                      | 6.106    | 6.106    | 2.7 × 10⁻¹⁵  |
+| 0                       | 0.1895   | 0.1895   | −4.4 × 10⁻¹⁶ |
+| 12                      | 1.464    | 1.464    | −2.2 × 10⁻¹⁵ |
+| 24                      | 3.396    | 3.396    | 5.8 × 10⁻¹⁵  |
+| 36                      | 5.259    | 5.259    | −8.0 × 10⁻¹⁵ |
+| 48                      | 6.106    | 6.106    | 1.2 × 10⁻¹⁴  |
 
 The tests compare all horizons, also with the further controls of
 `Figure4.do` and with lags of the shock, and check the standard error
@@ -1036,7 +1035,7 @@ show_table(
 | 8 | −0.191905 | −0.191905 | 2.0 × 10⁻¹⁴ |
 | 12 | 0.487331 | 0.487331 | −4.1 × 10⁻¹⁴ |
 | 16 | 0.330002 | 0.330002 | −2.5 × 10⁻¹⁴ |
-| 20 | −0.114753 | −0.114753 | −1.7 × 10⁻¹⁵ |
+| 20 | −0.114753 | −0.114753 | −1.2 × 10⁻¹⁵ |
 | Largest absolute difference over all 21 horizons: 2.2e-13 |  |  |  |
 
 The tests also compare the cross-validation errors and the standard
@@ -1131,12 +1130,12 @@ show_table(
 | h | original | lpirfs | difference |
 |----|----|----|----|
 | 0 | 0.000000000000000252246 | 0 | −2.5 × 10⁻¹⁶ |
-| 4 | −0.441530 | −0.441530 | 3.3 × 10⁻¹⁶ |
-| 8 | −0.745733 | −0.745733 | 1.6 × 10⁻¹⁵ |
-| 12 | −0.511158 | −0.511158 | 1.4 × 10⁻¹⁵ |
-| 16 | −0.0761296 | −0.0761296 | 2.1 × 10⁻¹⁶ |
-| 20 | 0.191619 | 0.191619 | 9.4 × 10⁻¹⁶ |
-| Largest difference relative to the size of the response, over all 18 responses: 9.6e-15 |  |  |  |
+| 4 | −0.441530 | −0.441530 | 3.9 × 10⁻¹⁶ |
+| 8 | −0.745733 | −0.745733 | 2.0 × 10⁻¹⁵ |
+| 12 | −0.511158 | −0.511158 | 7.8 × 10⁻¹⁶ |
+| 16 | −0.0761296 | −0.0761296 | 2.2 × 10⁻¹⁶ |
+| 20 | 0.191619 | 0.191619 | 1.4 × 10⁻¹⁵ |
+| Largest difference relative to the size of the response, over all 18 responses: 9.0e-15 |  |  |  |
 
 ### The Monte Carlo of the paper
 
@@ -1477,15 +1476,15 @@ rbind(
 | 0 | −0.00000000000000123606 | 0 | 1.2 × 10⁻¹⁵ |
 | 3 | −0.576822 | −0.576822 | −5.8 × 10⁻¹⁴ |
 | 6 | −1.00149 | −1.00149 | 6.3 × 10⁻¹⁴ |
-| 9 | −1.24446 | −1.24446 | 9.3 × 10⁻¹⁵ |
+| 9 | −1.24446 | −1.24446 | 9.5 × 10⁻¹⁵ |
 | 12 | −0.890409 | −0.890409 | 4.0 × 10⁻¹⁴ |
 | upper |  |  |  |
 | 0 | 0.00000000000000183277 | 0 | −1.8 × 10⁻¹⁵ |
 | 3 | −0.0746085 | −0.0746085 | −1.3 × 10⁻¹³ |
-| 6 | −0.370736 | −0.370736 | −3.7 × 10⁻¹⁴ |
-| 9 | −0.510419 | −0.510419 | −2.8 × 10⁻¹⁴ |
-| 12 | −0.0906480 | −0.0906480 | 3.6 × 10⁻¹⁴ |
-| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.5e-14 (observed shock) |  |  |  |
+| 6 | −0.370736 | −0.370736 | −3.8 × 10⁻¹⁴ |
+| 9 | −0.510419 | −0.510419 | −2.7 × 10⁻¹⁴ |
+| 12 | −0.0906480 | −0.0906480 | 3.4 × 10⁻¹⁴ |
+| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.4e-14 (observed shock) |  |  |  |
 
 The tests also compare the response of the bootstrap VAR, the bootstrap
 samples and the estimates on the first samples.
@@ -1514,7 +1513,7 @@ mopm_largest <- c(
 their code gives the same bands for the responses of
 `interest_rules_var_data` to the federal funds rate and for an AR(1):
 the largest differences relative to the width of the band are 1.7^{-13}
-and 6.7^{-15}.
+and 5.2^{-15}.
 
 **Table I of the paper** (p. 1797) reports the coverage of 90% intervals
 in an AR(1) with `T = 240`. Its column LP-LA_b is the lag-augmented
