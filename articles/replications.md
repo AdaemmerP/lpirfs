@@ -132,6 +132,23 @@ side_by_side <- function(
   wide
 }
 
+# One look for all figures: vertical lines only at the labelled horizons,
+# and across the panels the zero line (or the nominal level) as the only
+# reference
+theme_replication <- function(...) {
+  ggplot2::theme_bw() +
+    ggplot2::theme(
+      panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_blank(),
+      panel.grid.major.x = ggplot2::element_line(
+        colour = "grey92",
+        linewidth = 0.3
+      ),
+      panel.spacing = ggplot2::unit(1, "lines")
+    ) +
+    ggplot2::theme(...)
+}
+
 # The figure of the paper that a plot replicates, below its description of
 # the bands
 with_source <- function(p, text, width = 105) {
@@ -176,8 +193,9 @@ p <- autoplot(fit) +
     scales = "free_y",
     labeller = ggplot2::labeller(shock = function(s) paste("Shock:", s))
   ) +
-  ggplot2::scale_x_continuous(breaks = 0:11, labels = 1:12) +
-  ggplot2::labs(x = "Quarter")
+  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
+  ggplot2::labs(x = "Quarter") +
+  theme_replication()
 with_source(
   p,
   "Replicates Figure 5 of Jordà (2005, p. 176): shocks in the
@@ -224,14 +242,13 @@ p <- ggplot2::ggplot(irf_state, ggplot2::aes(h, estimate, colour = state)) +
   ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
   ggplot2::geom_line() +
   ggplot2::facet_grid(outcome ~ ., scales = "free_y") +
-  ggplot2::scale_x_continuous(breaks = 0:11, labels = 1:12) +
+  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
   ggplot2::scale_colour_manual(
     values = c(`low inflation` = "#0072B2", `high inflation` = "#E69F00"),
     breaks = c("low inflation", "high inflation")
   ) +
   ggplot2::labs(x = "Quarter", y = "Response", colour = NULL) +
-  ggplot2::theme_bw() +
-  ggplot2::theme(legend.position = "bottom")
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Point estimates only: the regime responses of the paper come
@@ -311,8 +328,7 @@ rz_figure <- function(fit) {
     ggplot2::scale_x_continuous(breaks = c(1, 5, 10, 15, 20)) +
     ggplot2::labs(x = "Quarter", y = NULL, colour = NULL, fill = NULL,
                   caption = "95% bands") +
-    ggplot2::theme_bw() +
-    ggplot2::theme(
+    theme_replication(
       legend.position = if (nlevels(droplevels(irf$state)) > 1) "bottom" else "none"
     )
 }
@@ -588,12 +604,7 @@ p <- ggplot2::ggplot(lines, ggplot2::aes(h, estimate)) +
     shape = NULL,
     caption = "LP-IV with 68% and 90% bands"
   ) +
-  ggplot2::theme_bw() +
-  ggplot2::theme(
-    legend.position = "bottom",
-    panel.grid.major.y = ggplot2::element_blank(),
-    panel.grid.minor.y = ggplot2::element_blank()
-  )
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Replicates Figure 1 of Jordà, Schularick and Taylor (2020,
@@ -695,7 +706,7 @@ fit_supt <- lp(
   bands = "supt"
 )
 with_source(
-  autoplot(fit_supt),
+  autoplot(fit_supt) + theme_replication(),
   "Example of Jordà (2005); no counterpart in
   the paper."
 )
@@ -761,8 +772,7 @@ p <- ggplot2::ggplot(bands_gk, ggplot2::aes(h)) +
     colour = NULL,
     caption = "68% bands, external instrument; thick line: point estimate"
   ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
+  theme_replication(
     legend.position = "inside",
     legend.position.inside = c(0.02, 0.03),
     legend.justification = c(0, 0),
@@ -834,7 +844,7 @@ fit_shelter <- lp(
   options = lp_options(nw_lag = 48)
 )
 with_source(
-  autoplot(fit_shelter, significance = TRUE),
+  autoplot(fit_shelter, significance = TRUE) + theme_replication(),
   "No counterpart in
   the paper: its Figure 4 shows housing completions with bootstrap
   significance bands."
@@ -879,17 +889,17 @@ rbind(
 | h                       | original | lpirfs   | difference   |
 |-------------------------|----------|----------|--------------|
 | estimate                |          |          |              |
-| 0                       | −0.06647 | −0.06647 | 2.8 × 10⁻¹⁷  |
-| 12                      | −0.2252  | −0.2252  | 1.2 × 10⁻¹⁵  |
-| 24                      | −1.502   | −1.502   | −6.7 × 10⁻¹⁶ |
-| 36                      | −2.679   | −2.679   | 2.4 × 10⁻¹⁴  |
-| 48                      | −3.618   | −3.618   | 1.4 × 10⁻¹⁴  |
+| 0                       | −0.06647 | −0.06647 | −1.2 × 10⁻¹⁶ |
+| 12                      | −0.2252  | −0.2252  | −7.2 × 10⁻¹⁶ |
+| 24                      | −1.502   | −1.502   | −3.3 × 10⁻¹⁵ |
+| 36                      | −2.679   | −2.679   | 2.0 × 10⁻¹⁴  |
+| 48                      | −3.618   | −3.618   | 1.2 × 10⁻¹⁴  |
 | upper significance band |          |          |              |
-| 0                       | 0.1895   | 0.1895   | −4.4 × 10⁻¹⁶ |
-| 12                      | 1.464    | 1.464    | −2.2 × 10⁻¹⁵ |
-| 24                      | 3.396    | 3.396    | 5.8 × 10⁻¹⁵  |
-| 36                      | 5.259    | 5.259    | −8.0 × 10⁻¹⁵ |
-| 48                      | 6.106    | 6.106    | 1.2 × 10⁻¹⁴  |
+| 0                       | 0.1895   | 0.1895   | −2.5 × 10⁻¹⁶ |
+| 12                      | 1.464    | 1.464    | −3.6 × 10⁻¹⁵ |
+| 24                      | 3.396    | 3.396    | 4.4 × 10⁻¹⁶  |
+| 36                      | 5.259    | 5.259    | −1.2 × 10⁻¹⁴ |
+| 48                      | 6.106    | 6.106    | 2.7 × 10⁻¹⁵  |
 
 The tests compare all horizons, also with the further controls of
 `Figure4.do` and with lags of the shock, and check the standard error
@@ -964,7 +974,8 @@ fit_bb <- lp(
 )
 p <- autoplot(fit_bb) +
   ggplot2::scale_x_continuous(breaks = seq(0, 20, 4)) +
-  ggplot2::coord_cartesian(xlim = c(0, 20), ylim = c(-1.5, 1), expand = FALSE)
+  ggplot2::coord_cartesian(xlim = c(0, 20), ylim = c(-1.5, 1), expand = FALSE) +
+  theme_replication()
 with_source(
   p,
   "Replicates the top right panel of Figure 3 of Barnichon and
@@ -1025,7 +1036,7 @@ show_table(
 | 8 | −0.191905 | −0.191905 | 2.0 × 10⁻¹⁴ |
 | 12 | 0.487331 | 0.487331 | −4.1 × 10⁻¹⁴ |
 | 16 | 0.330002 | 0.330002 | −2.5 × 10⁻¹⁴ |
-| 20 | −0.114753 | −0.114753 | −1.2 × 10⁻¹⁵ |
+| 20 | −0.114753 | −0.114753 | −1.7 × 10⁻¹⁵ |
 | Largest absolute difference over all 21 horizons: 2.2e-13 |  |  |  |
 
 The tests also compare the cross-validation errors and the standard
@@ -1054,7 +1065,7 @@ fit_hj <- lp(
   estimator = "bias_corrected"
 )
 with_source(
-  autoplot(fit_hj),
+  autoplot(fit_hj) + theme_replication(),
   "Example of Jordà (2005); no counterpart in
   the paper."
 )
@@ -1120,12 +1131,12 @@ show_table(
 | h | original | lpirfs | difference |
 |----|----|----|----|
 | 0 | 0.000000000000000252246 | 0 | −2.5 × 10⁻¹⁶ |
-| 4 | −0.441530 | −0.441530 | 3.9 × 10⁻¹⁶ |
-| 8 | −0.745733 | −0.745733 | 2.0 × 10⁻¹⁵ |
-| 12 | −0.511158 | −0.511158 | 7.8 × 10⁻¹⁶ |
-| 16 | −0.0761296 | −0.0761296 | 2.2 × 10⁻¹⁶ |
-| 20 | 0.191619 | 0.191619 | 1.4 × 10⁻¹⁵ |
-| Largest difference relative to the size of the response, over all 18 responses: 9.0e-15 |  |  |  |
+| 4 | −0.441530 | −0.441530 | 3.3 × 10⁻¹⁶ |
+| 8 | −0.745733 | −0.745733 | 1.6 × 10⁻¹⁵ |
+| 12 | −0.511158 | −0.511158 | 1.4 × 10⁻¹⁵ |
+| 16 | −0.0761296 | −0.0761296 | 2.1 × 10⁻¹⁶ |
+| 20 | 0.191619 | 0.191619 | 9.4 × 10⁻¹⁶ |
+| Largest difference relative to the size of the response, over all 18 responses: 9.6e-15 |  |  |  |
 
 ### The Monte Carlo of the paper
 
@@ -1167,7 +1178,7 @@ p <- ggplot2::ggplot(
   ggplot2::geom_line() +
   ggplot2::facet_wrap(~panel, ncol = 1) +
   ggplot2::scale_colour_manual(values = colours_T) +
-  ggplot2::scale_x_continuous(breaks = seq(0, 20, 2)) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 20, 4)) +
   ggplot2::scale_y_continuous(breaks = seq(-1, 0, 0.25)) +
   ggplot2::coord_cartesian(
     xlim = c(0, 20),
@@ -1175,8 +1186,7 @@ p <- ggplot2::ggplot(
     expand = FALSE
   ) +
   ggplot2::labs(x = "h", y = "Mean bias", colour = "T", linetype = NULL) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
+  theme_replication(
     legend.position = "bottom",
     panel.spacing = ggplot2::unit(1.5, "lines")
   )
@@ -1212,8 +1222,7 @@ p <- ggplot2::ggplot(
     expand = FALSE
   ) +
   ggplot2::labs(x = "h", y = "Mean bias", colour = "T", linetype = "T") +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
+  theme_replication(
     legend.position = "bottom",
     panel.spacing = ggplot2::unit(1.5, "lines")
   )
@@ -1311,7 +1320,7 @@ fit_boot <- lp(
   inference = "bootstrap"
 )
 with_source(
-  autoplot(fit_boot),
+  autoplot(fit_boot) + theme_replication(),
   "Example of Jordà (2005); no counterpart in
   the paper."
 )
@@ -1468,15 +1477,15 @@ rbind(
 | 0 | −0.00000000000000123606 | 0 | 1.2 × 10⁻¹⁵ |
 | 3 | −0.576822 | −0.576822 | −5.8 × 10⁻¹⁴ |
 | 6 | −1.00149 | −1.00149 | 6.3 × 10⁻¹⁴ |
-| 9 | −1.24446 | −1.24446 | 9.5 × 10⁻¹⁵ |
+| 9 | −1.24446 | −1.24446 | 9.3 × 10⁻¹⁵ |
 | 12 | −0.890409 | −0.890409 | 4.0 × 10⁻¹⁴ |
 | upper |  |  |  |
 | 0 | 0.00000000000000183277 | 0 | −1.8 × 10⁻¹⁵ |
 | 3 | −0.0746085 | −0.0746085 | −1.3 × 10⁻¹³ |
-| 6 | −0.370736 | −0.370736 | −3.8 × 10⁻¹⁴ |
-| 9 | −0.510419 | −0.510419 | −2.7 × 10⁻¹⁴ |
-| 12 | −0.0906480 | −0.0906480 | 3.4 × 10⁻¹⁴ |
-| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.4e-14 (observed shock) |  |  |  |
+| 6 | −0.370736 | −0.370736 | −3.7 × 10⁻¹⁴ |
+| 9 | −0.510419 | −0.510419 | −2.8 × 10⁻¹⁴ |
+| 12 | −0.0906480 | −0.0906480 | 3.6 × 10⁻¹⁴ |
+| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.5e-14 (observed shock) |  |  |  |
 
 The tests also compare the response of the bootstrap VAR, the bootstrap
 samples and the estimates on the first samples.
@@ -1505,7 +1514,7 @@ mopm_largest <- c(
 their code gives the same bands for the responses of
 `interest_rules_var_data` to the federal funds rate and for an AR(1):
 the largest differences relative to the width of the band are 1.7^{-13}
-and 5.2^{-15}.
+and 6.7^{-15}.
 
 **Table I of the paper** (p. 1797) reports the coverage of 90% intervals
 in an AR(1) with `T = 240`. Its column LP-LA_b is the lag-augmented
@@ -1555,8 +1564,7 @@ p <- ggplot2::ggplot(
     values = c("#000000", "#E69F00", "#009E73")
   ) +
   ggplot2::labs(x = "Horizon", y = "Coverage", colour = NULL, shape = NULL) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(legend.position = "bottom")
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Coverage of 90% intervals; lpirfs with 5000 repetitions,
@@ -1848,8 +1856,7 @@ p <- ggplot2::ggplot(f3, ggplot2::aes(h, estimate, colour = spec)) +
     colour = "Specification",
     caption = "95% intervals"
   ) +
-  ggplot2::theme_bw() +
-  ggplot2::theme(legend.position = "bottom")
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Replicates Figure 3 of Dube, Girardi, Jordà and Taylor
@@ -1917,7 +1924,7 @@ p <- ggplot2::ggplot(f4, ggplot2::aes(h, estimate)) +
     x = "Years relative to democratization",
     y = "Log GDP per capita x 100"
   ) +
-  ggplot2::theme_bw()
+  theme_replication()
 with_source(
   p,
   "Replicates Figure 4 of Dube, Girardi, Jordà and Taylor
