@@ -164,6 +164,23 @@ side_by_side <- function(
   wide
 }
 
+# One look for all figures: vertical lines only at the labelled horizons,
+# and across the panels the zero line (or the nominal level) as the only
+# reference
+theme_replication <- function(...) {
+  ggplot2::theme_bw() +
+    ggplot2::theme(
+      panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_blank(),
+      panel.grid.major.x = ggplot2::element_line(
+        colour = "grey92",
+        linewidth = 0.3
+      ),
+      panel.spacing = ggplot2::unit(1, "lines")
+    ) +
+    ggplot2::theme(...)
+}
+
 # The figure of the paper that a plot replicates, below its description of
 # the bands
 with_source <- function(p, text, width = 105) {
@@ -204,8 +221,9 @@ p <- autoplot(fit) +
     scales = "free_y",
     labeller = ggplot2::labeller(shock = function(s) paste("Shock:", s))
   ) +
-  ggplot2::scale_x_continuous(breaks = 0:11, labels = 1:12) +
-  ggplot2::labs(x = "Quarter")
+  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
+  ggplot2::labs(x = "Quarter") +
+  theme_replication()
 with_source(
   p,
   "Replicates Figure 5 of Jordà (2005, p. 176): shocks in the
@@ -246,14 +264,13 @@ p <- ggplot2::ggplot(irf_state, ggplot2::aes(h, estimate, colour = state)) +
   ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
   ggplot2::geom_line() +
   ggplot2::facet_grid(outcome ~ ., scales = "free_y") +
-  ggplot2::scale_x_continuous(breaks = 0:11, labels = 1:12) +
+  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
   ggplot2::scale_colour_manual(
     values = c(`low inflation` = "#0072B2", `high inflation` = "#E69F00"),
     breaks = c("low inflation", "high inflation")
   ) +
   ggplot2::labs(x = "Quarter", y = "Response", colour = NULL) +
-  ggplot2::theme_bw() +
-  ggplot2::theme(legend.position = "bottom")
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Point estimates only: the regime responses of the paper come
@@ -323,8 +340,7 @@ rz_figure <- function(fit) {
     ggplot2::scale_x_continuous(breaks = c(1, 5, 10, 15, 20)) +
     ggplot2::labs(x = "Quarter", y = NULL, colour = NULL, fill = NULL,
                   caption = "95% bands") +
-    ggplot2::theme_bw() +
-    ggplot2::theme(
+    theme_replication(
       legend.position = if (nlevels(droplevels(irf$state)) > 1) "bottom" else "none"
     )
 }
@@ -492,12 +508,7 @@ p <- ggplot2::ggplot(lines, ggplot2::aes(h, estimate)) +
     shape = NULL,
     caption = "LP-IV with 68% and 90% bands"
   ) +
-  ggplot2::theme_bw() +
-  ggplot2::theme(
-    legend.position = "bottom",
-    panel.grid.major.y = ggplot2::element_blank(),
-    panel.grid.minor.y = ggplot2::element_blank()
-  )
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Replicates Figure 1 of Jordà, Schularick and Taylor (2020,
@@ -589,7 +600,7 @@ fit_supt <- lp(
   bands = "supt"
 )
 with_source(
-  autoplot(fit_supt),
+  autoplot(fit_supt) + theme_replication(),
   "Example of Jordà (2005); no counterpart in
   the paper."
 )
@@ -649,8 +660,7 @@ p <- ggplot2::ggplot(bands_gk, ggplot2::aes(h)) +
     colour = NULL,
     caption = "68% bands, external instrument; thick line: point estimate"
   ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
+  theme_replication(
     legend.position = "inside",
     legend.position.inside = c(0.02, 0.03),
     legend.justification = c(0, 0),
@@ -710,7 +720,7 @@ fit_shelter <- lp(
   options = lp_options(nw_lag = 48)
 )
 with_source(
-  autoplot(fit_shelter, significance = TRUE),
+  autoplot(fit_shelter, significance = TRUE) + theme_replication(),
   "No counterpart in
   the paper: its Figure 4 shows housing completions with bootstrap
   significance bands."
@@ -810,7 +820,8 @@ fit_bb <- lp(
 )
 p <- autoplot(fit_bb) +
   ggplot2::scale_x_continuous(breaks = seq(0, 20, 4)) +
-  ggplot2::coord_cartesian(xlim = c(0, 20), ylim = c(-1.5, 1), expand = FALSE)
+  ggplot2::coord_cartesian(xlim = c(0, 20), ylim = c(-1.5, 1), expand = FALSE) +
+  theme_replication()
 with_source(
   p,
   "Replicates the top right panel of Figure 3 of Barnichon and
@@ -879,7 +890,7 @@ fit_hj <- lp(
   estimator = "bias_corrected"
 )
 with_source(
-  autoplot(fit_hj),
+  autoplot(fit_hj) + theme_replication(),
   "Example of Jordà (2005); no counterpart in
   the paper."
 )
@@ -972,7 +983,7 @@ p <- ggplot2::ggplot(
   ggplot2::geom_line() +
   ggplot2::facet_wrap(~panel, ncol = 1) +
   ggplot2::scale_colour_manual(values = colours_T) +
-  ggplot2::scale_x_continuous(breaks = seq(0, 20, 2)) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 20, 4)) +
   ggplot2::scale_y_continuous(breaks = seq(-1, 0, 0.25)) +
   ggplot2::coord_cartesian(
     xlim = c(0, 20),
@@ -980,8 +991,7 @@ p <- ggplot2::ggplot(
     expand = FALSE
   ) +
   ggplot2::labs(x = "h", y = "Mean bias", colour = "T", linetype = NULL) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
+  theme_replication(
     legend.position = "bottom",
     panel.spacing = ggplot2::unit(1.5, "lines")
   )
@@ -1012,8 +1022,7 @@ p <- ggplot2::ggplot(
     expand = FALSE
   ) +
   ggplot2::labs(x = "h", y = "Mean bias", colour = "T", linetype = "T") +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
+  theme_replication(
     legend.position = "bottom",
     panel.spacing = ggplot2::unit(1.5, "lines")
   )
@@ -1081,7 +1090,7 @@ fit_boot <- lp(
   inference = "bootstrap"
 )
 with_source(
-  autoplot(fit_boot),
+  autoplot(fit_boot) + theme_replication(),
   "Example of Jordà (2005); no counterpart in
   the paper."
 )
@@ -1296,8 +1305,7 @@ p <- ggplot2::ggplot(
     values = c("#000000", "#E69F00", "#009E73")
   ) +
   ggplot2::labs(x = "Horizon", y = "Coverage", colour = NULL, shape = NULL) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(legend.position = "bottom")
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Coverage of 90% intervals; lpirfs with 5000 repetitions,
@@ -1516,8 +1524,7 @@ p <- ggplot2::ggplot(f3, ggplot2::aes(h, estimate, colour = spec)) +
     colour = "Specification",
     caption = "95% intervals"
   ) +
-  ggplot2::theme_bw() +
-  ggplot2::theme(legend.position = "bottom")
+  theme_replication(legend.position = "bottom")
 with_source(
   p,
   "Replicates Figure 3 of Dube, Girardi, Jordà and Taylor
@@ -1578,7 +1585,7 @@ p <- ggplot2::ggplot(f4, ggplot2::aes(h, estimate)) +
     x = "Years relative to democratization",
     y = "Log GDP per capita x 100"
   ) +
-  ggplot2::theme_bw()
+  theme_replication()
 with_source(
   p,
   "Replicates Figure 4 of Dube, Girardi, Jordà and Taylor
