@@ -34,7 +34,7 @@ struct Group {
   int type;              // 0: one coefficient per shock (nested QR), 1: Jorda
   arma::ivec xvar, xlag; // regressor columns: variable (-1: constant), lag
   arma::ivec out;        // outcome variables
-  int transform;         // 0 level, 1 long difference, 2 cumulative
+  int transform;         // 0 level, 2 sum over horizons 0..h
   int offset;            // 0, or -1 for the method of Jorda (2005)
   arma::ivec lo, hi;     // rows of the regression per horizon, inclusive
   int H;
@@ -323,9 +323,6 @@ arma::mat outcomes(const Group& G, const arma::mat& Y, int h, int lo, int hi) {
       out.col(k) = acc;
     } else {
       out.col(k) = Y.submat(lo + s, v, hi + s, v);
-      if (G.transform == 1) {
-        out.col(k) -= Y.submat(lo - 1 + G.offset, v, hi - 1 + G.offset, v);
-      }
     }
   }
   return out;

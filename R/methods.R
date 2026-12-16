@@ -320,7 +320,8 @@ header_lines <- function(x) {
   if (!is.null(sp@asymmetry)) lines <- c(lines, asymmetry_label(sp))
 
   extra <- c(
-    if (sp@transform == "long_diff") "Outcome: y(t+h) - y(t-1)",
+    if (sp@transform == "long_diff")
+      "Outcome: y(t+h) - y(t-1), lags in first differences",
     if (sp@transform == "cumulative") "Outcome: y(t) + ... + y(t+h)",
     if (sp@shock_size == "sd") "Shock size: one standard deviation",
     if (sp@options@sample == "fixed") "Sample: fixed across horizons",

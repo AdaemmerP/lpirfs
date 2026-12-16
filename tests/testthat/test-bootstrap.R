@@ -207,7 +207,7 @@ test_that("the C++ core repeats the estimation of lp() on bootstrap data", {
        options = lp_options(sample = "fixed")),
     lp(d, outcome = c(GDP_gap, FF), shock = FF, lags = 3, horizons = 5,
        identify = recursive(order = c(GDP_gap, FF), method = "jorda"),
-       controls = Infl, transform = "long_diff", vcov = "HC1"),
+       controls = Infl, vcov = "HC1"),
     lp(d, outcome = c(GDP_gap, Infl, FF), lags = select_lags(max = 4),
        horizons = 4, identify = recursive())
   )
@@ -305,6 +305,23 @@ test_that("bootstrap bands are percentile-t bands around the estimate", {
   expect_true(any(ts$conf.high > td$conf.high))
   ci <- confint(supt, level = 0.68)
   expect_equal(unname(ci[, 1]), tidy(supt, conf.level = 0.68)$conf.low)
+})
+
+test_that("bootstrap bands of long differences are those of the first difference", {
+  # The VAR of the bootstrap holds the outcome as it enters the data, here
+  # its first difference
+  d <- interest_rules_var_data
+  dd <- d
+  dd$GDP_gap <- c(NA, diff(dd$GDP_gap))
+  run <- function(data, transform) {
+    set.seed(3)
+    lp(data, outcome = GDP_gap, shock = FF, lags = 2, horizons = 6,
+       transform = transform, inference = "bootstrap",
+       options = lp_options(boot_reps = 99, threads = 1))
+  }
+  ld  <- run(d, "long_diff")
+  cum <- run(dd, "cumulative")
+  expect_equal(tidy(ld), tidy(cum), tolerance = 1e-12)
 })
 
 test_that("the bootstrap with the shock matrix of Jorda keeps the impact", {

@@ -142,20 +142,19 @@ statistic for each horizon; a small value signals weak instruments.
 
 ## Transformations of the outcome
 
-`transform` sets the left-hand side: `"level"` is `y[t + h]`,
-`"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
-`y[t] + ... + y[t + h]`. With `lags >= 1`, `"long_diff"` gives the same
-responses as `"level"`, because `y[t - 1]` is a regressor:
+`transform` sets the left-hand side: `"level"` is $y_{t+h}$,
+`"long_diff"` is $y_{t+h} - y_{t-1}$ and `"cumulative"` is
+$y_t + \dots + y_{t+h}$.
+
+`"long_diff"` is the long-difference local projection of @jorda2025: the
+lags of the outcome enter as first differences, $\Delta y_{t-1}, \dots,
+\Delta y_{t-p}$, while the shock and the controls enter as given. In panels
+the differences are taken within units. With `"level"`, $y_{t-1}$ is a
+regressor, so its response is that of the long difference with lags in
+levels; the two differ in the conditioning set, not in what they estimate.
 
 ```{r}
-level <- lp(
-  interest_rules_var_data,
-  outcome = GDP_gap,
-  shock = FF,
-  lags = 2,
-  horizons = 8
-)
-long_diff <- lp(
+fit <- lp(
   interest_rules_var_data,
   outcome = GDP_gap,
   shock = FF,
@@ -163,24 +162,11 @@ long_diff <- lp(
   horizons = 8,
   transform = "long_diff"
 )
-all.equal(coef(level), coef(long_diff))
 ```
 
-For the long difference regressed on lags of the first difference [@jorda2025], use the first difference as outcome with
-`transform = "cumulative"`:
-
-```{r}
-d <- interest_rules_var_data
-d$dGDP_gap <- c(NA, diff(d$GDP_gap))
-fit <- lp(
-  d,
-  outcome = dGDP_gap,
-  shock = FF,
-  lags = 2,
-  horizons = 8,
-  transform = "cumulative"
-)
-```
+Because the outcome is differenced, it cannot also be the shock or a
+control, and `"long_diff"` is not available with `recursive()`, whose
+outcomes are part of the ordering.
 
 
 ## Standard errors

@@ -73,8 +73,9 @@ between positive and negative shocks.}
 fixed effects.}
 
 \item{transform}{The outcome at horizon \code{h}: \code{"level"} is \code{y[t + h]},
-\code{"long_diff"} is \code{y[t + h] - y[t - 1]} and \code{"cumulative"} is
-\code{y[t] + ... + y[t + h]}; see the section on transformations.}
+\code{"long_diff"} is \code{y[t + h] - y[t - 1]}, with lags of the first
+difference of the outcome, and \code{"cumulative"} is \code{y[t] + ... + y[t + h]};
+see the section on transformations.}
 
 \item{shock_size}{\code{"unit"} for a shock that moves the shock variable by
 one unit, \code{"sd"} for a shock of one standard deviation: of the shock
@@ -199,10 +200,13 @@ baselines.
 
 \section{Transformations}{
 
-With \code{lags >= 1}, \code{"long_diff"} gives the same responses as \code{"level"},
-because \code{y[t - 1]} is among the regressors. For the long difference on
-lags of the first difference (Jorda and Taylor 2025), use the first
-difference as outcome with \code{transform = "cumulative"}.
+\code{"long_diff"} is the long-difference local projection of Jorda and Taylor
+(2025): \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on the shock and the
+lags of the first difference of the outcome; the shock and the controls
+enter as given. It is not available with \code{\link[=recursive]{recursive()}}, and the outcome
+cannot also be the shock or a control. With \code{"level"} and \code{lags >= 1},
+\eqn{y_{t-1}}{y[t - 1]} is a regressor, so the response is that of the long
+difference with lags in levels.
 }
 
 \section{Standard errors}{

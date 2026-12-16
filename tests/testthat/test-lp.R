@@ -114,31 +114,15 @@ test_that("a missing value removes only the regressions that need it", {
   expect_equal(r$nobs, length(t))
 })
 
-test_that("long differences leave the response unchanged", {
-  # y[t - 1] is among the controls, so subtracting it changes only its
-  # coefficient.
-  lvl <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 4)
-  ld  <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 4,
-            transform = "long_diff")
-  expect_equal(ld@irf$estimate, lvl@irf$estimate)
-  expect_equal(ld@irf$std.error, lvl@irf$std.error)
-  # Without lags, y[t - 1] is not a regressor and the responses differ.
-  lvl0 <- lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 4)
-  ld0  <- lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 4,
-             transform = "long_diff")
-  expect_false(isTRUE(all.equal(ld0@irf$estimate, lvl0@irf$estimate)))
-})
-
-test_that("a cumulated first difference has differenced lags on the right", {
-  # The long difference y[t + h] - y[t - 1] regressed on the shock and lags
-  # of the first difference (Jorda and Taylor 2025) is the cumulative
-  # response of the first difference.
+test_that("long differences have lags of the first difference on the right", {
+  # y[t + h] - y[t - 1] on the shock, lags of the shock and lags of the first
+  # difference of y (Jorda and Taylor 2025)
   skip_if_not_installed("sandwich")
   y  <- ir$GDP_gap
   s  <- ir$FF
   dy <- c(NA, diff(y))
-  fit <- lp(data.frame(dy = dy, s = s), outcome = dy, shock = s, lags = 2,
-            horizons = 4, transform = "cumulative")
+  fit <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 4,
+            transform = "long_diff")
   n <- nrow(ir)
   for (h in c(0, 4)) {
     t <- 4:(n - h)
@@ -146,12 +130,37 @@ test_that("a cumulated first difference has differenced lags on the right", {
                     dy1 = dy[t - 1], s1 = s[t - 1],
                     dy2 = dy[t - 2], s2 = s[t - 2])
     m <- lm(y ~ s + dy1 + s1 + dy2 + s2, data = d)
-    r <- response(fit, "dy", "s", h)
+    r <- response(fit, "GDP_gap", "FF", h)
     expect_equal(r$estimate, unname(coef(m)["s"]))
     expect_equal(r$std.error,
                  unname(sqrt(sandwich::vcovHC(m, type = "HC1")["s", "s"])))
     expect_equal(r$nobs, length(t))
   }
+
+  # The same as the cumulative response of the first difference
+  d <- data.frame(dy = dy, s = s)
+  cum <- lp(d, outcome = dy, shock = s, lags = 2, horizons = 4,
+            transform = "cumulative")
+  expect_equal(fit@irf$estimate, cum@irf$estimate, tolerance = 1e-12)
+  expect_equal(fit@irf$std.error, cum@irf$std.error, tolerance = 1e-12)
+
+  # Without lags of the outcome, only the left-hand side changes
+  ld0 <- lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 4,
+            transform = "long_diff")
+  t <- 2:(n - 4)
+  m <- lm(I(y[t + 4] - y[t - 1]) ~ s[t])
+  expect_equal(response(ld0, "GDP_gap", "FF", 4)$estimate,
+               unname(coef(m)[2]))
+})
+
+test_that("long differences need an outcome that enters nowhere else", {
+  expect_snapshot(error = TRUE, {
+    lp(ir, outcome = c(GDP_gap, FF), lags = 2, identify = recursive(),
+       transform = "long_diff")
+    lp(ir, outcome = c(GDP_gap, Infl), shock = FF, controls = Infl, lags = 2,
+       transform = "long_diff")
+    lp(ir, outcome = FF, shock = FF, lags = 2, transform = "long_diff")
+  })
 })
 
 test_that("cumulative responses add up the responses in a fixed sample", {
@@ -257,7 +266,9 @@ test_that("print() and summary() describe the estimation", {
   expect_snapshot({
     ir_fit(identify = recursive())
     ir_fit(shock = FF, identify = recursive(method = "jorda"),
-           shock_size = "sd", transform = "long_diff")
+           shock_size = "sd", transform = "cumulative")
+    lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 3,
+       transform = "long_diff")
     lp(ir, outcome = GDP_gap, shock = FF, lags = select_lags("BIC", max = 4),
        horizons = 3, vcov = "NW", options = lp_options(nw_lag = 2))
     lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 0)

@@ -24,14 +24,19 @@ shift <- function(x, k, unit = NULL) {
 
 # Outcome at horizon h for base period tau = t + offset:
 #   level       y_{tau+h}
-#   long_diff   y_{tau+h} - y_{tau-1}
+#   long_diff   y_{tau+h} - y_{tau-1}; y holds the first differences
+#               (resolve_spec()), `level` the levels. Without levels, as on
+#               bootstrap data without gaps, the sum dy_tau + ... + dy_{tau+h}.
 #   cumulative  y_tau + ... + y_{tau+h}
 # The offset is -1 for the method of Jorda (2005), whose regressions use the
 # lags from t - 1 on and date the shock in t - 1.
-transform_outcome <- function(y, h, transform, offset = 0, unit = NULL) {
+transform_outcome <- function(y, h, transform, offset = 0, unit = NULL,
+                              level = NULL) {
+  if (transform == "long_diff" && !is.null(level)) {
+    return(shift(level, -(h + offset), unit) - shift(level, 1 - offset, unit))
+  }
   switch(transform,
-    level      = shift(y, -(h + offset), unit),
-    long_diff  = shift(y, -(h + offset), unit) - shift(y, 1 - offset, unit),
-    cumulative = Reduce(`+`, lapply(0:h, function(j) shift(y, -(j + offset), unit)))
+    level = shift(y, -(h + offset), unit),
+    Reduce(`+`, lapply(0:h, function(j) shift(y, -(j + offset), unit)))
   )
 }
