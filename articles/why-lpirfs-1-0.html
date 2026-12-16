@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -75,8 +76,87 @@
 
     
     
-<p>lpirfs 1.0 replaces the six estimation functions of the 0.2 series
-with one function, <code><a href="../reference/lp.html">lp()</a></code>, and a new estimation core.</p>
+<p>A local projection is one regression per horizon. An instrument, a
+state variable, panel data or another kind of inference change that
+regression, not the task. lpirfs 1.0 therefore has one estimation
+function, <code><a href="../reference/lp.html">lp()</a></code>, and a new estimation core, in place of the
+six functions of the 0.2 series.</p>
+<div class="section level2">
+<h2 id="one-function">One function<a class="anchor" aria-label="anchor" href="#one-function"></a>
+</h2>
+<p>In the 0.2 series, the kind of model was part of the function name:
+<code><a href="../reference/lpirfs-defunct.html">lp_lin()</a></code>, <code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code>, <code><a href="../reference/lpirfs-defunct.html">lp_nl()</a></code>,
+<code><a href="../reference/lpirfs-defunct.html">lp_nl_iv()</a></code>, <code><a href="../reference/lpirfs-defunct.html">lp_lin_panel()</a></code> and
+<code><a href="../reference/lpirfs-defunct.html">lp_nl_panel()</a></code>, each with its own arguments. In
+<code><a href="../reference/lp.html">lp()</a></code>, each choice is an argument:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Choice</th>
+<th>Argument</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Identification</td>
+<td>
+<code>identify = recursive()</code>, <code><a href="../reference/iv.html">iv()</a></code> or
+<code><a href="../reference/diff_in_diff.html">diff_in_diff()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>Responses that depend on the state</td>
+<td><code>state = state()</code></td>
+</tr>
+<tr class="odd">
+<td>Panel data with fixed effects</td>
+<td><code>panel = panel()</code></td>
+</tr>
+<tr class="even">
+<td>Estimator, bands and inference</td>
+<td>
+<code>estimator</code>, <code>bands</code>,
+<code>inference</code>
+</td>
+</tr>
+<tr class="odd">
+<td>Further settings</td>
+<td><code>options = lp_options()</code></td>
+</tr>
+</tbody>
+</table>
+<p>This has two advantages:</p>
+<ul>
+<li>
+<strong>Composability.</strong> The arguments combine. Instruments,
+two states and a panel are three arguments of the same call, not a
+function of their own. Where a method does not cover a combination,
+<code><a href="../reference/lp.html">lp()</a></code> stops and says what to use instead.</li>
+<li>
+<strong>Scalability.</strong> A new method is one more argument or
+value, and it works with the existing data handling, result object and
+figures. With separate functions, each new choice multiplies their
+number.</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">sim_panel</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="va">y</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">x</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">8</span>,</span>
+<span>  panel <span class="op">=</span> <span class="fu"><a href="../reference/panel.html">panel</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">year</span><span class="op">)</span>,</span>
+<span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/iv.html">iv</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span>,</span>
+<span>  state <span class="op">=</span> <span class="fu"><a href="../reference/state.html">state</a></span><span class="op">(</span><span class="va">w</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<p>Every model returns the same kind of result, which works with
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>,
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>.</p>
+</div>
 <div class="section level2">
 <h2 id="what-has-changed-since-2018">What has changed since 2018<a class="anchor" aria-label="anchor" href="#what-has-changed-since-2018"></a>
 </h2>
@@ -120,59 +200,6 @@ errors. The method of <span class="citation">Jordà (<a href="#ref-jorda2005">20
 <code>recursive(method = "jorda")</code>. The Methods article describes
 each option and its limits; the Replications article compares them with
 the authors’ code.</p>
-</div>
-<div class="section level2">
-<h2 id="one-function">One function<a class="anchor" aria-label="anchor" href="#one-function"></a>
-</h2>
-<p>In the 0.2 series, each kind of model had its own function and
-arguments: <code><a href="../reference/lpirfs-defunct.html">lp_lin()</a></code>, <code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code>,
-<code><a href="../reference/lpirfs-defunct.html">lp_nl()</a></code>, <code><a href="../reference/lpirfs-defunct.html">lp_nl_iv()</a></code>,
-<code><a href="../reference/lpirfs-defunct.html">lp_lin_panel()</a></code> and <code><a href="../reference/lpirfs-defunct.html">lp_nl_panel()</a></code>.
-<code><a href="../reference/lp.html">lp()</a></code> covers all of them. It takes one data frame and the
-names of its columns; a few arguments set the kind of model:</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>What</th>
-<th>Argument</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>How the shock is identified</td>
-<td>
-<code>identify = recursive()</code>, <code><a href="../reference/iv.html">iv()</a></code> or
-<code><a href="../reference/diff_in_diff.html">diff_in_diff()</a></code>
-</td>
-</tr>
-<tr class="even">
-<td>Responses that depend on the state</td>
-<td><code>state = state()</code></td>
-</tr>
-<tr class="odd">
-<td>Panel data with fixed effects</td>
-<td><code>panel = panel()</code></td>
-</tr>
-<tr class="even">
-<td>Further settings</td>
-<td><code>options = lp_options()</code></td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
-<span>  <span class="va">interest_rules_var_data</span>,</span>
-<span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
-<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
-<span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p>The result works with <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>,
-<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>,
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="a-new-estimation-core">A new estimation core<a class="anchor" aria-label="anchor" href="#a-new-estimation-core"></a>

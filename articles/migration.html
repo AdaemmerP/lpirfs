@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -169,9 +170,9 @@ the others in <code>controls</code>.</li>
 <code><a href="../reference/lpirfs-defunct.html">lp_nl()</a></code> with <code>hor = H</code>, use
 <code>horizons = H</code>; for <code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code>,
 <code><a href="../reference/lpirfs-defunct.html">lp_nl_iv()</a></code>, <code><a href="../reference/lpirfs-defunct.html">lp_lin_panel()</a></code> and
-<code><a href="../reference/lpirfs-defunct.html">lp_nl_panel()</a></code>, which estimated <code>0, ..., H - 1</code>
-(shown as <code>1, ..., H</code>), use
-<code>horizons = H - 1</code>.</li>
+<code><a href="../reference/lpirfs-defunct.html">lp_nl_panel()</a></code>, which estimated <span class="math inline">0,
+\dots, H - 1</span> (shown as <span class="math inline">1, \dots,
+H</span>), use <code>horizons = H - 1</code>.</li>
 <li>
 <strong>Bands.</strong> <code>level = 0.95</code> instead of
 <code>confint = 1.96</code>; the default is 68% and 90%.</li>
@@ -181,7 +182,8 @@ the others in <code>controls</code>.</li>
 Plagborg-Møller 2021</a>)</span>: an observed shock,
 <code><a href="../reference/recursive.html">recursive()</a></code> or <code><a href="../reference/iv.html">iv()</a></code>, with at least one lag and
 without <code>state</code>. Otherwise Newey-West (<code>"NW"</code>)
-with bandwidth <code>h</code>; panels cluster by unit.</li>
+with bandwidth <span class="math inline">h</span>; panels cluster by
+unit.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -215,8 +217,8 @@ with bandwidth <code>h</code>; panels cluster by unit.</li>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="migration_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>
 <p>The point estimates and standard errors are the same; both compute
-the bands as in <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span>, from the variance
-<code>d' V d</code> of the linear combination of coefficients.</p>
+the bands as in <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span>, from the variance <span class="math inline">d' V d</span> of the linear combination of
+coefficients.</p>
 <ul>
 <li>
 <code>shock_type = 0</code> becomes <code>shock_size = "sd"</code>:
@@ -290,10 +292,10 @@ length for the VAR and the regressions.</p>
 <li>
 <strong>Regimes.</strong> <code>labels</code> names them,
 <code>c("low", "high")</code> by default. With the logistic function,
-<code>labels[2]</code> has the weight
-<code>F_t = 1 / (1 + exp(-gamma x_t))</code>, high values of
-<code>x</code>, and is regime 1 (<code>irf_s1_*</code>) of 0.2.6. With a
-dummy (<code>use_logistic = FALSE</code>), regime 2 of 0.2.6 is
+<code>labels[2]</code> has the weight <span class="math inline">F_t = 1
+/ (1 + \exp(-\gamma x_t))</span>, high values of <code>x</code>, and is
+regime 1 (<code>irf_s1_*</code>) of 0.2.6. With a dummy
+(<code>use_logistic = FALSE</code>), regime 2 of 0.2.6 is
 <code>labels[2]</code>.</li>
 <li>
 <code>use_hp = TRUE</code> with <code>lambda</code> becomes
@@ -358,10 +360,8 @@ identification, so</p>
 errors.</p>
 <ul>
 <li>
-<code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code> used the Newey-West bandwidth
-<code>h + 1</code>, <code><a href="../reference/lp.html">lp()</a></code> uses <code>h</code>;
-<code>lp_options(nw_lag = ...)</code> matches <code>nw_lag</code> in
-<code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code>.</li>
+<code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code> used the Newey-West bandwidth <span class="math inline">h + 1</span>, <code><a href="../reference/lp.html">lp()</a></code> uses <span class="math inline">h</span>; <code>lp_options(nw_lag = ...)</code>
+matches <code>nw_lag</code> in <code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code>.</li>
 <li>If the shock is not an endogenous variable, <code><a href="../reference/lp.html">lp()</a></code> adds
 its lags. <code>lags = lag_lengths(4, shock = 0)</code> leaves them out,
 as <code><a href="../reference/lpirfs-defunct.html">lp_lin_iv()</a></code> did (with Newey-West as default), and
@@ -489,8 +489,7 @@ unit has missing periods. The examples use the simulated
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="migration_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 <p>The estimates and standard errors are the same.
-<code>nw_lag = 2</code> is plm’s bandwidth, <code>floor(T^(1/4))</code>
-with <code>T</code> the longest unit.</p>
+<code>nw_lag = 2</code> is plm’s bandwidth, <span class="math inline">\lfloor T^{1/4} \rfloor</span> with <span class="math inline">T</span> the longest unit.</p>
 <ul>
 <li>
 <code><a href="../reference/lpirfs-defunct.html">lp_lin_panel()</a></code> defaulted to

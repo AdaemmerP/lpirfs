@@ -61,7 +61,7 @@ Five conventions apply to all functions:
   [`lp_lin_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
   and
   [`lp_nl_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
-  which estimated `0, ..., H - 1` (shown as `1, ..., H`), use
+  which estimated 0, \dots, H - 1 (shown as 1, \dots, H), use
   `horizons = H - 1`.
 - **Bands.** `level = 0.95` instead of `confint = 1.96`; the default is
   68% and 90%.
@@ -71,7 +71,7 @@ Five conventions apply to all functions:
   [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md)
   or [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md), with
   at least one lag and without `state`. Otherwise Newey-West (`"NW"`)
-  with bandwidth `h`; panels cluster by unit.
+  with bandwidth h; panels cluster by unit.
 
 ## Function by function
 
@@ -108,8 +108,8 @@ autoplot(fit)
 ![](migration_files/figure-html/unnamed-chunk-4-1.png)
 
 The point estimates and standard errors are the same; both compute the
-bands as in Jordà ([2005](#ref-jorda2005)), from the variance `d' V d`
-of the linear combination of coefficients.
+bands as in Jordà ([2005](#ref-jorda2005)), from the variance d' V d of
+the linear combination of coefficients.
 
 - `shock_type = 0` becomes `shock_size = "sd"`: one standard deviation
   of the orthogonalised innovation (the diagonal of the Cholesky
@@ -179,10 +179,10 @@ The point estimates are the same when `lags_endog_lin` equals
 lag length for the VAR and the regressions.
 
 - **Regimes.** `labels` names them, `c("low", "high")` by default. With
-  the logistic function, `labels[2]` has the weight
-  `F_t = 1 / (1 + exp(-gamma x_t))`, high values of `x`, and is regime 1
-  (`irf_s1_*`) of 0.2.6. With a dummy (`use_logistic = FALSE`), regime 2
-  of 0.2.6 is `labels[2]`.
+  the logistic function, `labels[2]` has the weight F_t = 1 / (1 +
+  \exp(-\gamma x_t)), high values of `x`, and is regime 1 (`irf_s1_*`)
+  of 0.2.6. With a dummy (`use_logistic = FALSE`), regime 2 of 0.2.6 is
+  `labels[2]`.
 - `use_hp = TRUE` with `lambda` becomes
   `state(as.numeric(scale(hp_cycle(x, lambda = ...))), ...)`; without
   `use_hp`, `state(x, ...)` uses `x` as it is.
@@ -251,8 +251,8 @@ lp(
 gives the same estimates with heteroskedasticity-robust standard errors.
 
 - [`lp_lin_iv()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
-  used the Newey-West bandwidth `h + 1`,
-  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) uses `h`;
+  used the Newey-West bandwidth h + 1,
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) uses h;
   `lp_options(nw_lag = ...)` matches `nw_lag` in
   [`lp_lin_iv()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md).
 - If the shock is not an endogenous variable,
@@ -398,7 +398,7 @@ autoplot(fit)
 ![](migration_files/figure-html/unnamed-chunk-15-1.png)
 
 The estimates and standard errors are the same. `nw_lag = 2` is plm’s
-bandwidth, `floor(T^(1/4))` with `T` the longest unit.
+bandwidth, \lfloor T^{1/4} \rfloor with T the longest unit.
 
 - [`lp_lin_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
   defaulted to `cumul_mult = TRUE` and `diff_shock = TRUE`;

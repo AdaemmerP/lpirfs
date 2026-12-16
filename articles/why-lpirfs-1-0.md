@@ -1,9 +1,69 @@
 # Why lpirfs 1.0?
 
-lpirfs 1.0 replaces the six estimation functions of the 0.2 series with
-one function,
-[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md), and a new
-estimation core.
+A local projection is one regression per horizon. An instrument, a state
+variable, panel data or another kind of inference change that
+regression, not the task. lpirfs 1.0 therefore has one estimation
+function, [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md),
+and a new estimation core, in place of the six functions of the 0.2
+series.
+
+## One function
+
+In the 0.2 series, the kind of model was part of the function name:
+[`lp_lin()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
+[`lp_lin_iv()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
+[`lp_nl()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
+[`lp_nl_iv()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
+[`lp_lin_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
+and
+[`lp_nl_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
+each with its own arguments. In
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md), each
+choice is an argument:
+
+| Choice | Argument |
+|----|----|
+| Identification | `identify = recursive()`, [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) or [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md) |
+| Responses that depend on the state | `state = state()` |
+| Panel data with fixed effects | `panel = panel()` |
+| Estimator, bands and inference | `estimator`, `bands`, `inference` |
+| Further settings | `options = lp_options()` |
+
+This has two advantages:
+
+- **Composability.** The arguments combine. Instruments, two states and
+  a panel are three arguments of the same call, not a function of their
+  own. Where a method does not cover a combination,
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) stops and
+  says what to use instead.
+- **Scalability.** A new method is one more argument or value, and it
+  works with the existing data handling, result object and figures. With
+  separate functions, each new choice multiplies their number.
+
+``` r
+
+fit <- lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  horizons = 8,
+  panel = panel(id, year),
+  identify = iv(z),
+  state = state(w > 0)
+)
+autoplot(fit)
+```
+
+Every model returns the same kind of result, which works with
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+[`glance()`](https://generics.r-lib.org/reference/glance.html),
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+[`summary()`](https://rdrr.io/r/base/summary.html),
+[`coef()`](https://rdrr.io/r/stats/coef.html),
+[`confint()`](https://rdrr.io/r/stats/confint.html),
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+[`nobs()`](https://rdrr.io/r/stats/nobs.html).
 
 ## What has changed since 2018
 
@@ -43,50 +103,6 @@ errors. The method of Jordà ([2005](#ref-jorda2005)) remains as
 `recursive(method = "jorda")`. The Methods article describes each option
 and its limits; the Replications article compares them with the authors’
 code.
-
-## One function
-
-In the 0.2 series, each kind of model had its own function and
-arguments:
-[`lp_lin()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
-[`lp_lin_iv()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
-[`lp_nl()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
-[`lp_nl_iv()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
-[`lp_lin_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
-and
-[`lp_nl_panel()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md).
-[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) covers all
-of them. It takes one data frame and the names of its columns; a few
-arguments set the kind of model:
-
-| What | Argument |
-|----|----|
-| How the shock is identified | `identify = recursive()`, [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) or [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md) |
-| Responses that depend on the state | `state = state()` |
-| Panel data with fixed effects | `panel = panel()` |
-| Further settings | `options = lp_options()` |
-
-``` r
-
-fit <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  lags = 4,
-  horizons = 12,
-  identify = recursive()
-)
-autoplot(fit)
-```
-
-The result works with
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-[`glance()`](https://generics.r-lib.org/reference/glance.html),
-[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
-[`summary()`](https://rdrr.io/r/base/summary.html),
-[`coef()`](https://rdrr.io/r/stats/coef.html),
-[`confint()`](https://rdrr.io/r/stats/confint.html),
-[`vcov()`](https://rdrr.io/r/stats/vcov.html) and
-[`nobs()`](https://rdrr.io/r/stats/nobs.html).
 
 ## A new estimation core
 

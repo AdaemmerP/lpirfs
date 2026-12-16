@@ -1,8 +1,8 @@
 # State-dependent local projections
 
 Lets the response differ between two regimes. The weight of the regime
-with high values of `x` is `F_t`, that of the regime with low values is
-`1 - F_t`. Use it in the `state` argument of
+with high values of `x` is \\F_t\\, that of the regime with low values
+is \\1 - F_t\\. Use it in the `state` argument of
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 
 ## Usage
@@ -30,12 +30,12 @@ state(
 
 - transition:
 
-  How `x` becomes the weight `F_t`.
+  How `x` becomes the weight \\F_t\\.
 
-  - `"none"` (default): `F_t = x_t`, which must lie in \[0, 1\], e.g. a
-    recession dummy.
+  - `"none"` (default): \\F_t = x_t\\, which must lie in \[0, 1\], e.g.
+    a recession dummy.
 
-  - `"logistic"`: `F_t = 1 / (1 + exp(-gamma * x_t))`, increasing in
+  - `"logistic"`: \\F_t = 1 / (1 + \exp(-\gamma x_t))\\, increasing in
     `x`. `x` is not standardised; use `as.numeric(scale(...))` for that.
 
 - gamma:

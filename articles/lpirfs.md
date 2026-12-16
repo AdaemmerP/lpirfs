@@ -1,8 +1,8 @@
 # Get started with lpirfs
 
-A local projection regresses `y[t + h]` on a shock `s[t]` and lags of
-the variables, once for each horizon `h = 0, 1, ..., H` ([Jordà
-2005](#ref-jorda2005)). The coefficients on `s[t]` form the impulse
+A local projection regresses y\_{t+h} on a shock s_t and lags of the
+variables, once for each horizon h = 0, 1, \dots, H ([Jordà
+2005](#ref-jorda2005)). The coefficients on s_t form the impulse
 response. [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
 estimates all of these regressions.
 
@@ -201,7 +201,7 @@ a dummy; `difference = TRUE` adds the difference between the regimes.
 
 [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md) names
 the unit and time variables and the fixed effects; the data are in long
-format. In the simulated `sim_panel`, the true response is `0.5^h`:
+format. In the simulated `sim_panel`, the true response is 0.5^h:
 
 ``` r
 

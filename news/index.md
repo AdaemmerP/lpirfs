@@ -46,7 +46,7 @@
   [`lp_lin()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
   and
   [`lp_nl()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
-  from the variance of the linear combination `d' V d` (Jordà 2005). We
+  from the variance of the linear combination d' V d (Jordà 2005). We
   recommend recomputing results of
   [`lp_lin()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
   and
@@ -157,8 +157,8 @@
   newly treated units and clean controls, before and after the
   treatment. It covers absorbing treatment and treatment that switches
   on and off, variance-weighted and equally weighted effects (regression
-  adjustment), the baseline `y[t - 1]` or a pre-treatment mean,
-  controls, a second treatment as a control and pooled effects, with
+  adjustment), the baseline y\_{t-1} or a pre-treatment mean, controls,
+  a second treatment as a control and pooled effects, with
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) and sup-t bands. New
   data set `sim_did`.
 - The defaults stay `estimator = "ols"`, `bands = "pointwise"` and

@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -115,7 +116,7 @@ applications, the others test the methods added in lpirfs 1.0.</p>
 <td>
 <code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>; Table 4 of the paper,
 approximately</td>
-<td><code>1e-8</code></td>
+<td><span class="math inline">10^{-8}</span></td>
 </tr>
 <tr class="even">
 <td><span class="citation">Montiel Olea and Plagborg-Møller (<a href="#ref-montielolea2019">2019</a>)</span></td>
@@ -129,13 +130,13 @@ approximately</td>
 <td>authors’ Stata code, transcribed to R;
 <code><a href="https://zeileis.codeberg.page/sandwich/reference/NeweyWest.html" class="external-link">sandwich::NeweyWest()</a></code>
 </td>
-<td><code>1e-8</code></td>
+<td><span class="math inline">10^{-8}</span></td>
 </tr>
 <tr class="even">
 <td><span class="citation">Barnichon and Brownlees (<a href="#ref-barnichon2019">2019</a>)</span></td>
 <td><code>estimator = "smooth"</code></td>
 <td>authors’ R code; their Matlab code in Octave</td>
-<td><code>1e-8</code></td>
+<td><span class="math inline">10^{-8}</span></td>
 </tr>
 <tr class="odd">
 <td><span class="citation">Herbst and Johannsen (<a href="#ref-herbst2024">2024</a>)</span></td>
@@ -143,20 +144,20 @@ approximately</td>
 <td>code of <span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>)</span> in Octave; Monte Carlo of
 the paper</td>
 <td>
-<code>1e-10</code>; Monte Carlo error</td>
+<span class="math inline">10^{-10}</span>; Monte Carlo error</td>
 </tr>
 <tr class="even">
 <td><span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>)</span></td>
 <td><code>inference = "bootstrap"</code></td>
 <td>authors’ Matlab code in Octave</td>
-<td><code>1e-10</code></td>
+<td><span class="math inline">10^{-10}</span></td>
 </tr>
 <tr class="odd">
 <td><span class="citation">Montiel Olea and Plagborg-Møller (<a href="#ref-montielolea2021">2021</a>)</span></td>
 <td><code>inference = "bootstrap"</code></td>
 <td>authors’ Matlab code in Octave; Table I of the paper</td>
 <td>
-<code>1e-10</code>; 0.03</td>
+<span class="math inline">10^{-10}</span>; 0.03</td>
 </tr>
 <tr class="even">
 <td><span class="citation">Dube et al. (<a href="#ref-dube2025">2025</a>)</span></td>
@@ -165,7 +166,7 @@ the paper</td>
 Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of
 the paper</td>
 <td>
-<code>1e-8</code>; <code>2.5e-7</code> relative to the stored
+<span class="math inline">10^{-8}</span>; <span class="math inline">2.5 \times 10^{-7}</span> relative to the stored
 floats</td>
 </tr>
 <tr class="odd">
@@ -174,7 +175,7 @@ floats</td>
 <code>inference = "bootstrap"</code> in panels</td>
 <td>fwildclusterboot; Table 2 of the paper</td>
 <td>
-<code>1e-8</code>; Monte Carlo error</td>
+<span class="math inline">10^{-8}</span>; Monte Carlo error</td>
 </tr>
 </tbody>
 </table>
@@ -1387,8 +1388,8 @@ Code
 the same rows. Over all eight specifications and five horizons, the
 largest relative differences are 2.9^{-12} for the estimates and 2^{-13}
 for the standard errors, and the numbers of observations differ by 0.
-The tests repeat this at <code>1e-8</code> when the data can be
-downloaded (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_jst_reference.R" class="external-link">data-raw/make_jst_reference.R</a>).</p>
+The tests repeat this at <span class="math inline">10^{-8}</span> when
+the data can be downloaded (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_jst_reference.R" class="external-link">data-raw/make_jst_reference.R</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="montiel-olea-and-plagborg-møller-2019">Montiel Olea and Plagborg-Møller (2019)<a class="anchor" aria-label="anchor" href="#montiel-olea-and-plagborg-m%C3%B8ller-2019"></a>
@@ -3769,11 +3770,11 @@ Code
 <h3 id="the-monte-carlo-of-the-paper">The Monte Carlo of the paper<a class="anchor" aria-label="anchor" href="#the-monte-carlo-of-the-paper"></a>
 </h3>
 <p><span class="citation">Herbst and Johannsen (<a href="#ref-herbst2024">2024, sec. 3.2</a>)</span> illustrate the bias
-with an AR(1), <code>y[t] = eps[t] + rho y[t - 1] + nu[t]</code>, where
-the researcher observes the shock <code>eps</code> and controls for
-<code>y[t - 1]</code> (<code>lags = lag_lengths(1, shock = 0)</code>).
-The figures repeat their Monte Carlo with <code><a href="../reference/lp.html">lp()</a></code>, 5000
-replications instead of their 1,000,000 (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bias_correction.R" class="external-link">data-raw/sim_bias_correction.R</a>).</p>
+with an AR(1), <span class="math inline">y_t = \varepsilon_t + \rho
+y_{t-1} + \nu_t</span>, where the researcher observes the shock <span class="math inline">\varepsilon_t</span> and controls for <span class="math inline">y_{t-1}</span>
+(<code>lags = lag_lengths(1, shock = 0)</code>). The figures repeat
+their Monte Carlo with <code><a href="../reference/lp.html">lp()</a></code>, 5000 replications instead of
+their 1,000,000 (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bias_correction.R" class="external-link">data-raw/sim_bias_correction.R</a>).</p>
 <details><summary>
 Code
 </summary><div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
@@ -3853,9 +3854,8 @@ Code
 <span><span class="st">  Figure 3 of Herbst and Johannsen (2024, p. 8), with their axis limits."</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="replications_files/figure-html/unnamed-chunk-30-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<p><strong>Original against lpirfs.</strong> The approximate bias
-<code>B_h</code> of eq. (6) against the mean bias of the ordinary local
-projection in the simulation:</p>
+<p><strong>Original against lpirfs.</strong> The approximate bias <span class="math inline">B_h</span> of eq. (6) against the mean bias of the
+ordinary local projection in the simulation:</p>
 <details><summary>
 Code
 </summary><div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
@@ -4483,10 +4483,10 @@ Code
 </tbody>
 </table>
 </div>
-<p>The tests require the mean bias to lie within 25% of <code>B_h</code>
-plus three Monte Carlo errors, and the correction to reduce the absolute
-bias from <code>h = 2</code> on. As in the paper, the correction removes
-most of the bias but adds variance.</p>
+<p>The tests require the mean bias to lie within 25% of <span class="math inline">B_h</span> plus three Monte Carlo errors, and the
+correction to reduce the absolute bias from <span class="math inline">h
+= 2</span> on. As in the paper, the correction removes most of the bias
+but adds variance.</p>
 </div>
 </div>
 <div class="section level2">
@@ -5220,11 +5220,11 @@ of <code>interest_rules_var_data</code> to the federal funds rate and
 for an AR(1): the largest differences relative to the width of the band
 are 1.7^{-13} and 5.2^{-15}.</p>
 <p><strong>Table I of the paper</strong> (p. 1797) reports the coverage
-of 90% intervals in an AR(1) with <code>T = 240</code>. Its column
-LP-LA_b is the lag-augmented local projection with the bootstrap,
-<code><a href="../reference/lp.html">lp()</a></code> with <code>lags = 1</code>. The table uses the wild
-bootstrap, <code><a href="../reference/lp.html">lp()</a></code> draws residuals with replacement; with
-i.i.d. innovations both are valid (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap.R" class="external-link">data-raw/sim_bootstrap.R</a>,
+of 90% intervals in an AR(1) with <span class="math inline">T =
+240</span>. Its column LP-LA_b is the lag-augmented local projection
+with the bootstrap, <code><a href="../reference/lp.html">lp()</a></code> with <code>lags = 1</code>. The
+table uses the wild bootstrap, <code><a href="../reference/lp.html">lp()</a></code> draws residuals with
+replacement; with i.i.d. innovations both are valid (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap.R" class="external-link">data-raw/sim_bootstrap.R</a>,
 <a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bootstrap_octave.R" class="external-link">data-raw/sim_bootstrap_octave.R</a>).</p>
 <details><summary>
 Code
@@ -5912,10 +5912,10 @@ The same with <code><a href="../reference/lp.html">lp()</a></code>:</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The tests download the data: all estimates and the variance-weighted
-standard errors agree to <code>1e-8</code>. The equally weighted
-standard errors of the scripts treat the weights as known; those of
-<code><a href="../reference/lp.html">lp()</a></code> include their estimation and agree with
-<code><a href="https://bcallaway11.github.io/did/reference/att_gt.html" class="external-link">did::att_gt()</a></code> <span class="citation">(<a href="#ref-callaway2021">Callaway and Sant’Anna 2021</a>)</span>.</p>
+standard errors agree to <span class="math inline">10^{-8}</span>. The
+equally weighted standard errors of the scripts treat the weights as
+known; those of <code><a href="../reference/lp.html">lp()</a></code> include their estimation and agree
+with <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html" class="external-link">did::att_gt()</a></code> <span class="citation">(<a href="#ref-callaway2021">Callaway and Sant’Anna 2021</a>)</span>.</p>
 <p><strong>The simulations.</strong> The replication package stores the
 authors’ estimates for each of 200 simulated panels in Section 5 and 200
 in Appendix D, where the treatment switches on and off. Section 5 with
@@ -5953,7 +5953,7 @@ Appendix D
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>The table gives the largest difference per estimator, relative to
 <code>max(1, |stored|)</code>; the do-files store floats with a
-precision of about <code>6e-8</code> (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_sim.R" class="external-link">data-raw/make_lpdid_sim.R</a>).</p>
+precision of about <span class="math inline">6 \times 10^{-8}</span> (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_sim.R" class="external-link">data-raw/make_lpdid_sim.R</a>).</p>
 <details><summary>
 Code
 </summary><div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
@@ -6510,8 +6510,7 @@ Code
 </tbody>
 </table>
 </div>
-<p>The differences in Appendix D are by design. At <code>h = -2</code>,
-the control <code>y[t - 1] - y[t - 2]</code> reproduces the outcome; the
+<p>The differences in Appendix D are by design. At <span class="math inline">h = -2</span>, the control <span class="math inline">y_{t-1} - y_{t-2}</span> reproduces the outcome; the
 do-files store a missing value, <code><a href="../reference/lp.html">lp()</a></code> the value 0. And the
 PMD estimators of <code><a href="../reference/lp.html">lp()</a></code> require, as the Stata command
 <code>lpdid</code>, that the periods of the pre-treatment mean are
@@ -7411,9 +7410,9 @@ Code
 Section 5.</p>
 <p><strong>Figure 3: banking deregulation and the labor share.</strong>
 Specification (A) has no controls; (B) controls for the changes of the
-other reform from <code>t - 4</code> to <code>t + h</code>; (C) adds
-lags of the labor share; (D) adds four lags of real state GDP, the
-corporate tax rate and union membership:</p>
+other reform from <span class="math inline">t - 4</span> to <span class="math inline">t + h</span>; (C) adds lags of the labor share; (D)
+adds four lags of real state GDP, the corporate tax rate and union
+membership:</p>
 <div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">bank</span>,</span>
@@ -7466,8 +7465,8 @@ democratization on log GDP per capita times 100, with the data of <span class="c
 Panel 1 compares new democracies with countries that were autocracies in
 <code>t - 1</code> and <code>t</code>; panels 2 to 4 require 20 years
 without a change before <code>t</code>, panel 3 also clean controls up
-to <code>t + h</code>, and panel 4 weights all democratizations
-equally:</p>
+to <span class="math inline">t + h</span>, and panel 4 weights all
+democratizations equally:</p>
 <div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">ddcg</span>,</span>
@@ -8193,8 +8192,8 @@ test is inverted into a band as in boottest <span class="citation">(<a href="#re
 0.14.3, Fischer and Roodman, GPL-3) implements the same bootstrap for
 <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> regressions. Its <code>boottest()</code> runs on the
 LP-DiD regressions of eight units of <code>sim_did</code> (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_fwcb.R" class="external-link">data-raw/make_wild_fwcb.R</a>).
-With eight clusters, both enumerate all 2^8 = 256 sign vectors, so the
-bands must agree exactly:</p>
+With eight clusters, both enumerate all <span class="math inline">2^8 =
+256</span> sign vectors, so the bands must agree exactly:</p>
 <div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fwcb</span> <span class="op">&lt;-</span> <span class="fu">fixture</span><span class="op">(</span><span class="st">"wild_fwcb.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">did_enumerated</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -8764,12 +8763,13 @@ Code
 </tbody>
 </table>
 </div>
-<p>At <code>h = 2</code> and 90%, fwildclusterboot returns no band;
-there the band of <code><a href="../reference/lp.html">lp()</a></code> agrees with a transcription with
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_reference.R" class="external-link">data-raw/make_wild_reference.R</a>),
-against which the tests check all cases to <code>1e-8</code>. With 9999
-random draws, p-values differ by at most 0.003 and the ends of the bands
-by at most 0.06 standard errors, which is simulation error.</p>
+<p>At <span class="math inline">h = 2</span> and 90%, fwildclusterboot
+returns no band; there the band of <code><a href="../reference/lp.html">lp()</a></code> agrees with a
+transcription with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>
+(<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_reference.R" class="external-link">data-raw/make_wild_reference.R</a>),
+against which the tests check all cases to <span class="math inline">10^{-8}</span>. With 9999 random draws, p-values
+differ by at most 0.003 and the ends of the bands by at most 0.06
+standard errors, which is simulation error.</p>
 <p><strong>Table 2 of the paper</strong> (p. 419) reports how often
 tests of a true null reject at 5% with <code>G</code> clusters of 30
 observations. Row 3 uses clustered standard errors, row 13 the wild

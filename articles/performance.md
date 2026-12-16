@@ -18,7 +18,7 @@ point estimates agree, except for two-stage least squares and the
 observed shock with states, where the versions use different lags and
 regime labels.
 
-| Model | 0.2.6 | 1.0 | Times faster |
+| Model | 0.2.6 | 1.0 | Speedup |
 |----|----|----|----|
 | Jordà ([2005](#ref-jorda2005)): three variables, 4 lags, horizons 0-12 | 0.90 s | 8.5 ms | 110 |
 | same, two states | 0.88 s | 11 ms | 83 |
@@ -102,7 +102,7 @@ in panels
 ([`fixest::setFixest_nthreads()`](https://lrberge.github.io/fixest/reference/setFixest_nthreads.html))
 and the bootstrap (`lp_options(threads = )`). [Parallel
 computing](https://adaemmerp.github.io/lpirfs/articles/parallel.md)
-shows how these threads affect the run time and how to run many calls of
+shows how to run many calls of
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) in
 parallel.
 

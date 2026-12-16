@@ -11,15 +11,15 @@ methods added in lpirfs 1.0.
 |----|----|----|----|
 | Jordà ([2005](#ref-jorda2005)) | `recursive(method = "jorda")` | figures only |  |
 | Ramey and Zubairy ([2018](#ref-ramey2018)) | [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) | figures only |  |
-| Jordà et al. ([2020](#ref-jorda2020)) | [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md) with [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) | [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html); Table 4 of the paper, approximately | `1e-8` |
+| Jordà et al. ([2020](#ref-jorda2020)) | [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md) with [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) | [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html); Table 4 of the paper, approximately | 10^{-8} |
 | Montiel Olea and Plagborg-Møller ([2019](#ref-montielolea2019)) | `bands = "supt"` | authors’ Matlab code in GNU Octave | Monte Carlo error |
-| Inoue et al. ([2026](#ref-inoue2026)) | `significance = TRUE` | authors’ Stata code, transcribed to R; [`sandwich::NeweyWest()`](https://zeileis.codeberg.page/sandwich/reference/NeweyWest.html) | `1e-8` |
-| Barnichon and Brownlees ([2019](#ref-barnichon2019)) | `estimator = "smooth"` | authors’ R code; their Matlab code in Octave | `1e-8` |
-| Herbst and Johannsen ([2024](#ref-herbst2024)) | `estimator = "bias_corrected"` | code of Montiel Olea et al. ([2026](#ref-montielolea2026)) in Octave; Monte Carlo of the paper | `1e-10`; Monte Carlo error |
-| Montiel Olea et al. ([2026](#ref-montielolea2026)) | `inference = "bootstrap"` | authors’ Matlab code in Octave | `1e-10` |
-| Montiel Olea and Plagborg-Møller ([2021](#ref-montielolea2021)) | `inference = "bootstrap"` | authors’ Matlab code in Octave; Table I of the paper | `1e-10`; 0.03 |
-| Dube et al. ([2025](#ref-dube2025)) | [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md) | authors’ R code; authors’ estimates in their simulations; their Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of the paper | `1e-8`; `2.5e-7` relative to the stored floats |
-| Cameron et al. ([2008](#ref-cameron2008)) | `inference = "bootstrap"` in panels | fwildclusterboot; Table 2 of the paper | `1e-8`; Monte Carlo error |
+| Inoue et al. ([2026](#ref-inoue2026)) | `significance = TRUE` | authors’ Stata code, transcribed to R; [`sandwich::NeweyWest()`](https://zeileis.codeberg.page/sandwich/reference/NeweyWest.html) | 10^{-8} |
+| Barnichon and Brownlees ([2019](#ref-barnichon2019)) | `estimator = "smooth"` | authors’ R code; their Matlab code in Octave | 10^{-8} |
+| Herbst and Johannsen ([2024](#ref-herbst2024)) | `estimator = "bias_corrected"` | code of Montiel Olea et al. ([2026](#ref-montielolea2026)) in Octave; Monte Carlo of the paper | 10^{-10}; Monte Carlo error |
+| Montiel Olea et al. ([2026](#ref-montielolea2026)) | `inference = "bootstrap"` | authors’ Matlab code in Octave | 10^{-10} |
+| Montiel Olea and Plagborg-Møller ([2021](#ref-montielolea2021)) | `inference = "bootstrap"` | authors’ Matlab code in Octave; Table I of the paper | 10^{-10}; 0.03 |
+| Dube et al. ([2025](#ref-dube2025)) | [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md) | authors’ R code; authors’ estimates in their simulations; their Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of the paper | 10^{-8}; 2.5 \times 10^{-7} relative to the stored floats |
+| Cameron et al. ([2008](#ref-cameron2008)) | `inference = "bootstrap"` in panels | fwildclusterboot; Table 2 of the paper | 10^{-8}; Monte Carlo error |
 
 The results of the authors’ code were computed once by the scripts in
 [data-raw/](https://github.com/adaemmerp/lpirfs/tree/master/data-raw)
@@ -683,7 +683,7 @@ fixest_diff <- c(
 the comparison with `feols()` on the same rows. Over all eight
 specifications and five horizons, the largest relative differences are
 2.9^{-12} for the estimates and 2^{-13} for the standard errors, and the
-numbers of observations differ by 0. The tests repeat this at `1e-8`
+numbers of observations differ by 0. The tests repeat this at 10^{-8}
 when the data can be downloaded
 ([data-raw/make_jst_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_jst_reference.R)).
 
@@ -1140,11 +1140,12 @@ show_table(
 ### The Monte Carlo of the paper
 
 Herbst and Johannsen ([2024, sec. 3.2](#ref-herbst2024)) illustrate the
-bias with an AR(1), `y[t] = eps[t] + rho y[t - 1] + nu[t]`, where the
-researcher observes the shock `eps` and controls for `y[t - 1]`
-(`lags = lag_lengths(1, shock = 0)`). The figures repeat their Monte
-Carlo with [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md),
-5000 replications instead of their 1,000,000
+bias with an AR(1), y_t = \varepsilon_t + \rho y\_{t-1} + \nu_t, where
+the researcher observes the shock \varepsilon_t and controls for
+y\_{t-1} (`lags = lag_lengths(1, shock = 0)`). The figures repeat their
+Monte Carlo with
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md), 5000
+replications instead of their 1,000,000
 ([data-raw/sim_bias_correction.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_bias_correction.R)).
 
 Code
@@ -1234,9 +1235,8 @@ with_source(
 
 ![](replications_files/figure-html/unnamed-chunk-30-1.png)
 
-**Original against lpirfs.** The approximate bias `B_h` of eq. (6)
-against the mean bias of the ordinary local projection in the
-simulation:
+**Original against lpirfs.** The approximate bias B_h of eq. (6) against
+the mean bias of the ordinary local projection in the simulation:
 
 Code
 
@@ -1289,9 +1289,9 @@ cbind(
 | 10 | −0.0738 | −0.0794 | −0.00569 | 0.00383 | −0.00977 |
 | 20 | −0.111 | −0.111 | −0.000104 | 0.00435 | −0.0104 |
 
-The tests require the mean bias to lie within 25% of `B_h` plus three
+The tests require the mean bias to lie within 25% of B_h plus three
 Monte Carlo errors, and the correction to reduce the absolute bias from
-`h = 2` on. As in the paper, the correction removes most of the bias but
+h = 2 on. As in the paper, the correction removes most of the bias but
 adds variance.
 
 ## Montiel Olea, Plagborg-Møller, Qian and Wolf (2026)
@@ -1516,8 +1516,8 @@ the largest differences relative to the width of the band are 1.7^{-13}
 and 5.2^{-15}.
 
 **Table I of the paper** (p. 1797) reports the coverage of 90% intervals
-in an AR(1) with `T = 240`. Its column LP-LA_b is the lag-augmented
-local projection with the bootstrap,
+in an AR(1) with T = 240. Its column LP-LA_b is the lag-augmented local
+projection with the bootstrap,
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) with
 `lags = 1`. The table uses the wild bootstrap,
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) draws
@@ -1657,8 +1657,8 @@ fit <- lp(
 ```
 
 The tests download the data: all estimates and the variance-weighted
-standard errors agree to `1e-8`. The equally weighted standard errors of
-the scripts treat the weights as known; those of
+standard errors agree to 10^{-8}. The equally weighted standard errors
+of the scripts treat the weights as known; those of
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) include
 their estimation and agree with
 [`did::att_gt()`](https://bcallaway11.github.io/did/reference/att_gt.html)
@@ -1708,7 +1708,7 @@ lp(
 
 The table gives the largest difference per estimator, relative to
 `max(1, |stored|)`; the do-files store floats with a precision of about
-`6e-8`
+6 \times 10^{-8}
 ([data-raw/make_lpdid_sim.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_lpdid_sim.R)).
 
 Code
@@ -1754,11 +1754,10 @@ show_table(
 | PMD LP-DiD | 4000 | 1.5 | 3600 | 0 |
 | Reweighted PMD LP-DiD | 4000 | 1.5 | 3600 | 0 |
 
-The differences in Appendix D are by design. At `h = -2`, the control
-`y[t - 1] - y[t - 2]` reproduces the outcome; the do-files store a
-missing value,
-[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) the value
-0. And the PMD estimators of
+The differences in Appendix D are by design. At h = -2, the control
+y\_{t-1} - y\_{t-2} reproduces the outcome; the do-files store a missing
+value, [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) the
+value 0. And the PMD estimators of
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) require, as
 the Stata command `lpdid`, that the periods of the pre-treatment mean
 are themselves free of changes, which the do-files require for fewer
@@ -1809,7 +1808,7 @@ gt::gt(wide, groupname_col = "table", rowname_col = "row") |>
 
 **Figure 3: banking deregulation and the labor share.** Specification
 (A) has no controls; (B) controls for the changes of the other reform
-from `t - 4` to `t + h`; (C) adds lags of the labor share; (D) adds four
+from t - 4 to t + h; (C) adds lags of the labor share; (D) adds four
 lags of real state GDP, the corporate tax rate and union membership:
 
 ``` r
@@ -1871,7 +1870,7 @@ GDP per capita times 100, with the data of Acemoglu et al.
 ([2019](#ref-acemoglu2019)) and four lags of the outcome. Panel 1
 compares new democracies with countries that were autocracies in `t - 1`
 and `t`; panels 2 to 4 require 20 years without a change before `t`,
-panel 3 also clean controls up to `t + h`, and panel 4 weights all
+panel 3 also clean controls up to t + h, and panel 4 weights all
 democratizations equally:
 
 ``` r
@@ -2064,12 +2063,12 @@ show_table(bands, group = "h", digits = 6)
 
 [TABLE]
 
-At `h = 2` and 90%, fwildclusterboot returns no band; there the band of
+At h = 2 and 90%, fwildclusterboot returns no band; there the band of
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) agrees with
 a transcription with [`lm()`](https://rdrr.io/r/stats/lm.html) and
 [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
 ([data-raw/make_wild_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_wild_reference.R)),
-against which the tests check all cases to `1e-8`. With 9999 random
+against which the tests check all cases to 10^{-8}. With 9999 random
 draws, p-values differ by at most 0.003 and the ends of the bands by at
 most 0.06 standard errors, which is simulation error.
 

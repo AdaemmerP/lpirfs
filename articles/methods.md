@@ -13,13 +13,14 @@ library(lpirfs)
 
 ## One regression per horizon
 
-For an observed shock `s` and an outcome `y`,
+For an observed shock s and an outcome y,
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) estimates
-for each horizon `h = 0, 1, ..., H`
+for each horizon h = 0, 1, \dots, H
 
-    y[t + h] = a + b_h s[t] + lags 1, ..., p of y, s and the controls + e[t + h]
+y\_{t+h} = \alpha_h + \beta_h s_t + \text{lags } 1, \dots, p \text{ of }
+y, s \text{ and the controls} + e\_{h,t+h}
 
-and reports `b_h` as the response ([Jordà 2005](#ref-jorda2005)). Each
+and reports \beta_h as the response ([Jordà 2005](#ref-jorda2005)). Each
 horizon uses all observations available to it;
 `lp_options(sample = "fixed")` uses those of the largest horizon
 throughout.
@@ -57,10 +58,10 @@ name them in `controls`.
 
 ## Lags and lag augmentation
 
-With the shock in `t`, the lags `1, ..., p` make the regression a
+With the shock in t, the lags 1, \dots, p make the regression a
 lag-augmented local projection ([Montiel Olea and Plagborg-Møller
-2021](#ref-montielolea2021)) if `p` is at least the lag order of the
-data. Heteroskedasticity-robust standard errors are then valid at all
+2021](#ref-montielolea2021)) if p is at least the lag order of the data.
+Heteroskedasticity-robust standard errors are then valid at all
 horizons, without a correction for serial correlation.
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) adds no lag
 beyond `lags`, so choose it generously.
@@ -102,12 +103,13 @@ such as a narrative series or a high-frequency surprise.
 **Recursive identification.**
 [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md)
 orders the variables as the outcomes, or as `order`. With
-`method = "controls"`, the default, the projection for the shock to
-`x_s` controls for the variables ordered before it in `t`:
+`method = "controls"`, the default, the projection for the shock to x_s
+controls for the variables ordered before it in t:
 
-    y[t + h] = a + b_h x_s[t] + sum of c_j x_j[t] for j before s + lags + e[t + h]
+y\_{t+h} = \alpha_h + \beta_h x\_{s,t} + \sum\_{j \< s} \gamma\_{h,j}
+x\_{j,t} + \text{lags} + e\_{h,t+h}
 
-`b_h` is the response to a shock that moves `x_s` by one unit on impact;
+\beta_h is the response to a shock that moves x_s by one unit on impact;
 in population it equals that of a VAR with the same ordering
 ([Plagborg-Møller and Wolf 2021](#ref-plagborgmoller2021)). With
 `method = "jorda"`, the responses are the coefficients on the first lags
@@ -151,10 +153,10 @@ instruments.
 
 ## Transformations of the outcome
 
-`transform` sets the left-hand side: `"level"` is `y[t + h]`,
-`"long_diff"` is `y[t + h] - y[t - 1]` and `"cumulative"` is
-`y[t] + ... + y[t + h]`. With `lags >= 1`, `"long_diff"` gives the same
-responses as `"level"`, because `y[t - 1]` is a regressor:
+`transform` sets the left-hand side: `"level"` is y\_{t+h},
+`"long_diff"` is y\_{t+h} - y\_{t-1} and `"cumulative"` is y_t + \dots +
+y\_{t+h}. With `lags >= 1`, `"long_diff"` gives the same responses as
+`"level"`, because y\_{t-1} is a regressor:
 
 ``` r
 
@@ -205,7 +207,7 @@ standard errors from the model;
 | Model | Default |
 |----|----|
 | Time series with an observed shock, [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md) or [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md), at least one lag of the shock, without [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) | `"HC1"`, heteroskedasticity-robust |
-| Time series with [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md), without lags of the shock, or with `recursive(method = "jorda")` | `"NW"`, Newey-West with bandwidth `h` |
+| Time series with [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md), without lags of the shock, or with `recursive(method = "jorda")` | `"NW"`, Newey-West with bandwidth h |
 | Panel | `"cluster"`, by unit |
 
 The first row is the lag-augmented local projection; for
@@ -228,13 +230,13 @@ known.
 
 [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) lets
 the response differ between two regimes. Without `transition`, its
-expression is the weight `F_t` of the second regime, for example a
-logical condition. With `transition = "logistic"`, the weight is
-`F_t = 1 / (1 + exp(-gamma x_t))`, so high values of `x` belong to the
-second regime, `labels[2]`; `x` is not standardised. The weight is
-lagged by one period by default. The shock and all regressors except the
-constant are interacted with `1 - F_t` and `F_t`; `difference = TRUE`
-adds the difference between the regimes.
+expression is the weight F_t of the second regime, for example a logical
+condition. With `transition = "logistic"`, the weight is F_t = 1 / (1 +
+\exp(-\gamma x_t)), so high values of `x` belong to the second regime,
+`labels[2]`; `x` is not standardised. The weight is lagged by one period
+by default. The shock and all regressors except the constant are
+interacted with 1 - F_t and F_t; `difference = TRUE` adds the difference
+between the regimes.
 
 If the state itself responds to the shock, the responses are those to
 small shocks only ([Gonçalves et al. 2024](#ref-goncalves2024)). The
@@ -288,16 +290,15 @@ For a binary treatment that units adopt at different times,
 `identify = diff_in_diff()` estimates the dynamic effect by LP-DiD
 ([Dube et al. 2025](#ref-dube2025)). The regression at horizon `h` is
 
-``` math
-y_{i,t+h} - y_{i,t-1} = \delta^h_t + \beta^h \Delta D_{it} + e^h_{it},
-```
+y\_{i,t+h} - y\_{i,t-1} = \delta^h_t + \beta^h \Delta D\_{it} +
+e^h\_{it},
 
-where $`\Delta D_{it} = 1`$ marks units entering treatment in $`t`$. The
-sample holds only the newly treated and the *clean controls*, units
-whose outcome from $`t - 1`$ to $`t + h`$ no treatment moves. Units
-treated earlier never serve as controls, which avoids the negative
-weights of two-way fixed effects under staggered treatment ([Dube et al.
-2025, sec. 2](#ref-dube2025)).
+where \Delta D\_{it} = 1 marks units entering treatment in t. The sample
+holds only the newly treated and the *clean controls*, units whose
+outcome from t - 1 to t + h no treatment moves. Units treated earlier
+never serve as controls, which avoids the negative weights of two-way
+fixed effects under staggered treatment ([Dube et al. 2025, sec.
+2](#ref-dube2025)).
 
 ``` r
 
@@ -318,10 +319,11 @@ autoplot(fit)
 
 ![](methods_files/figure-html/unnamed-chunk-10-1.png)
 
-The horizons `-pre, ..., -2` are consistent with parallel trends if they
-are near zero, but do not prove them. The estimates are causal under no
-anticipation and parallel trends between treated and clean controls,
-conditional on any controls (Assumptions 1 and 2, Section 4.1).
+The horizons -\text{pre}, \dots, -2 are consistent with parallel trends
+if they are near zero, but do not prove them. The estimates are causal
+under no anticipation and parallel trends between treated and clean
+controls, conditional on any controls (Assumptions 1 and 2, Section
+4.1).
 
 **Weights.** `weights = "variance"` (default) gives a weighted average
 of the effects of the treatment cohorts with positive weights (eq. 10).
@@ -330,8 +332,8 @@ regression adjustment on the clean controls (Sections 3.3 and 4.1.1).
 The two agree when all cohorts have the same effect; otherwise equal
 weights cost precision.
 
-**Baseline.** `baseline = 1` compares with $`y_{t-1}`$; `baseline = k`
-or `"all"` with the mean of the last `k` or all earlier periods (Section
+**Baseline.** `baseline = 1` compares with y\_{t-1}; `baseline = k` or
+`"all"` with the mean of the last `k` or all earlier periods (Section
 3.4). This can be more precise with a less persistent outcome but needs
 parallel trends over a longer period. Choose it before looking at the
 estimates.
@@ -340,13 +342,13 @@ estimates.
 models; controls must not respond to the treatment.
 
 **Treatment that switches on and off.** With `stable_after = L`, the
-effect of a change is assumed constant after `L` periods. A unit is
-clean if its treatment did not change in the `L` periods before `t` and,
-by default, does not change up to `t + h`; `future` and `control` relax
-these conditions (see
+effect of a change is assumed constant after L periods. A unit is clean
+if its treatment did not change in the L periods before t and, by
+default, does not change up to t + h; `future` and `control` relax these
+conditions (see
 [`?diff_in_diff`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md)).
 Acemoglu et al. ([2019](#ref-acemoglu2019)) argue that conditioning on
-treatment after `t` can bias the estimate when units select into
+treatment after t can bias the estimate when units select into
 treatment, and Dube et al. ([2025, fig. 4](#ref-dube2025)) show both
 versions.
 
@@ -547,7 +549,7 @@ autoplot(fit)
 **Significance bands** ([Inoue et al. 2026, sec. 6](#ref-inoue2026)) ask
 whether the shock could have had no effect at any horizon. They are
 drawn around zero; if the response leaves its band at any horizon, this
-hypothesis is rejected at level `1 - level`. Their standard error is
+hypothesis is rejected at level 1 - `level`. Their standard error is
 that under the hypothesis, with Newey-West and bandwidth `horizons`, and
 the critical value is Bonferroni’s over the horizons.
 
@@ -570,10 +572,10 @@ bands are available for time series with an observed shock,
 
 In small samples, local projections are biased, mostly towards less
 persistent effects. Herbst and Johannsen ([2024, sec.
-3](#ref-herbst2024)) derive the part of order `1/T` for an observed
-shock: it depends on the responses at earlier horizons and the
-autocovariances of the controls. Their correction (eq. 11) removes it
-horizon by horizon, leaving the impact response as it is.
+3](#ref-herbst2024)) derive the part of order 1/T for an observed shock:
+it depends on the responses at earlier horizons and the autocovariances
+of the controls. Their correction (eq. 11) removes it horizon by
+horizon, leaving the impact response as it is.
 `estimator = "bias_corrected"` applies it; with
 [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md)
 the controls include the variables ordered before the shock, as in the
@@ -641,8 +643,9 @@ VI.A](#ref-montielolea2026)):
     [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) repeats
     the whole estimation and computes the t statistic of each response
     around the response of the VAR.
-4.  The band is estimate − std.error · q(1 − α/2) to estimate −
-    std.error · q(α/2), with the quantiles `q` of these t statistics. It
+4.  The band is \hat\beta_h - \widehat{\text{se}}\_h\\ q_h(1 - \alpha/2)
+    to \hat\beta_h - \widehat{\text{se}}\_h\\ q_h(\alpha/2), with the
+    quantiles q_h of these t statistics and \alpha = 1 - `level`. It
     need not be symmetric and corrects part of the small-sample bias.
 
 With `bands = "supt"`, the pointwise level is lowered until the bands
@@ -706,7 +709,7 @@ units ([MacKinnon and Webb 2017](#ref-mackinnon2017); [MacKinnon et al.
 therefore uses the wild cluster bootstrap-t with the null imposed
 ([Cameron et al. 2008](#ref-cameron2008)):
 
-1.  To test whether the response equals $`b`$,
+1.  To test whether the response equals b,
     [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
     estimates the regression under this null.
 2.  Each sample rebuilds the outcome from its fitted values and
@@ -714,9 +717,9 @@ therefore uses the wild cluster bootstrap-t with the null imposed
     random sign, which keeps the dependence within clusters.
 3.  On each sample,
     [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
-    computes the clustered t statistic for $`b`$.
-4.  $`b`$ is rejected if the t statistic of the data lies in the outer
-    `1 - level` of these statistics, half in each tail ([Roodman et al.
+    computes the clustered t statistic for b.
+4.  b is rejected if the t statistic of the data lies in the outer 1 -
+    `level` of these statistics, half in each tail ([Roodman et al.
     2019](#ref-roodman2019), eq. 19).
 
 The band is the set of values not rejected, found by search and
@@ -724,7 +727,7 @@ bisection as in boottest ([Roodman et al. 2019, sec.
 3.5](#ref-roodman2019)). The same signs serve all horizons, outcomes and
 pooled windows.
 
-- With $`G`$ clusters and $`2^G`$ at most `boot_reps`,
+- With G clusters and 2^G at most `boot_reps`,
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) uses all
   sign vectors, so the bands do not depend on the seed. With very few
   clusters, `lp_options(boot_weights = "webb")` gives more distinct
@@ -753,7 +756,7 @@ Each horizon has its own regression, so responses can look jagged. With
 B-splines in the horizon, estimated by generalised ridge regression
 ([Barnichon and Brownlees 2019](#ref-barnichon2019)). The penalty on
 differences of order `smooth_order` (default 3) pulls the response
-towards a polynomial of degree `smooth_order - 1`; `lambda = 0` gives
+towards a polynomial of degree `smooth_order` - 1; `lambda = 0` gives
 the ordinary local projection. Only the response is smoothed, not the
 controls. Cross-validation over blocks of shock dates chooses `lambda`;
 [`lp_options()`](https://adaemmerp.github.io/lpirfs/reference/lp_options.md)

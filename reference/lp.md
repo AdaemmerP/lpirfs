@@ -1,8 +1,8 @@
 # Estimate impulse responses with local projections
 
 `lp()` estimates impulse responses by local projections (Jorda 2005):
-for each horizon `h = 0, ..., horizons`, one regression of the outcome
-in `t + h` on the shock in `t` and lags of the variables. Standard
+for each horizon \\h = 0, \dots, H\\, one regression of the outcome in
+\\t + h\\ on the shock in \\t\\ and lags of the variables. Standard
 errors come from the influence functions of the responses. The article
 [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html)
 explains each option in detail.
@@ -87,8 +87,8 @@ lp(
 
 - horizons:
 
-  The largest horizon `H`; responses are estimated for
-  `h = 0, 1, ..., H`, with
+  The largest horizon \\H\\; responses are estimated for \\h = 0, 1,
+  \dots, H\\, with
   [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md)
   also for the horizons before the treatment.
 
@@ -113,9 +113,9 @@ lp(
 
 - transform:
 
-  The outcome at horizon `h`: `"level"` is `y[t + h]`, `"long_diff"` is
-  `y[t + h] - y[t - 1]` and `"cumulative"` is `y[t] + ... + y[t + h]`;
-  see the section on transformations.
+  The outcome at horizon \\h\\: `"level"` is \\y\_{t+h}\\, `"long_diff"`
+  is \\y\_{t+h} - y\_{t-1}\\ and `"cumulative"` is \\y_t + \dots +
+  y\_{t+h}\\; see the section on transformations.
 
 - shock_size:
 
@@ -215,10 +215,10 @@ chooses it by an information criterion.
 
 With [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md),
 the shock and all regressors except the constant are interacted with the
-regime weights `1 - F_t` and `F_t`. The result has one row per regime
-and, with `difference = TRUE`, one for their difference. If the state
-itself responds to the shock, the responses are those to small shocks
-(Gonçalves, Herrera, Kilian and Pesavento 2024).
+regime weights \\1 - F_t\\ and \\F_t\\. The result has one row per
+regime and, with `difference = TRUE`, one for their difference. If the
+state itself responds to the shock, the responses are those to small
+shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
 
 ## Panels
 
@@ -237,17 +237,17 @@ estimates (Nickell 1981).
 
 With `identify = diff_in_diff(pre = ...)`, `shock` is a binary treatment
 and [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md)
-needs `fe = "time"`. For `h = -pre, ..., horizons`, `lp()` regresses
-`y[t + h] - y[t - 1]` on the indicator of units entering treatment in
-`t`, among newly treated units and clean controls. `lags` may be left
-out.
+needs `fe = "time"`. For \\h = -\mathrm{pre}, \dots, H\\, `lp()`
+regresses \\y\_{t+h} - y\_{t-1}\\ on the indicator of units entering
+treatment in \\t\\, among newly treated units and clean controls. `lags`
+may be left out.
 [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md)
 describes the samples, weights and baselines.
 
 ## Transformations
 
 With `lags >= 1`, `"long_diff"` gives the same responses as `"level"`,
-because `y[t - 1]` is among the regressors. For the long difference on
+because \\y\_{t-1}\\ is among the regressors. For the long difference on
 lags of the first difference (Jorda and Taylor 2025), use the first
 difference as outcome with `transform = "cumulative"`.
 
@@ -268,8 +268,8 @@ With `shock_size = "sd"`, the standard deviation is treated as known.
 ## Estimators, bands and bootstrap
 
 - `estimator = "bias_corrected"` removes the small-sample bias of order
-  `1/T` (Herbst and Johannsen 2024). Standard errors stay those of least
-  squares;
+  \\1/T\\ (Herbst and Johannsen 2024). Standard errors stay those of
+  least squares;
   [`glance()`](https://generics.r-lib.org/reference/glance.html) keeps
   the uncorrected responses in `ols.estimate`. For time series with an
   observed shock or `recursive(method = "controls")`, `lags >= 1` and no
