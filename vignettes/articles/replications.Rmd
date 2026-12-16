@@ -221,13 +221,12 @@ p <- autoplot(fit) +
     scales = "free_y",
     labeller = ggplot2::labeller(shock = function(s) paste("Shock:", s))
   ) +
-  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
   ggplot2::labs(x = "Quarter") +
   theme_replication()
 with_source(
   p,
   "Replicates Figure 5 of Jordà (2005, p. 176): shocks in the
-  rows, quarters counted from 1 at impact."
+  rows, impact at quarter 0 (quarter 1 in the paper)."
 )
 ```
 
@@ -264,7 +263,7 @@ p <- ggplot2::ggplot(irf_state, ggplot2::aes(h, estimate, colour = state)) +
   ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
   ggplot2::geom_line() +
   ggplot2::facet_grid(outcome ~ ., scales = "free_y") +
-  ggplot2::scale_x_continuous(breaks = c(0, 3, 7, 11), labels = c(1, 4, 8, 12)) +
+  ggplot2::scale_x_continuous(breaks = seq(0, 10, 2)) +
   ggplot2::scale_colour_manual(
     values = c(`low inflation` = "#0072B2", `high inflation` = "#E69F00"),
     breaks = c("low inflation", "high inflation")
@@ -312,8 +311,8 @@ fit_bp <- lp(
 ```
 
 ```{r, fold = TRUE, fig.height = golden(1, 2, extra = 1.6)}
-# Government spending and GDP side by side, GDP in dollars per dollar and
-# quarters counted from 1 at impact, as in Ramey and Zubairy (2018)
+# Government spending and GDP side by side, GDP in dollars per dollar as in
+# Ramey and Zubairy (2018); impact at quarter 0, which the paper counts as 1
 rz_figure <- function(fit) {
   irf <- tidy(fit)
   irf <- irf[irf$outcome %in% c("Gov", "GDP"), ]
@@ -328,7 +327,7 @@ rz_figure <- function(fit) {
   )
   irf$state <- factor(irf$state, c("linear", "recession", "expansion"))
   colours <- c(linear = "grey20", recession = "#0072B2", expansion = "#E69F00")
-  ggplot2::ggplot(irf, ggplot2::aes(h + 1, estimate)) +
+  ggplot2::ggplot(irf, ggplot2::aes(h, estimate)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
     ggplot2::geom_ribbon(
       ggplot2::aes(ymin = conf.low, ymax = conf.high, fill = state),
@@ -337,7 +336,7 @@ rz_figure <- function(fit) {
     ggplot2::geom_line(ggplot2::aes(colour = state)) +
     ggplot2::facet_wrap(~outcome, scales = "free_y") +
     ggplot2::scale_colour_manual(values = colours, aesthetics = c("colour", "fill")) +
-    ggplot2::scale_x_continuous(breaks = c(1, 5, 10, 15, 20)) +
+    ggplot2::scale_x_continuous(breaks = seq(0, 20, 5)) +
     ggplot2::labs(x = "Quarter", y = NULL, colour = NULL, fill = NULL,
                   caption = "95% bands") +
     theme_replication(
