@@ -31,6 +31,7 @@ reference:
   - iv
   - diff_in_diff
   - state
+  - asymmetry
   - panel
   - select_lags
   - lag_lengths

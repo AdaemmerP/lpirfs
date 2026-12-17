@@ -4,7 +4,9 @@
 #' shock (columns) and a band for each confidence level, the narrower bands
 #' darker. With [state()], each regime has its own colour, named by the
 #' `labels` of [state()]: blue for the regime of low values of the state
-#' variable, orange for high values and grey for the difference. The colours
+#' variable, orange for high values and grey for the difference. With
+#' [asymmetry()], the responses to positive and negative shocks are blue and
+#' orange, their sum or difference grey. The colours
 #' carry no meaning such as good or bad times and remain distinguishable with
 #' colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 #' [ggplot2::scale_colour_manual()] as in the examples. The bands are
@@ -17,6 +19,9 @@
 #' @param state <[`tidy-select`][tidyselect::language]> For a model with
 #'   [state()], the regimes to show, by their `labels`, and `difference` if
 #'   it was estimated; all if `NULL`.
+#' @param asymmetry <[`tidy-select`][tidyselect::language]> For a model with
+#'   [asymmetry()], the responses to show: `positive`, `negative` and `sum`
+#'   or `difference` if it was estimated; all if `NULL`.
 #' @param significance If `TRUE`, add dashed significance bands around zero
 #'   for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
 #'   Figure 4); see the section in [lp()].
@@ -75,6 +80,7 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
                                                      outcome = NULL,
                                                      shock = NULL,
                                                      state = NULL,
+                                                     asymmetry = NULL,
                                                      significance = FALSE,
                                                      ...) {
   sp <- object@spec
@@ -83,11 +89,21 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
   outs <- select_names(rlang::enquo(outcome), sp@outcome, "outcome")
   shks <- select_names(rlang::enquo(shock), sp@shock, "shock")
   state <- rlang::enquo(state)
-  regimes <- if (is.null(sp@state)) NULL else colnames(regime_contrasts(sp))
-  if (is.null(regimes) && !rlang::quo_is_null(state)) {
+  asymmetry <- rlang::enquo(asymmetry)
+  is_asym <- !is.null(sp@asymmetry)
+  regimes <- if (is.null(sp@state) && !is_asym) NULL else
+    colnames(regime_contrasts(sp))
+  if (is.null(sp@state) && !rlang::quo_is_null(state)) {
     cli_abort(c(
       "{.arg state} can only be chosen for a model with {.fn state}.",
       "i" = "Leave {.arg state} as {.code NULL}."
+    ))
+  }
+  if (!is_asym && !rlang::quo_is_null(asymmetry)) {
+    cli_abort(c(
+      "{.arg asymmetry} can only be chosen for a model with
+       {.fn asymmetry}.",
+      "i" = "Leave {.arg asymmetry} as {.code NULL}."
     ))
   }
 
@@ -95,8 +111,10 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
   d <- tidy(object, conf.level = levels, significance = significance)
   d <- d[!is.na(d$h) & d$outcome %in% outs & d$shock %in% shks, ,
          drop = FALSE]
+  if (is_asym) d$state <- d$asymmetry
   if (!is.null(regimes)) {
-    sts <- select_names(state, regimes, "state")
+    sts <- if (is_asym) select_names(asymmetry, regimes, "asymmetry") else
+      select_names(state, regimes, "state")
     d <- d[d$state %in% sts, , drop = FALSE]
     d$state <- factor(d$state, levels = sts)
   }
@@ -181,10 +199,11 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
                    panel.grid.major.y = ggplot2::element_blank(),
                    panel.grid.minor = ggplot2::element_blank())
   if (!is.null(regimes)) {
+    legend <- if (is_asym) "Asymmetry" else "State"
     p <- p +
       ggplot2::scale_colour_manual(values = colours, aesthetics = c("colour",
                                                                     "fill")) +
-      ggplot2::labs(colour = "State", fill = "State") +
+      ggplot2::labs(colour = legend, fill = legend) +
       ggplot2::theme(legend.position = "bottom")
   }
   p

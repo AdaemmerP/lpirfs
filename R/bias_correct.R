@@ -34,7 +34,8 @@ bias_correct_responses <- function(result, kept, call) {
   ols <- irf[c("outcome", "shock", "state", "h", "estimate", "std.error")]
   key <- paste(irf$outcome, irf$shock, irf$h, sep = "\r")
   H <- spec@horizons
-  cumulative <- spec@transform == "cumulative"
+  # Long differences are sums of the responses of the first difference
+  cumulative <- spec@transform %in% c("cumulative", "long_diff")
 
   families <- list()
   matrices <- list()
@@ -62,8 +63,8 @@ bias_correct_responses <- function(result, kept, call) {
           ), call = call)
         }
         M <- bias_matrix(a, irf$nobs[rows])
-        # The cumulative response sums the responses in levels: correct
-        # those and cumulate again.
+        # The cumulative response sums the responses of the outcome as it
+        # enters the data: correct those and cumulate again.
         if (cumulative) M <- cumulate_matrix(H) %*% M %*% difference_matrix(H)
         irf$estimate[rows] <- drop(M %*% theta)
         dimnames(M) <- list(paste0("h", 0:H), paste0("h", 0:H))

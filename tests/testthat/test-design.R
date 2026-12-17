@@ -14,10 +14,21 @@ test_that("transform_outcome() dates the outcome relative to t", {
   expect_equal(transform_outcome(y, 0, "level"), y)
   expect_equal(transform_outcome(y, 2, "level"), c(9, 16, 25, 36, NA, NA))
 
-  # long_diff: y_{t+h} - y_{t-1}; at h = 0 the first difference
-  expect_equal(transform_outcome(y, 0, "long_diff"), c(NA, diff(y)))
-  expect_equal(transform_outcome(y, 2, "long_diff"),
-               c(NA, 16 - 1, 25 - 4, 36 - 9, NA, NA))
+  # long_diff: y_{t+h} - y_{t-1} from the levels, or the sum of the first
+  # differences that take the place of y; at h = 0 the first difference
+  dy <- c(NA, diff(y))
+  for (lv in list(y, NULL)) {
+    expect_equal(transform_outcome(dy, 0, "long_diff", level = lv), dy)
+    expect_equal(transform_outcome(dy, 2, "long_diff", level = lv),
+                 c(NA, 16 - 1, 25 - 4, 36 - 9, NA, NA))
+  }
+  # With a missing value in between, the levels need only the end points,
+  # the sum of the differences all values from t - 1 to t + h
+  y_na <- replace(y, 3, NA)
+  dy_na <- c(NA, diff(y_na))
+  expect_equal(transform_outcome(dy_na, 2, "long_diff", level = y_na),
+               c(NA, 16 - 1, 25 - 4, NA, NA, NA))
+  expect_equal(transform_outcome(dy_na, 2, "long_diff"), rep(NA_real_, 6))
 
   # cumulative: y_t + ... + y_{t+h}
   expect_equal(transform_outcome(y, 0, "cumulative"), y)
@@ -26,8 +37,6 @@ test_that("transform_outcome() dates the outcome relative to t", {
 
   # Base period t - 1 for the method of Jorda (2005)
   expect_equal(transform_outcome(y, 1, "level", offset = -1), y)
-  expect_equal(transform_outcome(y, 2, "long_diff", offset = -1),
-               c(NA, NA, 16 - 1, 25 - 4, 36 - 9, NA))
   expect_equal(transform_outcome(y, 1, "cumulative", offset = -1),
                c(NA, 1 + 4, 4 + 9, 9 + 16, 16 + 25, 25 + 36))
 })

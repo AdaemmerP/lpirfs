@@ -9,7 +9,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                          horizons, identify, state, panel, transform,
                          shock_size, vcov, level, options,
                          bands = "pointwise", estimator = "ols",
-                         inference = "analytic",
+                         inference = "analytic", asymmetry = NULL,
                          call = rlang::caller_env()) {
 
   # Arguments without the data -------------------------------------------------
@@ -27,6 +27,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                "{.fn recursive}, {.fn iv} or {.fn diff_in_diff}", call)
   check_object(state, lp_state, "state", "{.fn state}", call)
   check_object(panel, lp_panel, "panel", "{.fn panel}", call)
+  check_object(asymmetry, lp_asymmetry, "asymmetry", "{.fn asymmetry}", call)
   if (!S7::S7_inherits(options, lp_options_class)) {
     cli_abort("{.arg options} must be created with {.fn lp_options}.", call = call)
   }
@@ -52,6 +53,10 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
   level      <- check_level(level, call)
 
   type <- identification_type(identify)
+  if (!is.null(asymmetry)) {
+    check_asymmetry_combination(type, panel, state, estimator, inference,
+                                call)
+  }
   # LP-DiD has no lags in its basic specification (Dube, Girardi, Jorda and
   # Taylor 2025, eq. 4).
   if (missing(lags) && type == "did") lags <- 0L
@@ -217,6 +222,13 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
                                        contemporaneous, order, instruments)),
                         call)
 
+  shock_positive <- character(0)
+  if (!is.null(asymmetry)) {
+    check_asymmetry_shock(data[[shock]], shock, call)
+    shock_positive <- positive_part_name(shock, names(data))
+    data[[shock_positive]] <- pmax(data[[shock]], 0)
+  }
+
   # Combinations ----------------------------------------------------------------
 
   is_panel <- !is.null(panel)
@@ -304,6 +316,27 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     state_weight <- state_weights(state, data, unit, sorted, call)
   }
 
+  # Long differences ------------------------------------------------------------
+
+  # The outcome column holds the first difference, so that its lags are
+  # differences, as in the long-difference local projection of Jorda and
+  # Taylor (2025). The left-hand side y_{t+h} - y_{t-1} comes from the
+  # levels, kept in their own columns, and needs only its two end points.
+  outcome_level <- character(0)
+  if (transform == "long_diff") {
+    check_long_diff(type, outcome, shock, controls, contemporaneous, call)
+    unit <- if (is_panel) match(data[[id]], unique(data[[id]]))
+    outcome_level <- stats::setNames(
+      utils::tail(make.unique(c(names(data), paste0(outcome, "_level"))),
+                  length(outcome)),
+      outcome
+    )
+    for (k in outcome) {
+      data[[outcome_level[[k]]]] <- data[[k]]
+      data[[k]] <- data[[k]] - shift(data[[k]], 1, unit)
+    }
+  }
+
   # Standard errors -------------------------------------------------------------
 
   cluster <- if (is_panel) id else character(0)
@@ -337,6 +370,9 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     instruments     = instruments,
     state           = state,
     state_weight    = state_weight,
+    asymmetry       = asymmetry,
+    shock_positive  = shock_positive,
+    outcome_level   = outcome_level,
     panel           = panel,
     id              = id,
     time            = time,
@@ -603,6 +639,95 @@ state_weights <- function(state, data, unit, sorted, call) {
     }
   }
   w
+}
+
+
+# Asymmetry ---------------------------------------------------------------------
+
+# The modified local projection of Goncalves, Herrera, Kilian and Pesavento
+# (2021, Section 5) covers one observed shock in a time series. A shock
+# estimated with recursive() would need their plug-in estimator, with iv()
+# the positive part would have to be instrumented as well (Jorda and Taylor
+# 2025, eq. 71), and the theory does not cover panels, states, the bias
+# correction, smoothing or the VAR bootstrap, which assume a linear model.
+check_asymmetry_combination <- function(type, panel, state, estimator,
+                                        inference, call) {
+  why <- switch(type,
+    recursive_controls = ,
+    recursive_jorda = c(
+      "{.fn asymmetry} is not available with {.fn recursive}.",
+      "i" = "Its responses are derived for an observed shock; a shock
+             estimated from a VAR needs a different estimator."
+    ),
+    iv = c(
+      "{.fn asymmetry} is not available with {.fn iv}.",
+      "i" = "The positive part of the shock would need an instrument of its
+             own."
+    ),
+    did = c(
+      "{.fn asymmetry} is not available with {.fn diff_in_diff}.",
+      "i" = "The treatment is binary, so it has no negative values."
+    ),
+    NULL
+  )
+  if (is.null(why) && !is.null(panel)) {
+    why <- c("{.fn asymmetry} is only available for time series.",
+             "i" = "Its responses are derived for a single time series.")
+  }
+  if (is.null(why) && !is.null(state)) {
+    why <- c("{.fn asymmetry} and {.fn state} cannot be combined.",
+             "i" = "Estimate the asymmetry and the state dependence in
+                    separate calls.")
+  }
+  if (is.null(why) && estimator != "ols") {
+    why <- c("{.fn asymmetry} is only available with
+              {.code estimator = \"ols\"}.",
+             "x" = "{.arg estimator} is {.val {estimator}}, which assumes a
+                    linear model.")
+  }
+  if (is.null(why) && inference == "bootstrap") {
+    why <- c("{.fn asymmetry} is not available with
+              {.code inference = \"bootstrap\"}.",
+             "i" = "The bootstrap draws from a linear VAR. Use
+                    {.code inference = \"analytic\"}.")
+  }
+  if (!is.null(why)) cli_abort(why, call = call)
+}
+
+# The shock needs both signs, since max(x, 0) is otherwise collinear with x
+# or zero. The unconditional response rests on an i.i.d. shock (Goncalves
+# et al. 2021, Theorem 5.1), so a first-order autocorrelation outside
+# +- 2 / sqrt(T) draws a warning.
+check_asymmetry_shock <- function(x, shock, call) {
+  if (!any(x > 0, na.rm = TRUE) || !any(x < 0, na.rm = TRUE)) {
+    sign <- if (any(x > 0, na.rm = TRUE)) "negative" else "positive"
+    cli_abort(c(
+      "{.fn asymmetry} needs positive and negative values of the shock.",
+      "x" = "{.var {shock}} has no {sign} values.",
+      "i" = "Use a shock that is centred, such as a surprise or an
+             innovation."
+    ), call = call)
+  }
+  ok <- !is.na(x[-1]) & !is.na(x[-length(x)])
+  z <- x - mean(x, na.rm = TRUE)
+  rho <- sum((z[-1] * z[-length(z)])[ok]) / sum(z^2, na.rm = TRUE)
+  bound <- 2 / sqrt(sum(!is.na(x)))
+  if (abs(rho) > bound) {
+    cli::cli_warn(c(
+      "The shock {.var {shock}} looks serially correlated.",
+      "x" = "Its first-order autocorrelation is {format(round(rho, 3))},
+             outside +-{format(round(bound, 3))}.",
+      "i" = "The responses of {.fn asymmetry} assume an i.i.d. shock; with a
+             serially correlated shock they are not consistent."
+    ), call = call)
+  }
+  invisible()
+}
+
+# Name of the column with max(shock, 0), distinct from the columns of the
+# data.
+positive_part_name <- function(shock, taken) {
+  utils::tail(make.unique(c(taken, paste0(shock, "_positive"))), 1)
 }
 
 
@@ -1089,6 +1214,32 @@ check_sample_size <- function(spec, call) {
       "x" = "The regression at the largest horizon has at most {max(n_obs, 0)}
              observation{?s} for {m} regressors.",
       "i" = "Reduce {.arg horizons} or {.arg lags}."
+    ), call = call)
+  }
+}
+
+
+# With transform = "long_diff", the outcome is replaced by its first
+# difference, so it must not enter the regressions in any other role.
+check_long_diff <- function(type, outcome, shock, controls, contemporaneous,
+                            call) {
+  if (startsWith(type, "recursive")) {
+    cli_abort(c(
+      "{.code transform = \"long_diff\"} is not available with
+       {.fn recursive}.",
+      "i" = "The outcomes are part of the ordering, whose lags enter in
+             levels. {.code transform = \"level\"} estimates the same response
+             with lags in levels."
+    ), call = call)
+  }
+  both <- intersect(outcome, c(shock, controls, contemporaneous))
+  if (length(both) > 0) {
+    cli_abort(c(
+      "With {.code transform = \"long_diff\"}, an outcome cannot also be the
+       shock or a control.",
+      "x" = "{.var {both}} {?is/are} also selected as shock or control.",
+      "i" = "The outcome enters with lags of its first difference. Use
+             {.code transform = \"level\"} for lags in levels."
     ), call = call)
   }
 }

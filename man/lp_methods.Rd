@@ -35,6 +35,8 @@ Methods for the result of \code{\link[=lp]{lp()}}.
 \itemize{
 \item \code{tidy()} returns one row per outcome, shock, state and horizon with the
 estimate, its standard error and the band for each confidence level.
+With \code{\link[=asymmetry]{asymmetry()}}, the column \code{asymmetry} gives the response:
+\code{"positive"}, \code{"negative"} and \code{"sum"} or \code{"difference"}.
 With \code{significance = TRUE} it adds the significance band around zero,
 \code{sig.low} and \code{sig.high} (see the section in \code{\link[=lp]{lp()}}).
 \item \code{glance()} returns one row per regression with its diagnostics and the

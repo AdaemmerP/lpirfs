@@ -14,6 +14,7 @@ lp(
   horizons = 20,
   identify = NULL,
   state = NULL,
+  asymmetry = NULL,
   panel = NULL,
   transform = c("level", "long_diff", "cumulative"),
   shock_size = c("unit", "sd"),
@@ -65,11 +66,15 @@ the treatment.}
 \item{state}{\code{NULL}, or \code{\link[=state]{state()}} for responses that differ between two
 regimes.}
 
+\item{asymmetry}{\code{NULL}, or \code{\link[=asymmetry]{asymmetry()}} for responses that differ
+between positive and negative shocks.}
+
 \item{panel}{\code{NULL} for a time series, or \code{\link[=panel]{panel()}} for panel data with
 fixed effects.}
 
 \item{transform}{The outcome at horizon \eqn{h}{h}: \code{"level"} is \eqn{y_{t+h}}{y[t + h]},
-\code{"long_diff"} is \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} and \code{"cumulative"} is
+\code{"long_diff"} is \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]}, with lags of the first
+difference of the outcome, and \code{"cumulative"} is
 \eqn{y_t + \dots + y_{t+h}}{y[t] + ... + y[t + h]}; see the section on transformations.}
 
 \item{shock_size}{\code{"unit"} for a shock that moves the shock variable by
@@ -154,6 +159,22 @@ difference. If the state itself responds to the shock, the responses are
 those to small shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
 }
 
+\section{Asymmetry}{
+
+With \code{\link[=asymmetry]{asymmetry()}}, the shock enters together with its positive part
+\code{max(x, 0)}, both in \code{t} and with their lags (Gonçalves, Herrera, Kilian
+and Pesavento 2021, Section 5). By default the result has the responses to
+shocks of +1 and -1, averaged over the distribution of the shock, and
+with \code{difference = TRUE} their sum, which is zero if the response is
+symmetric. These responses assume an i.i.d. shock and the right lag
+order; \code{lp()} warns if the shock looks serially correlated. Unlike a
+linear response, they depend on the size of the shock, so choose a size
+within the range of the shock, for instance with \code{shock_size = "sd"}.
+\code{response = "conditional"} gives the coefficients of the positive and the
+negative part of the shock per unit, as in Tenreyro and Thwaites (2016).
+For time series with an observed shock only.
+}
+
 \section{Panels}{
 
 With \code{\link[=panel]{panel()}}, the data are in long format, one row per unit and period.
@@ -179,10 +200,13 @@ baselines.
 
 \section{Transformations}{
 
-With \code{lags >= 1}, \code{"long_diff"} gives the same responses as \code{"level"},
-because \eqn{y_{t-1}}{y[t - 1]} is among the regressors. For the long difference on
-lags of the first difference (Jorda and Taylor 2025), use the first
-difference as outcome with \code{transform = "cumulative"}.
+\code{"long_diff"} is the long-difference local projection of Jorda and Taylor
+(2025): \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on the shock and the
+lags of the first difference of the outcome; the shock and the controls
+enter as given. It is not available with \code{\link[=recursive]{recursive()}}, and the outcome
+cannot also be the shock or a control. With \code{"level"} and \code{lags >= 1},
+\eqn{y_{t-1}}{y[t - 1]} is a regressor, so the response is that of the long
+difference with lags in levels.
 }
 
 \section{Standard errors}{
@@ -190,10 +214,12 @@ difference as outcome with \code{transform = "cumulative"}.
 With \code{vcov = NULL}, time series use \code{"HC1"} where lag augmentation makes
 it valid (Montiel Olea and Plagborg-Moller 2021): an observed shock,
 \code{recursive(method = "controls")} or \code{\link[=iv]{iv()}}, with at least one lag of the
-shock and without \code{state}. Otherwise they use Newey-West (\code{"NW"}) with
-bandwidth \code{h} at horizon \code{h}. Panels cluster by unit; \code{"twoway"} clusters
-by unit and period (Cameron, Gelbach and Miller 2011) and \code{"DK"} is
-Driscoll and Kraay (1998). Small-sample corrections follow
+shock and without \code{state}; with \code{\link[=asymmetry]{asymmetry()}}, the standard errors of
+the unconditional responses include the estimation of the mean effect
+of the shock on its positive part. Otherwise they use Newey-West
+(\code{"NW"}) with bandwidth \code{h} at horizon \code{h}. Panels cluster by unit;
+\code{"twoway"} clusters by unit and period (Cameron, Gelbach and Miller 2011)
+and \code{"DK"} is Driscoll and Kraay (1998). Small-sample corrections follow
 \code{\link[fixest:feols]{fixest::feols()}}. With \code{shock_size = "sd"}, the standard deviation is
 treated as known.
 }
@@ -301,6 +327,18 @@ lp(
     gamma = 3,
     labels = c("recession", "expansion")
   )
+)
+
+# Responses to positive and negative spending shocks of one standard
+# deviation, with their sum as a check of symmetry
+lp(
+  rz,
+  outcome = c(Gov, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  horizons = 12,
+  shock_size = "sd",
+  asymmetry = asymmetry(difference = TRUE)
 )
 
 # Smooth local projection of output growth on a monetary policy shock
@@ -413,6 +451,11 @@ Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. \emph{Journal of Applied
 Econometrics} 40(7), 741-758. \doi{10.1002/jae.70000}
 
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2021).
+Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors. \emph{Journal of Econometrics} 225(1), 107-130.
+\doi{10.1016/j.jeconom.2021.06.009}
+
 Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),
 105702.
@@ -460,4 +503,8 @@ Journal} 19(1), 4-60. \doi{10.1177/1536867X19830877}
 Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.
 \emph{Economic Journal} 128(610), 917-948.
+
+Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
+Policy Is Less Powerful in Recessions. \emph{American Economic Journal:
+Macroeconomics} 8(4), 43-74. \doi{10.1257/mac.20150016}
 }

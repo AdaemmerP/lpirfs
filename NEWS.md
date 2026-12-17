@@ -107,14 +107,24 @@
   the baseline $y_{t-1}$ or a pre-treatment mean, controls, a second
   treatment as a control and pooled effects, with `vcov()` and sup-t bands.
   New data set `sim_did`.
+* `asymmetry()` lets the response to an observed shock in a time series
+  differ between positive and negative shocks. By default `lp()` reports
+  the responses to shocks of +1 and -1, averaged over the distribution of
+  an i.i.d. shock (Gonçalves, Herrera, Kilian and Pesavento, 2021), with
+  standard errors that include the estimation of this average and, with
+  `difference = TRUE`, their sum as a check of symmetry;
+  `response = "conditional"` gives the coefficients of the positive and
+  the negative part of the shock, as in Tenreyro and Thwaites (2016).
 * The defaults stay `estimator = "ols"`, `bands = "pointwise"` and
   `inference = "analytic"`. `?lp` and the methods article describe the
   limits of each option and the recommendations of Montiel Olea,
   Plagborg-Møller, Qian and Wolf (2026).
 * Panel models with fixed effects, partialled out with `fixest::demean()`,
   and clustered, two-way clustered and Driscoll-Kraay standard errors.
-* `transform = "long_diff"` and `transform = "cumulative"` estimate
-  responses of long differences and cumulative sums.
+* `transform = "long_diff"` estimates the long-difference local projection
+  of Jordà and Taylor (2025), with lags of the first difference of the
+  outcome; `transform = "cumulative"` estimates responses of cumulative
+  sums.
 * `hp_cycle()`, `hp_cycle_onesided()` and `hamilton_cycle()` compute state
   variables from a series.
 * `tidy()`, `glance()` and `autoplot()` are available directly after

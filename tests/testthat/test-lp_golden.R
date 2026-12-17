@@ -244,12 +244,15 @@ test_that("shorter lags of the shock reproduce lags_exog of lp_lin_iv()", {
   expect_irf_equal(se, (ref$irf_lin_up - ref$irf_lin_mean) / a$confint)
 })
 
-test_that("long differences reproduce cumul_mult of lp_lin_iv()", {
-  # The reference forms y[t - 1] after dropping the first `lags` rows, so its
-  # sample starts one period later.
+test_that("levels reproduce cumul_mult of lp_lin_iv()", {
+  # cumul_mult regresses y[t + h] - y[t - 1] on lags in levels, which
+  # include y[t - 1], so the responses are those in levels. The reference
+  # forms y[t - 1] after dropping the first `lags` rows, so its sample
+  # starts one period later.
   case <- golden_case("liniv_cumul")
+  expect_gte(case$args$lags_endog_lin, 1)
   data <- as.data.frame(case$args$endog_data)[-1, ]
-  fit  <- lp_iv_case(case, data = data, transform = "long_diff")
+  fit  <- lp_iv_case(case, data = data)
   expect_irf_equal(irf_array(fit)[, , 1], case$result$irf_lin_mean)
 })
 
