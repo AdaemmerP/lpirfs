@@ -308,47 +308,41 @@ only past values.</p>
 <div class="section level2">
 <h2 id="asymmetric-responses">Asymmetric responses<a class="anchor" aria-label="anchor" href="#asymmetric-responses"></a>
 </h2>
-<p><code><a href="../reference/asymmetry.html">asymmetry()</a></code> lets the response to an observed shock
-<code>x</code> differ between positive and negative shocks. Each
-regression has <code>x</code>, its positive part <code>max(x, 0)</code>
-and the lags of both <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>, Proposition
-5.1)</span>:</p>
-<p><code>y[t + h] = a_h + p_h x[t] + q_h max(x[t], 0) + lags + u[t + h]</code>.</p>
+<p><code><a href="../reference/asymmetry.html">asymmetry()</a></code> lets the response to an observed shock <span class="math inline">x</span> differ between positive and negative
+shocks. Each regression has <span class="math inline">x_t</span>, its
+positive part <span class="math inline">\max(x_t, 0)</span> and the lags
+of both <span class="citation">(<a href="#ref-goncalves2021">Gonçalves
+et al. 2021</a>, Proposition 5.1)</span>:</p>
+<p><span class="math display">
+y_{t+h} = a_h + p_h x_t + q_h \max(x_t, 0) + \text{lags} + u_{t+h}.
+</span></p>
 <p>The same regression with the positive and the negative part of the
-shock gives two coefficients, <code>p_h + q_h</code> and
-<code>p_h</code>. <span class="citation">Tenreyro and Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span> report these;
+shock gives two coefficients, <span class="math inline">p_h + q_h</span>
+and <span class="math inline">p_h</span>. <span class="citation">Tenreyro and Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span> report these;
 <code>response = "conditional"</code> does the same. With an i.i.d.
 shock they are the responses to an increase of 1 given that the shock is
 positive or negative <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>, Remark 2)</span>,
 not the effect of a positive or a negative shock averaged over the
 history.</p>
 <p>The default, <code>response = "unconditional"</code>, is that average
-effect of a shock of size <code>delta</code>,
-<code>p_h delta + q_h A(delta)</code>, with <code>A(delta)</code> the
-mean of <code>max(x[t] + delta, 0) - max(x[t], 0)</code> over the dates
-of the regression at <code>h = 0</code> <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021, sec. 5</a>)</span>.
-<code><a href="../reference/lp.html">lp()</a></code> reports it for <code>delta = 1</code> and
-<code>-1</code> (or plus and minus one standard deviation) and, with
-<code>difference = TRUE</code>, their sum, which is zero if the response
-is symmetric <span class="citation">(<a href="#ref-kilian2011">Kilian
-and Vigfusson 2011</a>)</span>. Unlike a linear response, it depends on
-the size of the shock, so <code>delta</code> should lie within the range
-of the data.</p>
-<p>The standard errors include the estimation of <code>A(delta)</code>.
-Its influence function adds <code>q_h (a[t] - A) / n</code> at each date
-of the sample of <code>A</code>, with
-<code>a[t] = max(x[t] + delta, 0) - max(x[t], 0)</code>; without it, the
-standard errors at short horizons are too small when the positive part
-has a large effect. The error of the regression at horizon
-<code>h</code> and the terms <code>a[s]</code> of the following
-<code>h</code> periods depend on the same shocks. But the shock net of
-the other regressors is a function of <code>x[t]</code> alone with mean
-zero, so the scores of the regression are uncorrelated with each other
-and with the terms <code>a[s]</code>. The default
-heteroskedasticity-robust standard errors therefore remain valid, as
-with lag augmentation. In 5000 samples of the first design of <span class="citation">Gonçalves et al. (<a href="#ref-goncalves2021">2021,
-sec. 6.1</a>)</span>, they cover more often than Newey-West with
-bandwidth <code>h</code>, whose coverage falls at long horizons (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_asymmetry.R" class="external-link">data-raw/sim_asymmetry.R</a>):</p>
+effect of a shock of size <span class="math inline">\delta</span>, <span class="math inline">p_h \delta + q_h A(\delta)</span>, with <span class="math inline">A(\delta)</span> the mean of <span class="math inline">\max(x_t + \delta, 0) - \max(x_t, 0)</span> over the
+dates of the regression at <span class="math inline">h = 0</span> <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021,
+sec. 5</a>)</span>. <code><a href="../reference/lp.html">lp()</a></code> reports it for <span class="math inline">\delta = 1</span> and <span class="math inline">-1</span> (or plus and minus one standard deviation)
+and, with <code>difference = TRUE</code>, their sum, which is zero if
+the response is symmetric <span class="citation">(<a href="#ref-kilian2011">Kilian and Vigfusson 2011</a>)</span>. Unlike a
+linear response, it depends on the size of the shock, so <span class="math inline">\delta</span> should lie within the range of the
+data.</p>
+<p>The standard errors include the estimation of <span class="math inline">A(\delta)</span>. Its influence function adds <span class="math inline">q_h (a_t - A) / n</span> at each date of the sample
+of <span class="math inline">A</span>, with <span class="math inline">a_t = \max(x_t + \delta, 0) - \max(x_t, 0)</span>;
+without it, the standard errors at short horizons are too small when the
+positive part has a large effect. The error of the regression at horizon
+<span class="math inline">h</span> and the terms <span class="math inline">a_s</span> of the following <span class="math inline">h</span> periods depend on the same shocks. But the
+shock net of the other regressors is a function of <span class="math inline">x_t</span> alone with mean zero, so the scores of
+the regression are uncorrelated with each other and with the terms <span class="math inline">a_s</span>. The default heteroskedasticity-robust
+standard errors therefore remain valid, as with lag augmentation. In
+5000 samples of the first design of <span class="citation">Gonçalves et
+al. (<a href="#ref-goncalves2021">2021, sec. 6.1</a>)</span>, they cover
+more often than Newey-West with bandwidth <span class="math inline">h</span>, whose coverage falls at long horizons (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_asymmetry.R" class="external-link">data-raw/sim_asymmetry.R</a>):</p>
 <table class="table">
 <caption>Coverage of 90% bands, mean over horizons 0 to 12 and the three
 responses</caption>
@@ -379,11 +373,10 @@ responses</caption>
 with the right lag order; for a serially correlated shock no local
 projection recovers it <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021, sec. 5</a>)</span>.
 <code><a href="../reference/lp.html">lp()</a></code> warns when the first-order autocorrelation of the
-shock lies outside <code>±2/√T</code>, a test at about 5%.
-<code><a href="../reference/asymmetry.html">asymmetry()</a></code> is available for time series with an observed
-shock and least squares; <a href="replications.html">Replications</a>
-compares it with the code of <span class="citation">Tenreyro and
-Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span>.</p>
+shock lies outside <span class="math inline">\pm 2/\sqrt{T}</span>, a
+test at about 5%. <code><a href="../reference/asymmetry.html">asymmetry()</a></code> is available for time series
+with an observed shock and least squares; <a href="replications.html">Replications</a> compares it with the code of
+<span class="citation">Tenreyro and Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="panels">Panels<a class="anchor" aria-label="anchor" href="#panels"></a>

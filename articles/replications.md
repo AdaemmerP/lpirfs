@@ -2134,7 +2134,7 @@ Tenreyro and Thwaites ([2016, sec. III.B](#ref-tenreyro2016)) let
 monetary policy shocks of Romer and Romer ([2004](#ref-romer2004)) have
 different effects when they raise and when they lower the federal funds
 rate. For each horizon, they regress the outcome on the positive and the
-negative part of the shock, `max(0, e)` and `min(0, e)`, one lag of the
+negative part of the shock, \max(0, e) and \min(0, e), one lag of the
 outcome and of the federal funds rate, a constant and a trend, 1969Q1 to
 2002Q4. The coefficients of the two parts are what
 `asymmetry(response = "conditional")` reports. The replication package

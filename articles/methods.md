@@ -235,15 +235,15 @@ build state variables; the last two use only past values.
 ## Asymmetric responses
 
 [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
-lets the response to an observed shock `x` differ between positive and
-negative shocks. Each regression has `x`, its positive part `max(x, 0)`
+lets the response to an observed shock x differ between positive and
+negative shocks. Each regression has x_t, its positive part \max(x_t, 0)
 and the lags of both ([Gonçalves et al. 2021](#ref-goncalves2021),
 Proposition 5.1):
 
-`y[t + h] = a_h + p_h x[t] + q_h max(x[t], 0) + lags + u[t + h]`.
+y\_{t+h} = a_h + p_h x_t + q_h \max(x_t, 0) + \text{lags} + u\_{t+h}.
 
 The same regression with the positive and the negative part of the shock
-gives two coefficients, `p_h + q_h` and `p_h`. Tenreyro and Thwaites
+gives two coefficients, p_h + q_h and p_h. Tenreyro and Thwaites
 ([2016](#ref-tenreyro2016)) report these; `response = "conditional"`
 does the same. With an i.i.d. shock they are the responses to an
 increase of 1 given that the shock is positive or negative ([Gonçalves
@@ -251,30 +251,30 @@ et al. 2021](#ref-goncalves2021), Remark 2), not the effect of a
 positive or a negative shock averaged over the history.
 
 The default, `response = "unconditional"`, is that average effect of a
-shock of size `delta`, `p_h delta + q_h A(delta)`, with `A(delta)` the
-mean of `max(x[t] + delta, 0) - max(x[t], 0)` over the dates of the
-regression at `h = 0` ([Gonçalves et al. 2021, sec.
+shock of size \delta, p_h \delta + q_h A(\delta), with A(\delta) the
+mean of \max(x_t + \delta, 0) - \max(x_t, 0) over the dates of the
+regression at h = 0 ([Gonçalves et al. 2021, sec.
 5](#ref-goncalves2021)).
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) reports it
-for `delta = 1` and `-1` (or plus and minus one standard deviation) and,
+for \delta = 1 and -1 (or plus and minus one standard deviation) and,
 with `difference = TRUE`, their sum, which is zero if the response is
 symmetric ([Kilian and Vigfusson 2011](#ref-kilian2011)). Unlike a
-linear response, it depends on the size of the shock, so `delta` should
+linear response, it depends on the size of the shock, so \delta should
 lie within the range of the data.
 
-The standard errors include the estimation of `A(delta)`. Its influence
-function adds `q_h (a[t] - A) / n` at each date of the sample of `A`,
-with `a[t] = max(x[t] + delta, 0) - max(x[t], 0)`; without it, the
-standard errors at short horizons are too small when the positive part
-has a large effect. The error of the regression at horizon `h` and the
-terms `a[s]` of the following `h` periods depend on the same shocks. But
-the shock net of the other regressors is a function of `x[t]` alone with
-mean zero, so the scores of the regression are uncorrelated with each
-other and with the terms `a[s]`. The default heteroskedasticity-robust
-standard errors therefore remain valid, as with lag augmentation. In
-5000 samples of the first design of Gonçalves et al. ([2021, sec.
-6.1](#ref-goncalves2021)), they cover more often than Newey-West with
-bandwidth `h`, whose coverage falls at long horizons
+The standard errors include the estimation of A(\delta). Its influence
+function adds q_h (a_t - A) / n at each date of the sample of A, with
+a_t = \max(x_t + \delta, 0) - \max(x_t, 0); without it, the standard
+errors at short horizons are too small when the positive part has a
+large effect. The error of the regression at horizon h and the terms a_s
+of the following h periods depend on the same shocks. But the shock net
+of the other regressors is a function of x_t alone with mean zero, so
+the scores of the regression are uncorrelated with each other and with
+the terms a_s. The default heteroskedasticity-robust standard errors
+therefore remain valid, as with lag augmentation. In 5000 samples of the
+first design of Gonçalves et al. ([2021, sec. 6.1](#ref-goncalves2021)),
+they cover more often than Newey-West with bandwidth h, whose coverage
+falls at long horizons
 ([data-raw/sim_asymmetry.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_asymmetry.R)):
 
 |   T | HC1 (default) | Newey-West, bandwidth h |
@@ -290,8 +290,8 @@ The unconditional response is consistent only for an i.i.d. shock with
 the right lag order; for a serially correlated shock no local projection
 recovers it ([Gonçalves et al. 2021, sec. 5](#ref-goncalves2021)).
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) warns when
-the first-order autocorrelation of the shock lies outside `±2/√T`, a
-test at about 5%.
+the first-order autocorrelation of the shock lies outside \pm
+2/\sqrt{T}, a test at about 5%.
 [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
 is available for time series with an observed shock and least squares;
 [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.md)
