@@ -20,6 +20,7 @@ methods added in lpirfs 1.0.
 | Montiel Olea and Plagborg-Møller ([2021](#ref-montielolea2021)) | `inference = "bootstrap"` | authors’ Matlab code in Octave; Table I of the paper | 10^{-10}; 0.03 |
 | Dube et al. ([2025](#ref-dube2025)) | [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md) | authors’ R code; authors’ estimates in their simulations; their Stata code, transcribed to R; Tables 1 and D.1 and Figures 3 and 4 of the paper | 10^{-8}; 2.5 \times 10^{-7} relative to the stored floats |
 | Cameron et al. ([2008](#ref-cameron2008)) | `inference = "bootstrap"` in panels | fwildclusterboot; Table 2 of the paper | 10^{-8}; Monte Carlo error |
+| Tenreyro and Thwaites ([2016](#ref-tenreyro2016)) | `asymmetry(response = "conditional")` | authors’ Matlab code in Octave; Table 2 of the paper | 10^{-8}; four digits |
 
 The results of the authors’ code were computed once by the scripts in
 [data-raw/](https://github.com/adaemmerp/lpirfs/tree/master/data-raw)
@@ -888,17 +889,17 @@ rbind(
 | h                       | original | lpirfs   | difference   |
 |-------------------------|----------|----------|--------------|
 | estimate                |          |          |              |
-| 0                       | −0.06647 | −0.06647 | −8.3 × 10⁻¹⁷ |
-| 12                      | −0.2252  | −0.2252  | −2.0 × 10⁻¹⁵ |
-| 24                      | −1.502   | −1.502   | −3.3 × 10⁻¹⁵ |
+| 0                       | −0.06647 | −0.06647 | −1.4 × 10⁻¹⁷ |
+| 12                      | −0.2252  | −0.2252  | −1.4 × 10⁻¹⁵ |
+| 24                      | −1.502   | −1.502   | −1.8 × 10⁻¹⁵ |
 | 36                      | −2.679   | −2.679   | 1.7 × 10⁻¹⁴  |
-| 48                      | −3.618   | −3.618   | 1.3 × 10⁻¹⁴  |
+| 48                      | −3.618   | −3.618   | 1.4 × 10⁻¹⁴  |
 | upper significance band |          |          |              |
-| 0                       | 0.1895   | 0.1895   | −2.2 × 10⁻¹⁶ |
-| 12                      | 1.464    | 1.464    | −2.4 × 10⁻¹⁵ |
+| 0                       | 0.1895   | 0.1895   | −5.3 × 10⁻¹⁶ |
+| 12                      | 1.464    | 1.464    | −2.7 × 10⁻¹⁵ |
 | 24                      | 3.396    | 3.396    | −1.8 × 10⁻¹⁵ |
-| 36                      | 5.259    | 5.259    | −1.7 × 10⁻¹⁴ |
-| 48                      | 6.106    | 6.106    | 6.2 × 10⁻¹⁵  |
+| 36                      | 5.259    | 5.259    | −1.3 × 10⁻¹⁴ |
+| 48                      | 6.106    | 6.106    | 1.3 × 10⁻¹⁴  |
 
 The tests compare all horizons, also with the further controls of
 `Figure4.do` and with lags of the shock, and check the standard error
@@ -1035,7 +1036,7 @@ show_table(
 | 8 | −0.191905 | −0.191905 | 2.0 × 10⁻¹⁴ |
 | 12 | 0.487331 | 0.487331 | −4.1 × 10⁻¹⁴ |
 | 16 | 0.330002 | 0.330002 | −2.5 × 10⁻¹⁴ |
-| 20 | −0.114753 | −0.114753 | −1.7 × 10⁻¹⁵ |
+| 20 | −0.114753 | −0.114753 | −1.2 × 10⁻¹⁵ |
 | Largest absolute difference over all 21 horizons: 2.2e-13 |  |  |  |
 
 The tests also compare the cross-validation errors and the standard
@@ -1130,12 +1131,12 @@ show_table(
 | h | original | lpirfs | difference |
 |----|----|----|----|
 | 0 | 0.000000000000000252246 | 0 | −2.5 × 10⁻¹⁶ |
-| 4 | −0.441530 | −0.441530 | 3.3 × 10⁻¹⁶ |
-| 8 | −0.745733 | −0.745733 | 1.6 × 10⁻¹⁵ |
-| 12 | −0.511158 | −0.511158 | 1.4 × 10⁻¹⁵ |
-| 16 | −0.0761296 | −0.0761296 | 2.1 × 10⁻¹⁶ |
-| 20 | 0.191619 | 0.191619 | 9.4 × 10⁻¹⁶ |
-| Largest difference relative to the size of the response, over all 18 responses: 9.6e-15 |  |  |  |
+| 4 | −0.441530 | −0.441530 | 3.9 × 10⁻¹⁶ |
+| 8 | −0.745733 | −0.745733 | 2.0 × 10⁻¹⁵ |
+| 12 | −0.511158 | −0.511158 | 7.8 × 10⁻¹⁶ |
+| 16 | −0.0761296 | −0.0761296 | 2.2 × 10⁻¹⁶ |
+| 20 | 0.191619 | 0.191619 | 1.4 × 10⁻¹⁵ |
+| Largest difference relative to the size of the response, over all 18 responses: 9.0e-15 |  |  |  |
 
 ### The Monte Carlo of the paper
 
@@ -1476,15 +1477,15 @@ rbind(
 | 0 | −0.00000000000000123606 | 0 | 1.2 × 10⁻¹⁵ |
 | 3 | −0.576822 | −0.576822 | −5.8 × 10⁻¹⁴ |
 | 6 | −1.00149 | −1.00149 | 6.3 × 10⁻¹⁴ |
-| 9 | −1.24446 | −1.24446 | 9.3 × 10⁻¹⁵ |
+| 9 | −1.24446 | −1.24446 | 9.5 × 10⁻¹⁵ |
 | 12 | −0.890409 | −0.890409 | 4.0 × 10⁻¹⁴ |
 | upper |  |  |  |
 | 0 | 0.00000000000000183277 | 0 | −1.8 × 10⁻¹⁵ |
 | 3 | −0.0746085 | −0.0746085 | −1.3 × 10⁻¹³ |
-| 6 | −0.370736 | −0.370736 | −3.7 × 10⁻¹⁴ |
-| 9 | −0.510419 | −0.510419 | −2.8 × 10⁻¹⁴ |
-| 12 | −0.0906480 | −0.0906480 | 3.6 × 10⁻¹⁴ |
-| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.5e-14 (observed shock) |  |  |  |
+| 6 | −0.370736 | −0.370736 | −3.8 × 10⁻¹⁴ |
+| 9 | −0.510419 | −0.510419 | −2.7 × 10⁻¹⁴ |
+| 12 | −0.0906480 | −0.0906480 | 3.4 × 10⁻¹⁴ |
+| Largest difference relative to the width of the band, over all responses, both levels, with and without the correction: 6.2e-13 (recursive), 9.3e-14 (observed shock) |  |  |  |
 
 The tests also compare the response of the bootstrap VAR, the bootstrap
 samples and the estimates on the first samples.
@@ -1513,7 +1514,7 @@ mopm_largest <- c(
 their code gives the same bands for the responses of
 `interest_rules_var_data` to the federal funds rate and for an AR(1):
 the largest differences relative to the width of the band are 1.7^{-13}
-and 6.7^{-15}.
+and 5.2^{-15}.
 
 **Table I of the paper** (p. 1797) reports the coverage of 90% intervals
 in an AR(1) with T = 240. Its column LP-LA_b is the lag-augmented local
@@ -2127,6 +2128,225 @@ All differences are within three Monte Carlo standard errors. As in the
 paper, clustered standard errors reject far too often with few clusters,
 and the wild cluster bootstrap stays close to 5%.
 
+## Tenreyro and Thwaites (2016)
+
+Tenreyro and Thwaites ([2016, sec. III.B](#ref-tenreyro2016)) let
+monetary policy shocks of Romer and Romer ([2004](#ref-romer2004)) have
+different effects when they raise and when they lower the federal funds
+rate. For each horizon, they regress the outcome on the positive and the
+negative part of the shock, `max(0, e)` and `min(0, e)`, one lag of the
+outcome and of the federal funds rate, a constant and a trend, 1969Q1 to
+2002Q4. The coefficients of the two parts are what
+`asymmetry(response = "conditional")` reports. The replication package
+(code BSD-3-Clause, data CC BY 4.0) is not part of lpirfs, so the
+results were computed in advance: its Matlab code builds the shocks and
+estimates the regressions in Octave, and
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) estimates
+them on the same data
+([data-raw/make_tt_reference.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/make_tt_reference.R)).
+
+``` r
+
+lp(
+  d,
+  outcome = c(GDP, Infl, FF),
+  shock = shock,
+  lags = lag_lengths(1, shock = 0),
+  controls = FF,
+  horizons = 20,
+  asymmetry = asymmetry(
+    response = "conditional",
+    difference = TRUE
+  ),
+  options = lp_options(deterministic = "trend")
+)
+```
+
+**Original against lpirfs.** The table gives the largest difference
+between the coefficients of `stlpm2.m` and
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) over the 21
+horizons, relative to the size of the coefficient:
+
+Code
+
+``` r
+
+tt <- fixture("tt_asymmetry.rds")
+oct <- tt$octave
+ours <- tt$conditional[tt$conditional$conf.level == 0.9, ]
+ours <- ours[match(
+  paste(oct$variable, oct$part, oct$h),
+  paste(ours$outcome, ours$asymmetry, ours$h)
+), ]
+rel <- abs(ours$estimate - oct$estimate) / abs(oct$estimate)
+worst <- aggregate(
+  list(difference = rel),
+  list(outcome = oct$variable, part = oct$part),
+  max
+)
+show_table(
+  worst[order(match(worst$outcome, c("GDP", "Infl", "FF"))), ],
+  labels = list(difference = "largest relative difference")
+)
+```
+
+| outcome | part     | largest relative difference |
+|---------|----------|-----------------------------|
+| GDP     | negative | 4.2 × 10⁻¹⁰                 |
+| GDP     | positive | 2.1 × 10⁻¹⁰                 |
+| Infl    | negative | 2.8 × 10⁻¹⁴                 |
+| Infl    | positive | 1.2 × 10⁻¹⁴                 |
+| FF      | negative | 6.9 × 10⁻¹³                 |
+| FF      | positive | 1.1 × 10⁻¹³                 |
+
+**Table 2 of the paper** (p. 59) cumulates the responses of GDP and
+inflation and scales them to a shock that moves the federal funds rate
+by one point on impact; the response to a negative shock is turned in
+sign, so that both describe a tightening:
+
+Code
+
+``` r
+
+table2 <- function(variable, original_pos, original_neg) {
+  coef <- function(part) {
+    oct$estimate[oct$variable == variable & oct$part == part]
+  }
+  h <- c(4, 8, 12, 16)
+  pos <- cumsum(coef("positive"))[h + 1] / tt$ff_impact[["positive"]]
+  neg <- -cumsum(coef("negative"))[h + 1] / tt$ff_impact[["negative"]]
+  rbind(
+    compare(outcome = variable, shock = "positive", h = h,
+            original = original_pos, lpirfs = pos),
+    compare(outcome = variable, shock = "negative", h = h,
+            original = original_neg, lpirfs = neg)
+  )
+}
+show_table(
+  rbind(
+    table2("GDP", c(-0.0108, -0.0415, -0.0754, -0.0837),
+           c(-0.0101, -0.0153, -0.0269, -0.0288)),
+    table2("Infl", c(0.0018, -0.0097, -0.0254, -0.0420),
+           c(-0.0098, -0.0185, -0.0039, 0.0141))
+  ),
+  group = "outcome",
+  decimals = 4,
+  sci = character(0),
+  note = "The paper reports four decimals."
+)
+```
+
+| shock                            | h   | original | lpirfs  | difference |
+|----------------------------------|-----|----------|---------|------------|
+| GDP                              |     |          |         |            |
+| positive                         | 4   | −0.0108  | −0.0108 | 0.0000     |
+| positive                         | 8   | −0.0415  | −0.0415 | 0.0000     |
+| positive                         | 12  | −0.0754  | −0.0754 | 0.0000     |
+| positive                         | 16  | −0.0837  | −0.0837 | 0.0000     |
+| negative                         | 4   | −0.0101  | −0.0101 | 0.0000     |
+| negative                         | 8   | −0.0153  | −0.0153 | 0.0000     |
+| negative                         | 12  | −0.0269  | −0.0269 | 0.0000     |
+| negative                         | 16  | −0.0288  | −0.0288 | 0.0000     |
+| Infl                             |     |          |         |            |
+| positive                         | 4   | 0.0018   | 0.0018  | 0.0000     |
+| positive                         | 8   | −0.0097  | −0.0097 | 0.0000     |
+| positive                         | 12  | −0.0254  | −0.0254 | 0.0000     |
+| positive                         | 16  | −0.0420  | −0.0420 | 0.0000     |
+| negative                         | 4   | −0.0098  | −0.0098 | 0.0000     |
+| negative                         | 8   | −0.0185  | −0.0185 | 0.0000     |
+| negative                         | 12  | −0.0039  | −0.0039 | 0.0000     |
+| negative                         | 16  | 0.0141   | 0.0141  | 0.0000     |
+| The paper reports four decimals. |     |          |         |            |
+
+**Conditional and unconditional responses.** With an i.i.d. shock, the
+coefficient of the positive part is the response to a shock of +1 given
+that the shock is positive, and minus the coefficient of the negative
+part is the response to a shock of -1 given that it is negative
+([Gonçalves et al. 2021](#ref-goncalves2021), Remark 2). The default of
+[`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
+is the response to a shock of +1 or -1 averaged over the distribution of
+the shock ([Gonçalves et al. 2021, sec. 5](#ref-goncalves2021)), with
+the lags of the shock and of its positive part in the regression. The
+shock of Romer and Romer ([2004](#ref-romer2004)) has a standard
+deviation of 0.62 points and ranges from -4 to 2.4, so shocks of one
+point lie within the data; its first-order autocorrelation is -0.14.
+
+``` r
+
+lp(
+  d,
+  outcome = c(GDP, Infl, FF),
+  shock = shock,
+  lags = 1,
+  controls = FF,
+  horizons = 20,
+  asymmetry = asymmetry(difference = TRUE),
+  options = lp_options(deterministic = "trend")
+)
+```
+
+Code
+
+``` r
+
+both <- function(x, response) {
+  x <- x[x$conf.level == 0.9 & x$asymmetry %in% c("positive", "negative"), ]
+  # Response to a shock of -1 given a negative shock: minus the coefficient
+  if (response == "conditional") {
+    neg <- x$asymmetry == "negative"
+    x[neg, c("estimate", "conf.low", "conf.high")] <-
+      -x[neg, c("estimate", "conf.high", "conf.low")]
+  }
+  x$response <- response
+  x
+}
+irf <- rbind(
+  both(tt$conditional, "conditional"),
+  both(tt$unconditional, "unconditional")
+)
+irf$outcome <- factor(
+  irf$outcome,
+  c("GDP", "Infl", "FF"),
+  c("GDP (log level)", "Inflation", "Federal funds rate")
+)
+irf$asymmetry <- factor(
+  irf$asymmetry,
+  c("positive", "negative"),
+  c("Shock of +1", "Shock of -1")
+)
+colours <- c(conditional = "#0072B2", unconditional = "#E69F00")
+p <- ggplot2::ggplot(irf, ggplot2::aes(h, estimate)) +
+  ggplot2::geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) +
+  ggplot2::geom_ribbon(
+    ggplot2::aes(ymin = conf.low, ymax = conf.high, fill = response),
+    alpha = 0.2
+  ) +
+  ggplot2::geom_line(ggplot2::aes(colour = response)) +
+  ggplot2::facet_grid(outcome ~ asymmetry, scales = "free_y") +
+  ggplot2::scale_colour_manual(
+    values = colours,
+    aesthetics = c("colour", "fill")
+  ) +
+  ggplot2::scale_x_continuous(breaks = c(0, 5, 10, 15, 20)) +
+  ggplot2::labs(x = "Quarter", y = NULL, colour = NULL, fill = NULL,
+                caption = "90% pointwise bands") +
+  theme_replication(legend.position = "bottom")
+with_source(
+  p,
+  "The conditional responses are the unscaled and unsmoothed coefficients
+  behind Figure 6 of Tenreyro and Thwaites (2016, p. 58)."
+)
+```
+
+![](replications_files/figure-html/unnamed-chunk-54-1.png)
+
+The two responses differ in what they average over: the conditional ones
+over the periods with a shock of the same sign, the unconditional ones
+over all periods. The unconditional responses are consistent only for an
+i.i.d. shock and the right lag order;
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) warns when
+the first-order autocorrelation of the shock lies outside `±2/√T`.
+
 ## References
 
 Acemoglu, D., S. Naidu, P. Restrepo, and J. A. Robinson. 2019.
@@ -2164,6 +2384,11 @@ Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
 Gertler, M., and P. Karadi. 2015. “Monetary Policy Surprises, Credit
 Costs, and Economic Activity.” *American Economic Journal:
 Macroeconomics* 7 (1): 44–76.
+
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+“Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors.” *Journal of Econometrics* 225 (1): 107–30.
+<https://doi.org/10.1016/j.jeconom.2021.06.009>.
 
 Herbst, E. P., and B. K. Johannsen. 2024. “Bias in Local Projections.”
 *Journal of Econometrics* 240 (1): 105655.
@@ -2207,6 +2432,14 @@ Ramey, V. A., and S. Zubairy. 2018. “Government Spending Multipliers in
 Good Times and in Bad: Evidence from US Historical Data.” *Journal of
 Political Economy* 126 (2): 850–901. <https://doi.org/10.1086/696277>.
 
+Romer, C. D., and D. H. Romer. 2004. “A New Measure of Monetary Shocks:
+Derivation and Implications.” *American Economic Review* 94 (4):
+1055–84.
+
 Roodman, D., M. Ø. Nielsen, J. G. MacKinnon, and M. D. Webb. 2019. “Fast
 and Wild: Bootstrap Inference in Stata Using Boottest.” *Stata Journal*
 19 (1): 4–60. <https://doi.org/10.1177/1536867X19830877>.
+
+Tenreyro, S., and G. Thwaites. 2016. “Pushing on a String: US Monetary
+Policy Is Less Powerful in Recessions.” *American Economic Journal:
+Macroeconomics* 8 (4): 43–74. <https://doi.org/10.1257/mac.20150016>.

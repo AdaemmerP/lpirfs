@@ -155,19 +155,19 @@ instruments.
 
 `transform` sets the left-hand side: `"level"` is y\_{t+h},
 `"long_diff"` is y\_{t+h} - y\_{t-1} and `"cumulative"` is y_t + \dots +
-y\_{t+h}. With `lags >= 1`, `"long_diff"` gives the same responses as
-`"level"`, because y\_{t-1} is a regressor:
+y\_{t+h}.
+
+`"long_diff"` is the long-difference local projection of Jordà and
+Taylor ([2025](#ref-jorda2025)): the lags of the outcome enter as first
+differences, \Delta y\_{t-1}, \dots, \Delta y\_{t-p}, while the shock
+and the controls enter as given. In panels the differences are taken
+within units. With `"level"`, y\_{t-1} is a regressor, so its response
+is that of the long difference with lags in levels; the two differ in
+the conditioning set, not in what they estimate.
 
 ``` r
 
-level <- lp(
-  interest_rules_var_data,
-  outcome = GDP_gap,
-  shock = FF,
-  lags = 2,
-  horizons = 8
-)
-long_diff <- lp(
+fit <- lp(
   interest_rules_var_data,
   outcome = GDP_gap,
   shock = FF,
@@ -175,27 +175,12 @@ long_diff <- lp(
   horizons = 8,
   transform = "long_diff"
 )
-all.equal(coef(level), coef(long_diff))
-#> [1] TRUE
 ```
 
-For the long difference regressed on lags of the first difference
-([Jordà and Taylor 2025](#ref-jorda2025)), use the first difference as
-outcome with `transform = "cumulative"`:
-
-``` r
-
-d <- interest_rules_var_data
-d$dGDP_gap <- c(NA, diff(d$GDP_gap))
-fit <- lp(
-  d,
-  outcome = dGDP_gap,
-  shock = FF,
-  lags = 2,
-  horizons = 8,
-  transform = "cumulative"
-)
-```
+Because the outcome is differenced, it cannot also be the shock or a
+control, and `"long_diff"` is not available with
+[`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
+whose outcomes are part of the ordering.
 
 ## Standard errors
 
@@ -246,6 +231,72 @@ filters
 and
 [`hamilton_cycle()`](https://adaemmerp.github.io/lpirfs/reference/hamilton_cycle.md)
 build state variables; the last two use only past values.
+
+## Asymmetric responses
+
+[`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
+lets the response to an observed shock `x` differ between positive and
+negative shocks. Each regression has `x`, its positive part `max(x, 0)`
+and the lags of both ([Gonçalves et al. 2021](#ref-goncalves2021),
+Proposition 5.1):
+
+`y[t + h] = a_h + p_h x[t] + q_h max(x[t], 0) + lags + u[t + h]`.
+
+The same regression with the positive and the negative part of the shock
+gives two coefficients, `p_h + q_h` and `p_h`. Tenreyro and Thwaites
+([2016](#ref-tenreyro2016)) report these; `response = "conditional"`
+does the same. With an i.i.d. shock they are the responses to an
+increase of 1 given that the shock is positive or negative ([Gonçalves
+et al. 2021](#ref-goncalves2021), Remark 2), not the effect of a
+positive or a negative shock averaged over the history.
+
+The default, `response = "unconditional"`, is that average effect of a
+shock of size `delta`, `p_h delta + q_h A(delta)`, with `A(delta)` the
+mean of `max(x[t] + delta, 0) - max(x[t], 0)` over the dates of the
+regression at `h = 0` ([Gonçalves et al. 2021, sec.
+5](#ref-goncalves2021)).
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) reports it
+for `delta = 1` and `-1` (or plus and minus one standard deviation) and,
+with `difference = TRUE`, their sum, which is zero if the response is
+symmetric ([Kilian and Vigfusson 2011](#ref-kilian2011)). Unlike a
+linear response, it depends on the size of the shock, so `delta` should
+lie within the range of the data.
+
+The standard errors include the estimation of `A(delta)`. Its influence
+function adds `q_h (a[t] - A) / n` at each date of the sample of `A`,
+with `a[t] = max(x[t] + delta, 0) - max(x[t], 0)`; without it, the
+standard errors at short horizons are too small when the positive part
+has a large effect. The error of the regression at horizon `h` and the
+terms `a[s]` of the following `h` periods depend on the same shocks. But
+the shock net of the other regressors is a function of `x[t]` alone with
+mean zero, so the scores of the regression are uncorrelated with each
+other and with the terms `a[s]`. The default heteroskedasticity-robust
+standard errors therefore remain valid, as with lag augmentation. In
+5000 samples of the first design of Gonçalves et al. ([2021, sec.
+6.1](#ref-goncalves2021)), they cover more often than Newey-West with
+bandwidth `h`, whose coverage falls at long horizons
+([data-raw/sim_asymmetry.R](https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_asymmetry.R)):
+
+|   T | HC1 (default) | Newey-West, bandwidth h |
+|----:|--------------:|------------------------:|
+| 120 |         0.885 |                   0.854 |
+| 240 |         0.891 |                   0.875 |
+| 480 |         0.894 |                   0.886 |
+
+Coverage of 90% bands, mean over horizons 0 to 12 and the three
+responses {.table}
+
+The unconditional response is consistent only for an i.i.d. shock with
+the right lag order; for a serially correlated shock no local projection
+recovers it ([Gonçalves et al. 2021, sec. 5](#ref-goncalves2021)).
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) warns when
+the first-order autocorrelation of the shock lies outside `±2/√T`, a
+test at about 5%.
+[`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
+is available for time series with an observed shock and least squares;
+[Replications](https://adaemmerp.github.io/lpirfs/articles/replications.md)
+compares it with the code of Tenreyro and Thwaites
+([2016](#ref-tenreyro2016)).
 
 ## Panels
 
@@ -869,6 +920,11 @@ Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
 Projections Approach to Difference-in-Differences.” *Journal of Applied
 Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
 
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+“Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors.” *Journal of Econometrics* 225 (1): 107–30.
+<https://doi.org/10.1016/j.jeconom.2021.06.009>.
+
 Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2024.
 “State-Dependent Local Projections.” *Journal of Econometrics* 244 (2):
 105702.
@@ -895,6 +951,10 @@ Economic Literature* 63 (1): 59–110.
 
 Kilian, L. 1998. “Small-Sample Confidence Intervals for Impulse Response
 Functions.” *Review of Economics and Statistics* 80 (2): 218–30.
+
+Kilian, L., and R. J. Vigfusson. 2011. “Are the Responses of the U.S.
+Economy Asymmetric in Energy Price Increases and Decreases?”
+*Quantitative Economics* 2 (3): 419–53. <https://doi.org/10.3982/QE99>.
 
 MacKinnon, J. G., M. Ø. Nielsen, and M. D. Webb. 2023. “Cluster-Robust
 Inference: A Guide to Empirical Practice.” *Journal of Econometrics* 232
@@ -939,6 +999,10 @@ and Wild: Bootstrap Inference in Stata Using Boottest.” *Stata Journal*
 Stock, J. H., and M. W. Watson. 2018. “Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.”
 *Economic Journal* 128 (610): 917–48.
+
+Tenreyro, S., and G. Thwaites. 2016. “Pushing on a String: US Monetary
+Policy Is Less Powerful in Recessions.” *American Economic Journal:
+Macroeconomics* 8 (4): 43–74. <https://doi.org/10.1257/mac.20150016>.
 
 Webb, M. D. 2023. “Reworking Wild Bootstrap-Based Inference for
 Clustered Errors.” *Canadian Journal of Economics* 56 (3): 839–58.

@@ -60,8 +60,11 @@ horizon.
 - [`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns one
   row per outcome, shock, state and horizon with the estimate, its
   standard error and the band for each confidence level. With
-  `significance = TRUE` it adds the significance band around zero,
-  `sig.low` and `sig.high` (see the section in
+  [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md),
+  the column `asymmetry` gives the response: `"positive"`, `"negative"`
+  and `"sum"` or `"difference"`. With `significance = TRUE` it adds the
+  significance band around zero, `sig.low` and `sig.high` (see the
+  section in
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)).
 
 - [`glance()`](https://generics.r-lib.org/reference/glance.html) returns

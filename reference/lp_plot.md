@@ -8,9 +8,12 @@ darker. With
 regime has its own colour, named by the `labels` of
 [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md): blue
 for the regime of low values of the state variable, orange for high
-values and grey for the difference. The colours carry no meaning such as
-good or bad times and remain distinguishable with colour vision
-deficiencies (Okabe and Ito 2008); they can be changed with
+values and grey for the difference. With
+[`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md),
+the responses to positive and negative shocks are blue and orange, their
+sum or difference grey. The colours carry no meaning such as good or bad
+times and remain distinguishable with colour vision deficiencies (Okabe
+and Ito 2008); they can be changed with
 [`ggplot2::scale_colour_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
 as in the examples. The bands are pointwise or simultaneous (sup-t) and
 analytic or from the bootstrap, as chosen in
@@ -39,6 +42,14 @@ figure.
   [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md),
   the regimes to show, by their `labels`, and `difference` if it was
   estimated; all if `NULL`.
+
+- asymmetry:
+
+  \<[`tidy-select`](https://tidyselect.r-lib.org/reference/language.html)\>
+  For a model with
+  [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md),
+  the responses to show: `positive`, `negative` and `sum` or
+  `difference` if it was estimated; all if `NULL`.
 
 - significance:
 

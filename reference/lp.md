@@ -20,6 +20,7 @@ lp(
   horizons = 20,
   identify = NULL,
   state = NULL,
+  asymmetry = NULL,
   panel = NULL,
   transform = c("level", "long_diff", "cumulative"),
   shock_size = c("unit", "sd"),
@@ -105,6 +106,12 @@ lp(
   [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) for
   responses that differ between two regimes.
 
+- asymmetry:
+
+  `NULL`, or
+  [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
+  for responses that differ between positive and negative shocks.
+
 - panel:
 
   `NULL` for a time series, or
@@ -114,8 +121,9 @@ lp(
 - transform:
 
   The outcome at horizon \\h\\: `"level"` is \\y\_{t+h}\\, `"long_diff"`
-  is \\y\_{t+h} - y\_{t-1}\\ and `"cumulative"` is \\y_t + \dots +
-  y\_{t+h}\\; see the section on transformations.
+  is \\y\_{t+h} - y\_{t-1}\\, with lags of the first difference of the
+  outcome, and `"cumulative"` is \\y_t + \dots + y\_{t+h}\\; see the
+  section on transformations.
 
 - shock_size:
 
@@ -220,6 +228,23 @@ regime and, with `difference = TRUE`, one for their difference. If the
 state itself responds to the shock, the responses are those to small
 shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).
 
+## Asymmetry
+
+With
+[`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md),
+the shock enters together with its positive part `max(x, 0)`, both in
+`t` and with their lags (Gonçalves, Herrera, Kilian and Pesavento 2021,
+Section 5). By default the result has the responses to shocks of +1 and
+-1, averaged over the distribution of the shock, and with
+`difference = TRUE` their sum, which is zero if the response is
+symmetric. These responses assume an i.i.d. shock and the right lag
+order; `lp()` warns if the shock looks serially correlated. Unlike a
+linear response, they depend on the size of the shock, so choose a size
+within the range of the shock, for instance with `shock_size = "sd"`.
+`response = "conditional"` gives the coefficients of the positive and
+the negative part of the shock per unit, as in Tenreyro and Thwaites
+(2016). For time series with an observed shock only.
+
 ## Panels
 
 With [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md),
@@ -246,10 +271,14 @@ describes the samples, weights and baselines.
 
 ## Transformations
 
-With `lags >= 1`, `"long_diff"` gives the same responses as `"level"`,
-because \\y\_{t-1}\\ is among the regressors. For the long difference on
-lags of the first difference (Jorda and Taylor 2025), use the first
-difference as outcome with `transform = "cumulative"`.
+`"long_diff"` is the long-difference local projection of Jorda and
+Taylor (2025): \\y\_{t+h} - y\_{t-1}\\ on the shock and the lags of the
+first difference of the outcome; the shock and the controls enter as
+given. It is not available with
+[`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
+and the outcome cannot also be the shock or a control. With `"level"`
+and `lags >= 1`, \\y\_{t-1}\\ is a regressor, so the response is that of
+the long difference with lags in levels.
 
 ## Standard errors
 
@@ -257,11 +286,14 @@ With `vcov = NULL`, time series use `"HC1"` where lag augmentation makes
 it valid (Montiel Olea and Plagborg-Moller 2021): an observed shock,
 `recursive(method = "controls")` or
 [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md), with at
-least one lag of the shock and without `state`. Otherwise they use
-Newey-West (`"NW"`) with bandwidth `h` at horizon `h`. Panels cluster by
-unit; `"twoway"` clusters by unit and period (Cameron, Gelbach and
-Miller 2011) and `"DK"` is Driscoll and Kraay (1998). Small-sample
-corrections follow
+least one lag of the shock and without `state`; with
+[`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md),
+the standard errors of the unconditional responses include the
+estimation of the mean effect of the shock on its positive part.
+Otherwise they use Newey-West (`"NW"`) with bandwidth `h` at horizon
+`h`. Panels cluster by unit; `"twoway"` clusters by unit and period
+(Cameron, Gelbach and Miller 2011) and `"DK"` is Driscoll and Kraay
+(1998). Small-sample corrections follow
 [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html).
 With `shock_size = "sd"`, the standard deviation is treated as known.
 
@@ -354,6 +386,11 @@ Projections Approach to Difference-in-Differences. *Journal of Applied
 Econometrics* 40(7), 741-758.
 [doi:10.1002/jae.70000](https://doi.org/10.1002/jae.70000)
 
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2021).
+Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors. *Journal of Econometrics* 225(1), 107-130.
+[doi:10.1016/j.jeconom.2021.06.009](https://doi.org/10.1016/j.jeconom.2021.06.009)
+
 Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 State-Dependent Local Projections. *Journal of Econometrics* 244(2),
 105702.
@@ -404,6 +441,11 @@ Journal* 19(1), 4-60.
 Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.
 *Economic Journal* 128(610), 917-948.
+
+Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
+Policy Is Less Powerful in Recessions. *American Economic Journal:
+Macroeconomics* 8(4), 43-74.
+[doi:10.1257/mac.20150016](https://doi.org/10.1257/mac.20150016)
 
 ## Examples
 
@@ -710,6 +752,25 @@ lp(
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> States: recession / expansion; weight of expansion = 1 / (1 + exp(-3 x)), x = GDP_MA - 0.8, lagged 1 period
 #> Observations: 234 (h = 0) to 214 (h = 20)
+#> Use summary(), tidy() or autoplot() to inspect the results.
+
+# Responses to positive and negative spending shocks of one standard
+# deviation, with their sum as a check of symmetry
+lp(
+  rz,
+  outcome = c(Gov, GDP),
+  shock = Gov_shock_mean,
+  lags = 4,
+  horizons = 12,
+  shock_size = "sd",
+  asymmetry = asymmetry(difference = TRUE)
+)
+#> Local projections: 2 outcomes x 1 shock, horizons 0-12
+#> Identification: observed shock Gov_shock_mean
+#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
+#> Asymmetry: unconditional responses to shocks of +1 sd and -1 sd | sum of both
+#> Shock size: one standard deviation
+#> Observations: 234 (h = 0) to 222 (h = 12)
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Smooth local projection of output growth on a monetary policy shock

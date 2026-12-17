@@ -18,7 +18,8 @@ lpirfs estimates impulse responses by local projections ([Jordà
 
 - time series and panels with fixed effects,
 - observed shocks, recursive identification and instrumental variables,
-- responses that differ between two states,
+- responses that differ between two states, or between positive and
+  negative shocks ([Gonçalves et al. 2021](#ref-goncalves2021)),
 - difference-in-differences for staggered treatments ([Dube et al.
   2025](#ref-dube2025)),
 
@@ -131,6 +132,11 @@ Smooth Local Projections.” *Review of Economics and Statistics* 101 (3):
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
 Projections Approach to Difference-in-Differences.” *Journal of Applied
 Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
+
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+“Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors.” *Journal of Econometrics* 225 (1): 107–30.
+<https://doi.org/10.1016/j.jeconom.2021.06.009>.
 
 Herbst, E. P., and B. K. Johannsen. 2024. “Bias in Local Projections.”
 *Journal of Econometrics* 240 (1): 105655.

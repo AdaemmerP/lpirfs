@@ -397,9 +397,12 @@ instruments:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The lags of the instruments enter every equation, so the estimates
 differ from 0.2.6. <code>glance(fit)</code> reports the first-stage F
-statistic. <code>cumul_mult = TRUE</code> becomes
-<code>transform = "long_diff"</code>, which with
-<code>lags &gt;= 1</code> equals the response in levels.</p>
+statistic. <code>cumul_mult = TRUE</code> regresses <span class="math inline">y_{t+h} - y_{t-1}</span> on lags in levels, which
+include <span class="math inline">y_{t-1}</span>; with lags,
+<code>transform = "level"</code> gives the same responses.
+<code>transform = "long_diff"</code> uses lags of the first difference
+instead <span class="citation">(<a href="#ref-jorda2025">Jordà and
+Taylor 2025</a>)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="lp_nl_iv">
@@ -845,7 +848,9 @@ heteroskedasticity-robust standard errors for degrees of freedom</td>
 </tr>
 <tr class="odd">
 <td><code>cumul_mult = TRUE</code></td>
-<td><code>transform = "long_diff"</code></td>
+<td>
+<code>transform = "level"</code> with lags, <code>"long_diff"</code>
+without</td>
 </tr>
 <tr class="even">
 <td>
@@ -931,7 +936,9 @@ controls</td>
 <tr class="even">
 <td>
 <code>cumul_mult = TRUE</code> (default)</td>
-<td><code>transform = "long_diff"</code></td>
+<td>
+<code>transform = "level"</code> with lags of the outcome,
+<code>"long_diff"</code> without</td>
 </tr>
 <tr class="odd">
 <td>
@@ -1167,6 +1174,10 @@ Matrix Estimation with Spatially Dependent Panel Data.”</span>
 Jordà, Ò. 2005. <span>“Estimation and Inference of Impulse Responses by
 Local Projections.”</span> <em>American Economic Review</em> 95 (1):
 161–82. <a href="https://doi.org/10.1257/0002828053828518" class="external-link">https://doi.org/10.1257/0002828053828518</a>.
+</div>
+<div id="ref-jorda2025" class="csl-entry">
+Jordà, Ò., and A. M. Taylor. 2025. <span>“Local Projections.”</span>
+<em>Journal of Economic Literature</em> 63 (1): 59–110.
 </div>
 <div id="ref-montielolea2021" class="csl-entry">
 Montiel Olea, J. L., and M. Plagborg-Møller. 2021. <span>“Local

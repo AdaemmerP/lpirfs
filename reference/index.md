@@ -18,6 +18,8 @@ Helpers for the arguments of
   : Difference-in-differences with local projections
 - [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md) :
   State-dependent local projections
+- [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md)
+  : Asymmetric responses to positive and negative shocks
 - [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md) :
   Panel structure
 - [`select_lags()`](https://adaemmerp.github.io/lpirfs/reference/select_lags.md)

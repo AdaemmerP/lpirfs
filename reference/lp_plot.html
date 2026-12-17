@@ -3,7 +3,9 @@
 shock (columns) and a band for each confidence level, the narrower bands
 darker. With state(), each regime has its own colour, named by the
 labels of state(): blue for the regime of low values of the state
-variable, orange for high values and grey for the difference. The colours
+variable, orange for high values and grey for the difference. With
+asymmetry(), the responses to positive and negative shocks are blue and
+orange, their sum or difference grey. The colours
 carry no meaning such as good or bad times and remain distinguishable with
 colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 ggplot2::scale_colour_manual() as in the examples. The bands are
@@ -12,7 +14,9 @@ chosen in lp(); the caption says which. plot() draws the same figure."><meta pro
 shock (columns) and a band for each confidence level, the narrower bands
 darker. With state(), each regime has its own colour, named by the
 labels of state(): blue for the regime of low values of the state
-variable, orange for high values and grey for the difference. The colours
+variable, orange for high values and grey for the difference. With
+asymmetry(), the responses to positive and negative shocks are blue and
+orange, their sum or difference grey. The colours
 carry no meaning such as good or bad times and remain distinguishable with
 colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 ggplot2::scale_colour_manual() as in the examples. The bands are
@@ -65,7 +69,9 @@ chosen in lp(); the caption says which. plot() draws the same figure."><meta pro
 shock (columns) and a band for each confidence level, the narrower bands
 darker. With <code><a href="state.html">state()</a></code>, each regime has its own colour, named by the
 <code>labels</code> of <code><a href="state.html">state()</a></code>: blue for the regime of low values of the state
-variable, orange for high values and grey for the difference. The colours
+variable, orange for high values and grey for the difference. With
+<code><a href="asymmetry.html">asymmetry()</a></code>, the responses to positive and negative shocks are blue and
+orange, their sum or difference grey. The colours
 carry no meaning such as good or bad times and remain distinguishable with
 colour vision deficiencies (Okabe and Ito 2008); they can be changed with
 <code><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">ggplot2::scale_colour_manual()</a></code> as in the examples. The bands are
@@ -91,6 +97,12 @@ and shocks to show; all if <code>NULL</code>. Useful for large systems.</p></dd>
 <dd><p>&lt;<code><a href="https://tidyselect.r-lib.org/reference/language.html" class="external-link">tidy-select</a></code>&gt; For a model with
 <code><a href="state.html">state()</a></code>, the regimes to show, by their <code>labels</code>, and <code>difference</code> if
 it was estimated; all if <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-asymmetry">asymmetry<a class="anchor" aria-label="anchor" href="#arg-asymmetry"></a></dt>
+<dd><p>&lt;<code><a href="https://tidyselect.r-lib.org/reference/language.html" class="external-link">tidy-select</a></code>&gt; For a model with
+<code><a href="asymmetry.html">asymmetry()</a></code>, the responses to show: <code>positive</code>, <code>negative</code> and <code>sum</code>
+or <code>difference</code> if it was estimated; all if <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-significance">significance<a class="anchor" aria-label="anchor" href="#arg-significance"></a></dt>

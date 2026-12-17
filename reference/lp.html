@@ -73,6 +73,7 @@ explains each option in detail.</p>
 <span>  horizons <span class="op">=</span> <span class="fl">20</span>,</span>
 <span>  identify <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  state <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  asymmetry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  panel <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level"</span>, <span class="st">"long_diff"</span>, <span class="st">"cumulative"</span><span class="op">)</span>,</span>
 <span>  shock_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"unit"</span>, <span class="st">"sd"</span><span class="op">)</span>,</span>
@@ -146,6 +147,11 @@ the treatment.</p></dd>
 regimes.</p></dd>
 
 
+<dt id="arg-asymmetry">asymmetry<a class="anchor" aria-label="anchor" href="#arg-asymmetry"></a></dt>
+<dd><p><code>NULL</code>, or <code><a href="asymmetry.html">asymmetry()</a></code> for responses that differ
+between positive and negative shocks.</p></dd>
+
+
 <dt id="arg-panel">panel<a class="anchor" aria-label="anchor" href="#arg-panel"></a></dt>
 <dd><p><code>NULL</code> for a time series, or <code><a href="panel.html">panel()</a></code> for panel data with
 fixed effects.</p></dd>
@@ -153,7 +159,8 @@ fixed effects.</p></dd>
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
 <dd><p>The outcome at horizon \(h\): <code>"level"</code> is \(y_{t+h}\),
-<code>"long_diff"</code> is \(y_{t+h} - y_{t-1}\) and <code>"cumulative"</code> is
+<code>"long_diff"</code> is \(y_{t+h} - y_{t-1}\), with lags of the first
+difference of the outcome, and <code>"cumulative"</code> is
 \(y_t + \dots + y_{t+h}\); see the section on transformations.</p></dd>
 
 
@@ -248,6 +255,23 @@ difference. If the state itself responds to the shock, the responses are
 those to small shocks (Gonçalves, Herrera, Kilian and Pesavento 2024).</p>
     </div>
     <div class="section level2">
+    <h2 id="asymmetry">Asymmetry<a class="anchor" aria-label="anchor" href="#asymmetry"></a></h2>
+
+
+<p>With <code><a href="asymmetry.html">asymmetry()</a></code>, the shock enters together with its positive part
+<code>max(x, 0)</code>, both in <code>t</code> and with their lags (Gonçalves, Herrera, Kilian
+and Pesavento 2021, Section 5). By default the result has the responses to
+shocks of +1 and -1, averaged over the distribution of the shock, and
+with <code>difference = TRUE</code> their sum, which is zero if the response is
+symmetric. These responses assume an i.i.d. shock and the right lag
+order; <code>lp()</code> warns if the shock looks serially correlated. Unlike a
+linear response, they depend on the size of the shock, so choose a size
+within the range of the shock, for instance with <code>shock_size = "sd"</code>.
+<code>response = "conditional"</code> gives the coefficients of the positive and the
+negative part of the shock per unit, as in Tenreyro and Thwaites (2016).
+For time series with an observed shock only.</p>
+    </div>
+    <div class="section level2">
     <h2 id="panels">Panels<a class="anchor" aria-label="anchor" href="#panels"></a></h2>
 
 
@@ -276,10 +300,13 @@ baselines.</p>
     <h2 id="transformations">Transformations<a class="anchor" aria-label="anchor" href="#transformations"></a></h2>
 
 
-<p>With <code>lags &gt;= 1</code>, <code>"long_diff"</code> gives the same responses as <code>"level"</code>,
-because \(y_{t-1}\) is among the regressors. For the long difference on
-lags of the first difference (Jorda and Taylor 2025), use the first
-difference as outcome with <code>transform = "cumulative"</code>.</p>
+<p><code>"long_diff"</code> is the long-difference local projection of Jorda and Taylor
+(2025): \(y_{t+h} - y_{t-1}\) on the shock and the
+lags of the first difference of the outcome; the shock and the controls
+enter as given. It is not available with <code><a href="recursive.html">recursive()</a></code>, and the outcome
+cannot also be the shock or a control. With <code>"level"</code> and <code>lags &gt;= 1</code>,
+\(y_{t-1}\) is a regressor, so the response is that of the long
+difference with lags in levels.</p>
     </div>
     <div class="section level2">
     <h2 id="standard-errors">Standard errors<a class="anchor" aria-label="anchor" href="#standard-errors"></a></h2>
@@ -288,10 +315,12 @@ difference as outcome with <code>transform = "cumulative"</code>.</p>
 <p>With <code>vcov = NULL</code>, time series use <code>"HC1"</code> where lag augmentation makes
 it valid (Montiel Olea and Plagborg-Moller 2021): an observed shock,
 <code>recursive(method = "controls")</code> or <code><a href="iv.html">iv()</a></code>, with at least one lag of the
-shock and without <code>state</code>. Otherwise they use Newey-West (<code>"NW"</code>) with
-bandwidth <code>h</code> at horizon <code>h</code>. Panels cluster by unit; <code>"twoway"</code> clusters
-by unit and period (Cameron, Gelbach and Miller 2011) and <code>"DK"</code> is
-Driscoll and Kraay (1998). Small-sample corrections follow
+shock and without <code>state</code>; with <code><a href="asymmetry.html">asymmetry()</a></code>, the standard errors of
+the unconditional responses include the estimation of the mean effect
+of the shock on its positive part. Otherwise they use Newey-West
+(<code>"NW"</code>) with bandwidth <code>h</code> at horizon <code>h</code>. Panels cluster by unit;
+<code>"twoway"</code> clusters by unit and period (Cameron, Gelbach and Miller 2011)
+and <code>"DK"</code> is Driscoll and Kraay (1998). Small-sample corrections follow
 <code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>. With <code>shock_size = "sd"</code>, the standard deviation is
 treated as known.</p>
     </div>
@@ -366,6 +395,10 @@ Statistics</em> 80(4), 549-560.</p>
 <p>Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. <em>Journal of Applied
 Econometrics</em> 40(7), 741-758. <a href="https://doi.org/10.1002/jae.70000" class="external-link">doi:10.1002/jae.70000</a></p>
+<p>Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2021).
+Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors. <em>Journal of Econometrics</em> 225(1), 107-130.
+<a href="https://doi.org/10.1016/j.jeconom.2021.06.009" class="external-link">doi:10.1016/j.jeconom.2021.06.009</a></p>
 <p>Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 State-Dependent Local Projections. <em>Journal of Econometrics</em> 244(2),
 105702.</p>
@@ -401,6 +434,9 @@ Journal</em> 19(1), 4-60. <a href="https://doi.org/10.1177/1536867X19830877" cla
 <p>Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.
 <em>Economic Journal</em> 128(610), 917-948.</p>
+<p>Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
+Policy Is Less Powerful in Recessions. <em>American Economic Journal:
+Macroeconomics</em> 8(4), 43-74. <a href="https://doi.org/10.1257/mac.20150016" class="external-link">doi:10.1257/mac.20150016</a></p>
     </div>
 
     <div class="section level2">
@@ -707,6 +743,25 @@ Dynamic Causal Effects in Macroeconomics Using External Instruments.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> States: recession / expansion; weight of expansion = 1 / (1 + exp(-3 x)), x = GDP_MA - 0.8, lagged 1 period</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 234 (h = 0) to 214 (h = 20)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Responses to positive and negative spending shocks of one standard</span></span></span>
+<span class="r-in"><span><span class="co"># deviation, with their sum as a check of symmetry</span></span></span>
+<span class="r-in"><span><span class="fu">lp</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">rz</span>,</span></span>
+<span class="r-in"><span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Gov</span>, <span class="va">GDP</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  shock <span class="op">=</span> <span class="va">Gov_shock_mean</span>,</span></span>
+<span class="r-in"><span>  lags <span class="op">=</span> <span class="fl">4</span>,</span></span>
+<span class="r-in"><span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span></span>
+<span class="r-in"><span>  shock_size <span class="op">=</span> <span class="st">"sd"</span>,</span></span>
+<span class="r-in"><span>  asymmetry <span class="op">=</span> <span class="fu"><a href="asymmetry.html">asymmetry</a></span><span class="op">(</span>difference <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Local projections: 2 outcomes x 1 shock, horizons 0-12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Identification: observed shock Gov_shock_mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Asymmetry: unconditional responses to shocks of +1 sd and -1 sd | sum of both</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Shock size: one standard deviation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 234 (h = 0) to 222 (h = 12)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Smooth local projection of output growth on a monetary policy shock</span></span></span>

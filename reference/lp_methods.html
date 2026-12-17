@@ -95,6 +95,8 @@ integer vector named by horizon.</p>
 
 <ul><li><p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> returns one row per outcome, shock, state and horizon with the
 estimate, its standard error and the band for each confidence level.
+With <code><a href="asymmetry.html">asymmetry()</a></code>, the column <code>asymmetry</code> gives the response:
+<code>"positive"</code>, <code>"negative"</code> and <code>"sum"</code> or <code>"difference"</code>.
 With <code>significance = TRUE</code> it adds the significance band around zero,
 <code>sig.low</code> and <code>sig.high</code> (see the section in <code><a href="lp.html">lp()</a></code>).</p></li>
 <li><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> returns one row per regression with its diagnostics and the

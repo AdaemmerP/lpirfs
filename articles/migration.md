@@ -297,8 +297,10 @@ fit <- lp(
 
 The lags of the instruments enter every equation, so the estimates
 differ from 0.2.6. `glance(fit)` reports the first-stage F statistic.
-`cumul_mult = TRUE` becomes `transform = "long_diff"`, which with
-`lags >= 1` equals the response in levels.
+`cumul_mult = TRUE` regresses y\_{t+h} - y\_{t-1} on lags in levels,
+which include y\_{t-1}; with lags, `transform = "level"` gives the same
+responses. `transform = "long_diff"` uses lags of the first difference
+instead ([Jordà and Taylor 2025](#ref-jorda2025)).
 
 ### `lp_nl_iv()`
 
@@ -628,7 +630,7 @@ summarise them, use lpirfs 0.2.6.
 | `shock` (observed) | `shock`, which also adds its lags; without them `lags = lag_lengths(p, shock = 0)` |
 | `instr` (earlier name of `shock`) | `shock` |
 | `use_twosls = TRUE`, `instrum` | `shock` and `identify = iv(...)` |
-| `cumul_mult = TRUE` | `transform = "long_diff"` |
+| `cumul_mult = TRUE` | `transform = "level"` with lags, `"long_diff"` without |
 | `switching`, `use_logistic`, `gamma` | `state = state(x, transition = "logistic", gamma = ...)` |
 | `use_hp = TRUE`, `lambda` | `state(as.numeric(scale(hp_cycle(x, lambda = ...))), ...)` |
 | `lag_switching = FALSE` | `state(..., lag = 0)` |
@@ -644,7 +646,7 @@ summarise them, use lpirfs 0.2.6.
 | `panel_model = "within"`, `panel_effect` | `panel(..., fe = "individual")`, `"time"`, `"twoways"` |
 | `panel_model` other than `"within"` | not available |
 | `use_gmm`, `gmm_model`, `gmm_effect`, `gmm_transformation` | not available |
-| `cumul_mult = TRUE` (default) | `transform = "long_diff"` |
+| `cumul_mult = TRUE` (default) | `transform = "level"` with lags of the outcome, `"long_diff"` without |
 | `diff_shock = TRUE` (default) | difference the shock in the data |
 | `iv_reg = TRUE`, `instrum` | `identify = iv(...)` |
 | `l_exog_data`, `lags_exog_data = q` | `controls`, `lags = lag_lengths(p, controls = q)` |
@@ -775,6 +777,9 @@ and Statistics* 80 (4): 549–60.
 Jordà, Ò. 2005. “Estimation and Inference of Impulse Responses by Local
 Projections.” *American Economic Review* 95 (1): 161–82.
 <https://doi.org/10.1257/0002828053828518>.
+
+Jordà, Ò., and A. M. Taylor. 2025. “Local Projections.” *Journal of
+Economic Literature* 63 (1): 59–110.
 
 Montiel Olea, J. L., and M. Plagborg-Møller. 2021. “Local Projection
 Inference Is Simpler and More Robust Than You Think.” *Econometrica* 89
