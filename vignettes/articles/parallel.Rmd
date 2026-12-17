@@ -99,13 +99,13 @@ daemons.
 
 | Daemons | 1 | 2 | 4 | 8 |
 |---|---|---|---|---|
-| Run time, 400 replications | 8.1 s | 4.5 s | 2.6 s | 2.4 s |
+| Run time, 400 replications | 8.0 s | 4.6 s | 2.8 s | 2.0 s |
 
 The coverage is 0.889 for any number of daemons. The speedup is less than
-eightfold because four of the eight cores are efficiency cores and the clock
-rate falls when all cores are busy. Times measured on 16 December 2026 on an
-Intel Core Ultra 7 258V with R 4.6.0 and OpenBLAS 0.3.32 on Ubuntu 26.04;
-the script is
+eightfold because the clock rate falls when many cores are busy and the
+daemons share memory bandwidth. Times measured on 17 December 2026 on an AMD
+Ryzen 9 7950X (16 cores, 32 threads) with R 4.6.0 and OpenBLAS 0.3.32 on
+Ubuntu 26.04; the script is
 [`bench/parallel.R`](https://github.com/AdaemmerP/lpirfs/tree/master/bench/parallel.R).
 
 
