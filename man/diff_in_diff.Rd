@@ -26,7 +26,9 @@ regression coefficient) or \code{"equal"} for the average effect on the
 treated, each treated unit weighted equally.}
 
 \item{baseline}{The period subtracted from the outcome: \code{1} for
-\code{y[t - 1]}, a whole number \code{k >= 2} for the mean of \verb{y[t - k], ..., y[t - 1]}, or \code{"all"} for the mean of all periods before \code{t}.}
+\eqn{y_{t-1}}{y[t - 1]}, a whole number \code{k >= 2} for the mean of
+\eqn{y_{t-k}, \dots, y_{t-1}}{y[t - k], ..., y[t - 1]}, or \code{"all"} for the mean of all
+periods before \eqn{t}{t}.}
 
 \item{control}{The controls: \code{"clean"} (default) for all units that
 meet the conditions above, \code{"untreated"} for those among them that are
@@ -69,29 +71,29 @@ Girardi, Jorda and Taylor (2025). Use it in the \code{identify} argument of
 }
 \section{How it works}{
 
-For each horizon \code{h}, \code{lp()} regresses \code{y[t + h] - y[t - 1]} on an
-indicator of units entering treatment in \code{t}, with time fixed effects, on
+For each horizon \eqn{h}{h}, \code{lp()} regresses \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on an
+indicator of units entering treatment in \eqn{t}{t}, with time fixed effects, on
 a sample of newly treated units and \emph{clean controls}, whose outcome from
-\code{t - 1} to \code{t + h} no treatment moves. Units treated earlier never serve
+\eqn{t - 1}{t - 1} to \eqn{t + h}{t + h} no treatment moves. Units treated earlier never serve
 as controls, which avoids the bias of two-way fixed effects under
 staggered treatment with heterogeneous effects. The horizons
-\verb{-pre, ..., -2} show whether treated and controls moved in parallel
+\eqn{-\mathrm{pre}, \dots, -2}{-pre, ..., -2} show whether treated and controls moved in parallel
 before the treatment.
 }
 
 \section{Which rows are clean}{
 
 With absorbing treatment (\code{stable_after = NULL}), the controls at horizon
-\code{h} are the units not yet treated in \code{t + h} (Dube et al. 2025, eq. 8),
+\eqn{h}{h} are the units not yet treated in \eqn{t + h}{t + h} (Dube et al. 2025, eq. 8),
 or never treated with \code{control = "never"}.
 
 With treatment that switches on and off, \code{stable_after = L} assumes that
 the effect of a switch stops changing after \code{L} periods. A unit is then
-clean if its status did not change in \verb{t - L, ..., t - 1} and, by
-default, does not change in \verb{t + 1, ..., t + h} (eq. 13); \code{future}
+clean if its status did not change in \eqn{t - L, \dots, t - 1}{t - L, ..., t - 1} and, by
+default, does not change in \eqn{t + 1, \dots, t + h}{t + 1, ..., t + h} (eq. 13); \code{future}
 relaxes the second condition, which can bias the estimate when units
 select into treatment (Acemoglu, Naidu, Restrepo and Robinson 2019).
-\code{stable_after = 0} requires only "untreated in \code{t - 1}", which the paper
+\code{stable_after = 0} requires only "untreated in \eqn{t - 1}{t - 1}", which the paper
 calls a window of one year. \code{control = "untreated"} keeps only controls
 that are untreated throughout. A status that is missing or before the
 first period of a unit is not clean by default
@@ -107,9 +109,9 @@ regression adjustment on the clean controls (Sections 3.3 and 4.1.1);
 treated units in a period without a clean control are left out, with a
 message.
 
-\code{baseline = 1} compares with \code{y[t - 1]}, so \code{h = -1} is zero by
-definition. \code{baseline = k} uses the mean of \verb{y[t - k], ..., y[t - 1]}
-and \code{"all"} the mean of all earlier periods (Section 3.4); then \code{h = -1}
+\code{baseline = 1} compares with \eqn{y_{t-1}}{y[t - 1]}, so \eqn{h = -1}{h = -1} is zero by
+definition. \code{baseline = k} uses the mean of \eqn{y_{t-k}, \dots, y_{t-1}}{y[t - k], ..., y[t - 1]}
+and \code{"all"} the mean of all earlier periods (Section 3.4); then \eqn{h = -1}{h = -1}
 is estimated too. Choose the baseline before looking at the results.
 }
 
@@ -118,7 +120,8 @@ is estimated too. Choose the baseline before looking at the results.
 \code{lags}, \code{controls} and \code{contemporaneous} work as in \code{\link[=lp]{lp()}}; without
 \code{lags} there are none, and the treatment never enters with lags. Control
 variables must not respond to the treatment. \code{other_treatment} controls
-for the changes of a second treatment from \code{t - other_lags} to \code{t + h},
+for the changes of a second treatment from \code{other_lags} periods before \eqn{t}{t}
+to \eqn{t + h}{t + h},
 as in Dube et al. (2025, Figure 3).
 }
 
@@ -142,8 +145,8 @@ clusters; with one treated cluster no method is reliable.
 \section{Pooled estimates and other estimators}{
 
 With \code{pooled = TRUE}, \link[generics:tidy]{tidy()} adds rows with \code{h = NA}
-for the average effect over \verb{0, ..., horizons} (\code{window = "post"}) and
-over \verb{-pre, ..., -2} (\code{window = "pre"}).
+for the average effect over \eqn{0, \dots, H}{0, ..., horizons} (\code{window = "post"}) and
+over \eqn{-\mathrm{pre}, \dots, -2}{-pre, ..., -2} (\code{window = "pre"}).
 
 Without controls, the equally weighted estimate equals that of Callaway
 and Sant'Anna (2021) with not-yet-treated controls, aggregated by event

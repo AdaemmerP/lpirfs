@@ -25,7 +25,7 @@
 
 * `lp()` computes the bands of `recursive(method = "jorda")` as lpirfs 0.2.6
   does for `lp_lin()` and `lp_nl()`, from the variance of the linear
-  combination `d' V d` (Jordà 2005). We recommend recomputing results of
+  combination $d' V d$ (Jordà 2005). We recommend recomputing results of
   `lp_lin()` and `lp_nl()` from versions before 0.2.6.
 * In versions up to 0.2.6, `lp_lin_panel()` and `lp_nl_panel()` formed leads
   and lags by row position within each unit. If periods were missing as rows
@@ -104,7 +104,7 @@
   newly treated units and clean controls, before and after the treatment.
   It covers absorbing treatment and treatment that switches on and off,
   variance-weighted and equally weighted effects (regression adjustment),
-  the baseline `y[t - 1]` or a pre-treatment mean, controls, a second
+  the baseline $y_{t-1}$ or a pre-treatment mean, controls, a second
   treatment as a control and pooled effects, with `vcov()` and sup-t bands.
   New data set `sim_did`.
 * `asymmetry()` lets the response to an observed shock in a time series

@@ -190,15 +190,14 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
       )
     ) +
     ggplot2::scale_x_continuous(breaks = horizon_breaks,
-                                minor_breaks = horizon_grid,
                                 expand = ggplot2::expansion(mult = 0.02)) +
     ggplot2::labs(x = x_label, y = "Response", caption = caption) +
     ggplot2::theme_bw() +
-    # Responses exist only at whole horizons: vertical grid lines there, none
-    # across, where the zero line is the reference.
+    # Vertical grid lines at the labelled horizons; across, the zero line is
+    # the only reference.
     ggplot2::theme(panel.spacing.x = ggplot2::unit(1, "lines"),
                    panel.grid.major.y = ggplot2::element_blank(),
-                   panel.grid.minor.y = ggplot2::element_blank())
+                   panel.grid.minor = ggplot2::element_blank())
   if (!is.null(regimes)) {
     legend <- if (is_asym) "Asymmetry" else "State"
     p <- p +
@@ -220,10 +219,6 @@ S7::`method<-`(plot, lp_result, value = function(x, ...) {
 horizon_breaks <- function(limits) {
   b <- pretty(limits)
   b[b == round(b)]
-}
-
-horizon_grid <- function(limits) {
-  seq(ceiling(limits[1]), floor(limits[2]))
 }
 
 # Names chosen with tidyselect among `choices`; NULL keeps all.
