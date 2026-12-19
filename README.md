@@ -91,6 +91,8 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
   what `lp()` estimates and how it computes bands.
 - [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
   published results reproduced with `lp()`.
+- [How the code is organised](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organised):
+  a map of the steps of `lp()` and their files.
 
 ## Citation
 
