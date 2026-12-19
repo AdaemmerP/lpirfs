@@ -202,16 +202,79 @@ each option and its limits; the Replications article compares them with
 the authors’ code.</p>
 </div>
 <div class="section level2">
-<h2 id="a-new-estimation-core">A new estimation core<a class="anchor" aria-label="anchor" href="#a-new-estimation-core"></a>
+<h2 id="how-the-code-is-organised">How the code is organised<a class="anchor" aria-label="anchor" href="#how-the-code-is-organised"></a>
 </h2>
-<p>The core is written in R with base linear algebra. With recursive
-identification, one QR decomposition per horizon gives the responses to
-all shocks. Standard errors come from the influence functions of the
-responses, for time series and panels alike; panels partial out the
-fixed effects with <code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code> first. Aligned by the
-date of the shock, the influence functions also give the covariance
-across horizons, on which <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, sup-t bands and smooth
-local projections build. The Performance article has the run times.</p>
+<p>The core is written in R with base linear algebra. Every model runs
+through the same steps, shown in the figure with the file of each
+function:</p>
+<p><a href="lpirfs-lp-call-graph.svg"><img src="lpirfs-lp-call-graph.svg" style="width:100.0%" alt="Call graph of lp(): the specification is resolved once, one regression and its variance are computed per horizon, and the horizons are then combined."></a></p>
+<p>(<a href="lpirfs-lp-call-graph.png">High-resolution PNG</a>)</p>
+<ul>
+<li>
+<strong>Before the loop</strong>, <code>resolve_spec()</code> checks
+the arguments and turns them into a complete description of the model.
+The regressors do not depend on the horizon, so they are built
+once.</li>
+<li>
+<strong>For each horizon</strong>, the outcome is added, the
+regression is run and its variance computed. With recursive
+identification, one QR decomposition gives the responses to all shocks;
+panels partial out the fixed effects first.</li>
+<li>
+<strong>After the loop</strong>, the horizons are combined if the
+estimator needs it, and sup-t or bootstrap bands are added on
+request.</li>
+</ul>
+<p>Standard errors come from the influence functions of the responses,
+for time series and panels alike. Aligned by the date of the shock, the
+influence functions also give the covariance across horizons, on which
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, sup-t bands and smooth local projections build.</p>
+<table class="table">
+<thead><tr class="header">
+<th>To see how …</th>
+<th>look in</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>arguments are checked and defaults chosen</td>
+<td><code>R/spec.R</code></td>
+</tr>
+<tr class="even">
+<td>lags, leads and the sample are built</td>
+<td><code>R/design.R</code></td>
+</tr>
+<tr class="odd">
+<td>the regressions are estimated</td>
+<td><code>R/estimate.R</code></td>
+</tr>
+<tr class="even">
+<td>fixed effects are partialled out</td>
+<td><code>R/demean.R</code></td>
+</tr>
+<tr class="odd">
+<td>standard errors are computed</td>
+<td><code>R/inference.R</code></td>
+</tr>
+<tr class="even">
+<td>
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and sup-t bands work</td>
+<td><code>R/joint.R</code></td>
+</tr>
+<tr class="odd">
+<td>difference-in-differences works</td>
+<td><code>R/did.R</code></td>
+</tr>
+<tr class="even">
+<td>the bootstraps work</td>
+<td>
+<code>R/bootstrap.R</code>, <code>R/wild.R</code> and
+<code>src/</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The bootstraps run in C++. The one for time series repeats the
+estimation there, and the tests compare it with the R code. <a href="methods.html">Methods</a> describes the options and <a href="performance.html">Performance</a> has the run times.</p>
 </div>
 <div class="section level2">
 <h2 id="moving-from-0-2-6">Moving from 0.2.6<a class="anchor" aria-label="anchor" href="#moving-from-0-2-6"></a>

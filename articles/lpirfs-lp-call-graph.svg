@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1640" width="1120" height="1640" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Call graph of lp()</title>
+<desc id="desc">lp() calls resolve_spec() and estimate_lp(). estimate_lp() builds the regressors once, estimates one regression and its variance per horizon, combines the horizons and adds sup-t or bootstrap bands if requested.</desc>
+<defs><marker id="head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#6E6E6E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1120" height="1640" fill="#FFFFFF"/>
+<rect x="360" y="20" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="49" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">lp()</text>
+<text x="560" y="73" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/lp.R · captures the arguments</text>
+<polyline points="560,87 560,117" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="120" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="149" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">resolve_spec()</text>
+<text x="560" y="173" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/spec.R · checks, builds the specification</text>
+<polyline points="560,187 560,217" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="220" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="249" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">estimate_lp()</text>
+<text x="560" y="273" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/lp.R · runs the steps below</text>
+<polyline points="360,253 313,253" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="30" y="220" width="280" height="88" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="170" y="249" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">shock_matrix()</text>
+<text x="170" y="273" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/identify.R</text>
+<text x="170" y="294" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">recursive(method = "jorda")</text>
+<polyline points="760,253 807,253" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="810" y="220" width="280" height="130" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="950" y="249" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">estimate_did()</text>
+<text x="950" y="273" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/did.R · diff_in_diff()</text>
+<text x="950" y="294" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">own loop over h, same generics</text>
+<text x="950" y="315" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">for estimate and variance;</text>
+<text x="950" y="336" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">no lp_combine()</text>
+<polyline points="560,287 560,317" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="320" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="349" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">design_frames()</text>
+<text x="560" y="373" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/design.R · builds X (and Z) once</text>
+<polyline points="560,387 560,457" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="30" y="412" width="1060" height="588" rx="16" fill="none" stroke="#8A8A8A" stroke-width="1.5" stroke-dasharray="9 7"/>
+<text x="52" y="443" font-size="18" fill="#4F4F4F" text-anchor="start" font-weight="normal">Loop over h = 0, 1, …, H</text>
+<rect x="360" y="460" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="489" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">build_designs()</text>
+<text x="560" y="513" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/design.R · Y at t + h, drops incomplete rows</text>
+<polyline points="560,527 560,557" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="560" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="589" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">absorb_fixed_effects()</text>
+<text x="560" y="613" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/demean.R · panels only</text>
+<polyline points="560,627 560,657" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="660" width="400" height="67" rx="10" fill="#EEEDFE" stroke="#5B50C4" stroke-width="1.3"/>
+<text x="560" y="689" font-size="20" fill="#352C86" text-anchor="middle" font-weight="bold">lp_estimate() → fit_design()</text>
+<text x="560" y="713" font-size="16" fill="#4A3FB0" text-anchor="middle" font-weight="normal">R/generics.R → R/estimate.R</text>
+<polyline points="470,727 470,745 210,745 210,767" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="560,727 560,767" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="650,727 650,745 910,745 910,767" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="55" y="770" width="310" height="67" rx="10" fill="#E1F5EE" stroke="#178A66" stroke-width="1.3"/>
+<text x="210" y="799" font-size="20" fill="#084F3B" text-anchor="middle" font-weight="bold">fit_nested()</text>
+<text x="210" y="823" font-size="16" fill="#0B6B4F" text-anchor="middle" font-weight="normal">recursive(), the default method</text>
+<rect x="405" y="770" width="310" height="67" rx="10" fill="#E1F5EE" stroke="#178A66" stroke-width="1.3"/>
+<text x="560" y="799" font-size="20" fill="#084F3B" text-anchor="middle" font-weight="bold">fit_2sls()</text>
+<text x="560" y="823" font-size="16" fill="#0B6B4F" text-anchor="middle" font-weight="normal">iv()</text>
+<rect x="755" y="770" width="310" height="67" rx="10" fill="#E1F5EE" stroke="#178A66" stroke-width="1.3"/>
+<text x="910" y="799" font-size="20" fill="#084F3B" text-anchor="middle" font-weight="bold">fit_ols_qr(), fit_ols_chol()</text>
+<text x="910" y="823" font-size="16" fill="#0B6B4F" text-anchor="middle" font-weight="normal">observed shock, "jorda"</text>
+<polyline points="210,837 210,855 470,855 470,877" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="560,837 560,877" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="910,837 910,855 650,855 650,877" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="880" width="400" height="67" rx="10" fill="#EEEDFE" stroke="#5B50C4" stroke-width="1.3"/>
+<text x="560" y="909" font-size="20" fill="#352C86" text-anchor="middle" font-weight="bold">lp_variance()</text>
+<text x="560" y="933" font-size="16" fill="#4A3FB0" text-anchor="middle" font-weight="normal">R/generics.R → R/inference.R</text>
+<polyline points="760,913 822,913" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="825" y="880" width="250" height="67" rx="10" fill="#FBECE6" stroke="#B8502F" stroke-width="1.3"/>
+<text x="950" y="909" font-size="20" fill="#712410" text-anchor="middle" font-weight="bold">nw_meat()</text>
+<text x="950" y="933" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">src/nw_meat.cpp</text>
+<text x="950" y="973" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">"NW" and "DK" only</text>
+<polyline points="560,947 560,1037" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="1040" width="400" height="67" rx="10" fill="#EEEDFE" stroke="#5B50C4" stroke-width="1.3"/>
+<text x="560" y="1069" font-size="20" fill="#352C86" text-anchor="middle" font-weight="bold">lp_combine()</text>
+<text x="560" y="1093" font-size="16" fill="#4A3FB0" text-anchor="middle" font-weight="normal">R/generics.R · bias correction, smoothing</text>
+<text x="782" y="1066" font-size="16" fill="#4F4F4F" text-anchor="start" font-weight="normal">then one of four,</text>
+<text x="782" y="1087" font-size="16" fill="#4F4F4F" text-anchor="start" font-weight="normal">by bands and inference</text>
+<polyline points="430,1107 430,1121 150,1121 150,1157" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="520,1107 520,1138 423,1138 423,1157" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="600,1107 600,1138 697,1138 697,1157" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="690,1107 690,1121 970,1121 970,1157" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="27" y="1160" width="246" height="88" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="150" y="1189" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">No further step</text>
+<text x="150" y="1213" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">pointwise bands</text>
+<text x="150" y="1234" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">the default</text>
+<rect x="300" y="1160" width="246" height="88" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="423" y="1189" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">supt_critical()</text>
+<text x="423" y="1213" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/joint.R</text>
+<text x="423" y="1234" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">sup-t bands</text>
+<rect x="574" y="1160" width="246" height="88" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="697" y="1189" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">boot_inference()</text>
+<text x="697" y="1213" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/bootstrap.R</text>
+<text x="697" y="1234" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">time-series bootstrap</text>
+<rect x="847" y="1160" width="246" height="88" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="970" y="1189" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">wild_inference()</text>
+<text x="970" y="1213" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/wild.R</text>
+<text x="970" y="1234" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">panel bootstrap</text>
+<polyline points="423,1248 423,1287" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="697,1248 697,1287" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="970,1248 970,1287" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="300" y="1290" width="246" height="88" rx="10" fill="#FBECE6" stroke="#B8502F" stroke-width="1.3"/>
+<text x="423" y="1319" font-size="20" fill="#712410" text-anchor="middle" font-weight="bold">nw_meat()</text>
+<text x="423" y="1343" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">src/nw_meat.cpp</text>
+<text x="423" y="1364" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">not for clustered errors</text>
+<rect x="574" y="1290" width="246" height="88" rx="10" fill="#FBECE6" stroke="#B8502F" stroke-width="1.3"/>
+<text x="697" y="1319" font-size="20" fill="#712410" text-anchor="middle" font-weight="bold">lp_boot_cpp()</text>
+<text x="697" y="1343" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">src/lp_boot.cpp</text>
+<text x="697" y="1364" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">repeats the estimation</text>
+<rect x="847" y="1290" width="246" height="88" rx="10" fill="#FBECE6" stroke="#B8502F" stroke-width="1.3"/>
+<text x="970" y="1319" font-size="20" fill="#712410" text-anchor="middle" font-weight="bold">wild_boot_cpp()</text>
+<text x="970" y="1343" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">src/wild_boot.cpp</text>
+<text x="970" y="1364" font-size="16" fill="#943A1B" text-anchor="middle" font-weight="normal">works on cluster sums</text>
+<polyline points="150,1248 150,1420 430,1420 430,1457" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="423,1378 423,1400 520,1400 520,1457" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="697,1378 697,1400 600,1400 600,1457" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<polyline points="970,1378 970,1420 690,1420 690,1457" fill="none" stroke="#6E6E6E" stroke-width="2.2" marker-end="url(#head)"/>
+<rect x="360" y="1460" width="400" height="67" rx="10" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="560" y="1489" font-size="20" fill="#1F1F1F" text-anchor="middle" font-weight="bold">Fit object</text>
+<text x="560" y="1513" font-size="16" fill="#4F4F4F" text-anchor="middle" font-weight="normal">R/methods.R, R/plot.R</text>
+<rect x="130" y="1574" width="22" height="22" rx="5" fill="#F0F0F0" stroke="#6E6E6E" stroke-width="1.3"/>
+<text x="162" y="1591" font-size="17" fill="#4F4F4F" text-anchor="start" font-weight="normal">Plain R function</text>
+<rect x="350" y="1574" width="22" height="22" rx="5" fill="#EEEDFE" stroke="#5B50C4" stroke-width="1.3"/>
+<text x="382" y="1591" font-size="17" fill="#4F4F4F" text-anchor="start" font-weight="normal">S7 generic</text>
+<rect x="530" y="1574" width="22" height="22" rx="5" fill="#E1F5EE" stroke="#178A66" stroke-width="1.3"/>
+<text x="562" y="1591" font-size="17" fill="#4F4F4F" text-anchor="start" font-weight="normal">Chosen by identification</text>
+<rect x="810" y="1574" width="22" height="22" rx="5" fill="#FBECE6" stroke="#B8502F" stroke-width="1.3"/>
+<text x="842" y="1591" font-size="17" fill="#4F4F4F" text-anchor="start" font-weight="normal">C++</text>
+</svg>

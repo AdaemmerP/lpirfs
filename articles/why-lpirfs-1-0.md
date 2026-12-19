@@ -104,18 +104,53 @@ errors. The method of Jordà ([2005](#ref-jorda2005)) remains as
 and its limits; the Replications article compares them with the authors’
 code.
 
-## A new estimation core
+## How the code is organised
 
-The core is written in R with base linear algebra. With recursive
-identification, one QR decomposition per horizon gives the responses to
-all shocks. Standard errors come from the influence functions of the
-responses, for time series and panels alike; panels partial out the
-fixed effects with
-[`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html)
-first. Aligned by the date of the shock, the influence functions also
-give the covariance across horizons, on which
+The core is written in R with base linear algebra. Every model runs
+through the same steps, shown in the figure with the file of each
+function:
+
+[![Call graph of lp(): the specification is resolved once, one
+regression and its variance are computed per horizon, and the horizons
+are then
+combined.](lpirfs-lp-call-graph.svg)](https://adaemmerp.github.io/lpirfs/articles/lpirfs-lp-call-graph.svg)
+
+([High-resolution
+PNG](https://adaemmerp.github.io/lpirfs/articles/lpirfs-lp-call-graph.png))
+
+- **Before the loop**, `resolve_spec()` checks the arguments and turns
+  them into a complete description of the model. The regressors do not
+  depend on the horizon, so they are built once.
+- **For each horizon**, the outcome is added, the regression is run and
+  its variance computed. With recursive identification, one QR
+  decomposition gives the responses to all shocks; panels partial out
+  the fixed effects first.
+- **After the loop**, the horizons are combined if the estimator needs
+  it, and sup-t or bootstrap bands are added on request.
+
+Standard errors come from the influence functions of the responses, for
+time series and panels alike. Aligned by the date of the shock, the
+influence functions also give the covariance across horizons, on which
 [`vcov()`](https://rdrr.io/r/stats/vcov.html), sup-t bands and smooth
-local projections build. The Performance article has the run times.
+local projections build.
+
+| To see how … | look in |
+|----|----|
+| arguments are checked and defaults chosen | `R/spec.R` |
+| lags, leads and the sample are built | `R/design.R` |
+| the regressions are estimated | `R/estimate.R` |
+| fixed effects are partialled out | `R/demean.R` |
+| standard errors are computed | `R/inference.R` |
+| [`vcov()`](https://rdrr.io/r/stats/vcov.html) and sup-t bands work | `R/joint.R` |
+| difference-in-differences works | `R/did.R` |
+| the bootstraps work | `R/bootstrap.R`, `R/wild.R` and `src/` |
+
+The bootstraps run in C++. The one for time series repeats the
+estimation there, and the tests compare it with the R code.
+[Methods](https://adaemmerp.github.io/lpirfs/articles/methods.md)
+describes the options and
+[Performance](https://adaemmerp.github.io/lpirfs/articles/performance.md)
+has the run times.
 
 ## Moving from 0.2.6
 
