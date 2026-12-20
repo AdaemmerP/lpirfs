@@ -225,6 +225,17 @@ Macroeconomists.” *NBER Macroeconomics Annual* 40: 111–52.
 
 </div>
 
+## Development
+
+lpirfs has been developed and maintained since 2018. The ideas behind
+version 1.0 took shape over several months: which methods the literature
+now supports, which defaults follow from it, and how one function can
+hold them all. Each part was checked against independent computations,
+authors’ code or published results before the next one built on it.
+
+The code was written with the help of Claude (Anthropic). The choice of
+methods, the design and the responsibility for the results are mine.
+
 ## Author
 
 Philipp Adämmer

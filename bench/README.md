@@ -18,7 +18,10 @@ loaded by `pkgload::load_all()`.
 | `lp_lin_0.2.5.R` | `lp_lin()` from lpirfs 0.2.5 for the example of Jordà (2005); run with `R_LIBS=~/R/lpirfs-0.2.5` |
 
 `bench_data.R` holds the data and the timing function of the `compare_*`
-scripts. With `BENCH_LOG` set to a file name, they append each case to it as
+scripts. `BENCH_CORES` (default 8) limits the numbers of threads and daemons
+they time. On a processor with performance and efficiency cores, pin R to the
+performance cores, e.g. `BENCH_CORES=4 taskset -c 0-3 Rscript
+bench/compare_1.0.R`. With `BENCH_LOG` set to a file name, they append each case to it as
 soon as it finishes.
 
 `devtools::load_all()` and `devtools::test()` compile the C++ code without

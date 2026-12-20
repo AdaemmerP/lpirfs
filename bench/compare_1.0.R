@@ -4,7 +4,7 @@
 # article "Migrating to lpirfs 1.0".
 #
 # pkgload::load_all() and devtools::test() compile the C++ code without
-# optimisation and leave the object files in src/, so this script uses a
+# optimization and leave the object files in src/, so this script uses a
 # package installed from clean sources:
 #   R CMD INSTALL --preclean .
 #   Rscript bench/compare_1.0.R [results.rds]
@@ -98,7 +98,7 @@ res <- rbind(
                   options = lp_options(smooth_lambda = 1)), 20)
 )
 
-# Bootstrap: 1,000 samples, with one to eight threads; the seed is set inside,
+# Bootstrap: 1,000 samples, with one thread up to all cores; the seed is set inside,
 # so each call draws the same samples
 boot <- function(reps, threads, data = interest_rules_var_data,
                  outcome = c("GDP_gap", "Infl", "FF"), lags = 4,
@@ -110,7 +110,7 @@ boot <- function(reps, threads, data = interest_rules_var_data,
        options = lp_options(boot_reps = reps, threads = threads), ...)
   }
 }
-for (threads in c(1, 2, 4, 8)) {
+for (threads in core_counts) {
   res <- rbind(res, time_case(paste0("boot_threads_", threads),
                               boot(1000, threads), 5))
 }
@@ -125,8 +125,8 @@ res <- rbind(
   time_case("boot_large_ts_1",
             boot(1000, 1, data = big_ts, outcome = names(big_ts), lags = 12,
                  horizons = 24), 1),
-  time_case("boot_large_ts_8",
-            boot(1000, 8, data = big_ts, outcome = names(big_ts), lags = 12,
+  time_case(paste0("boot_large_ts_", max(core_counts)),
+            boot(1000, max(core_counts), data = big_ts, outcome = names(big_ts), lags = 12,
                  horizons = 24), 1)
 )
 
