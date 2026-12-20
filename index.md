@@ -189,6 +189,17 @@ Montiel Olea, J. L., M. Plagborg-Møller, E. Qian, and C. K. Wolf. 2026.
 Macroeconomists.” *NBER Macroeconomics Annual* 40: 111–52.
 <https://doi.org/10.1086/738945>.
 
+## Development
+
+lpirfs has been developed and maintained since 2018. The ideas behind
+version 1.0 took shape over several months: which methods the literature
+now supports, which defaults follow from it, and how one function can
+hold them all. Each part was checked against independent computations,
+authors’ code or published results before the next one built on it.
+
+The code was written with the help of Claude (Anthropic). The choice of
+methods, the design and the responsibility for the results are mine.
+
 ## Author
 
 Philipp Adämmer

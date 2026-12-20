@@ -97,15 +97,16 @@ each replication to a free daemon and passes `A`, `P` and `sim_var`
 along. [`purrr::map()`](https://purrr.tidyverse.org/reference/map.html)
 with `in_parallel()` runs on the same daemons.
 
-| Daemons                    | 1     | 2     | 4     | 8     |
-|----------------------------|-------|-------|-------|-------|
-| Run time, 400 replications | 8.0 s | 4.6 s | 2.8 s | 2.0 s |
+| Daemons                    | 1     | 2     | 4     |
+|----------------------------|-------|-------|-------|
+| Run time, 400 replications | 6.7 s | 4.2 s | 3.3 s |
 
 The coverage is 0.889 for any number of daemons. The speedup is less
-than eightfold because the clock rate falls when many cores are busy and
-the daemons share memory bandwidth. Times measured on December 17, 2026
-on an AMD Ryzen 9 7950X (16 cores, 32 threads) with R 4.6.0 and OpenBLAS
-0.3.32 on Ubuntu 26.04; the script is
+than fourfold because the clock rate falls when many cores are busy and
+the daemons share memory bandwidth. Times measured on December 20, 2026
+on a laptop with an Intel Core Ultra 7 258V, pinned to its four
+performance cores, with R 4.6.0 and OpenBLAS 0.3.32 on Ubuntu 26.04. The
+script is
 [`bench/parallel.R`](https://github.com/AdaemmerP/lpirfs/tree/master/bench/parallel.R).
 
 ## Large data
