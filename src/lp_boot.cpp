@@ -25,7 +25,7 @@ struct Group {
   arma::mat Z;     // T x nz data, source of the initial blocks
   arma::mat A;     // nz x (nz p) slope coefficients [A_1, ..., A_p]
   arma::vec c;     // nz intercepts
-  arma::mat U;     // T_res x nz centred residuals
+  arma::mat U;     // T_res x nz centered residuals
   arma::imat idx;  // T_res x B residual draws, 0-based
   arma::ivec init; // B first rows of the initial blocks, 0-based
   int p;
@@ -54,7 +54,7 @@ struct Group {
   int vcov, nw_lag;
 
   // Shock size: 0 unit, 1 standard deviation of an observed shock,
-  // 2 orthogonalised innovation from the regression with columns sx, 3 in
+  // 2 orthogonalized innovation from the regression with columns sx, 3 in
   // the shock matrix of Jorda
   int scale;
   int scale_var;

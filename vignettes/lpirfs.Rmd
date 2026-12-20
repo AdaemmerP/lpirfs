@@ -73,7 +73,8 @@ head(tidy(fit))
 * **`horizons`** is the largest horizon, 20 by default.
 * **`controls`** enter with their lags, **`contemporaneous`** controls also
   in `t`.
-* **`identify`**: an observed shock (the default), `recursive()` or `iv()`.
+* **`identify`**: an observed shock (the default), `recursive()`, `iv()` or
+  `diff_in_diff()`.
 * **`vcov`** sets the standard errors; the default depends on the model.
 * **`level`** sets the levels of the bands.
 
@@ -158,6 +159,9 @@ autoplot(fit_state)
 A logical condition such as `state(Infl > 4.75)` splits the sample with a
 dummy; `difference = TRUE` adds the difference between the regimes.
 
+`asymmetry = asymmetry()` lets the response differ between positive and
+negative shocks instead [@goncalves2021].
+
 
 ## Panel data
 
@@ -214,8 +218,16 @@ horizons [@barnichon2019].
 
 * `vignette("migration", package = "lpirfs")` writes the functions of
   lpirfs 0.2.6 with `lp()`.
-* The Methods article explains each option and its limits.
-* The Replications article reproduces published results with `lp()`.
+* [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html)
+  explains each option and its limits.
+* [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html)
+  reproduces published results with `lp()`.
+* [Why lpirfs 1.0?](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html)
+  describes the design and how the code is organized.
+* [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html)
+  reports run times, and
+  [Parallel computing](https://adaemmerp.github.io/lpirfs/articles/parallel.html)
+  shows how to run many calls of `lp()`.
 * `?lp` documents every argument.
 
 

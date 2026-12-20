@@ -61,6 +61,6 @@ hint_hamilton <- function() {
 }
 
 hint_gamma <- function() {
-  c("i" = "For a standardised state variable, values between 1.5 and 5 are
+  c("i" = "For a standardized state variable, values between 1.5 and 5 are
            common; Auerbach and Gorodnichenko (2012) use 1.5.")
 }

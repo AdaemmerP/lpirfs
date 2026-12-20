@@ -17,7 +17,7 @@
 # linear, theta_BCC = M theta with M = (I - L)^{-1} and L[h, h - j] = a_j / n_h,
 # a unit lower triangular matrix that depends only on the controls. The
 # moments follow lp_biascorr.m in the code of Montiel Olea, Plagborg-Moller,
-# Qian and Wolf (2026): the controls of the regression at h = 0, centred,
+# Qian and Wolf (2026): the controls of the regression at h = 0, centered,
 # Sigma_0 with divisor n - 1 and Sigma_j with divisor n - j - 1, where n - j
 # is the number of pairs of dates t and t + j. Pairs count only when both
 # dates are in the sample, so that gaps do not pair distant periods. With
@@ -107,7 +107,7 @@ bias_controls <- function(des, si) {
   setdiff(cols, match("const", colnames(X)))
 }
 
-# Autocovariances of the centred controls W on the dates `time`: Sigma_0 with
+# Autocovariances of the centered controls W on the dates `time`: Sigma_0 with
 # divisor n - 1 and Sigma_j, j = 1, ..., H, summed over the pairs of dates
 # t and t + j that are both in the sample, with divisor pairs - 1. Lags with
 # fewer than two pairs carry no information and give NULL.

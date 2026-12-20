@@ -49,7 +49,42 @@ with inference from the recent literature:
 - smooth local projections ([Barnichon and Brownlees
   2019](#ref-barnichon2019)).
 
-Each method is checked against the authors’ code or published results.
+Each method is checked against the authors’ code, published results or
+independent computations.
+
+**Code you can check.** Almost 90% of the code is plain R: the
+specification, the regressions and the standard errors can be read, run
+step by step and compared with `lm()`. C++ is used only where R would be
+a bottleneck: the bootstraps, the Newey-West sums and the HP filter. All
+models share the same steps, so a new method is a new argument, not a
+new function. This lean design also makes lpirfs much faster than
+earlier versions: typical time-series models take milliseconds instead
+of about a second
+([Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html)).
+
+## Example
+
+The responses of the output gap, inflation and the federal funds rate to
+the shocks of a recursive ordering, with the data of Jordà
+([2005](#ref-jorda2005)):
+
+``` r
+library(lpirfs)
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+```
+
+``` r
+autoplot(fit)
+```
+
+<img src="man/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;" />
 
 ## Installation
 
@@ -91,38 +126,21 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
   what `lp()` estimates and how it computes bands.
 - [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
   published results reproduced with `lp()`.
-- [How the code is organised](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organised):
-  a map of the steps of `lp()` and their files.
+- [Why lpirfs
+  1.0?](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html):
+  what has changed in the literature, and [how the code is
+  organized](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized).
+- [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html):
+  run times, and where they come from.
+- [Parallel
+  computing](https://adaemmerp.github.io/lpirfs/articles/parallel.html):
+  many calls of `lp()` on several cores.
 
 ## Citation
 
 If you use lpirfs, please cite [Adämmer
 (2019)](https://journal.r-project.org/articles/RJ-2019-052/), *The R
 Journal* 11(2), 421-438; `citation("lpirfs")` gives the BibTeX entry.
-
-## Example
-
-The responses of the output gap, inflation and the federal funds rate to
-the shocks of a recursive ordering, with the data of Jordà
-([2005](#ref-jorda2005)):
-
-``` r
-library(lpirfs)
-
-fit <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  lags = 4,
-  horizons = 12,
-  identify = recursive()
-)
-```
-
-``` r
-autoplot(fit)
-```
-
-<img src="man/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;" />
 
 ## References
 

@@ -5,7 +5,7 @@
 // Trend of the Hodrick-Prescott filter: solves (I + lambda D'D) trend = y,
 // where D is the (n - 2) x n second-difference matrix. The system matrix is
 // symmetric positive definite with five bands, so a sparse Cholesky
-// factorisation solves it in O(n).
+// factorization solves it in O(n).
 // [[Rcpp::export]]
 Eigen::VectorXd hp_trend_cpp(const Eigen::Map<Eigen::VectorXd> y, double lambda) {
   const int n = y.size();
@@ -34,7 +34,7 @@ Eigen::VectorXd hp_trend_cpp(const Eigen::Map<Eigen::VectorXd> y, double lambda)
 
   Eigen::SimplicialLLT<Eigen::SparseMatrix<double> > solver(A);
   if (solver.info() != Eigen::Success) {
-    Rcpp::stop("Cholesky factorisation of the HP system matrix failed.");
+    Rcpp::stop("Cholesky factorization of the HP system matrix failed.");
   }
   return solver.solve(y);
 }

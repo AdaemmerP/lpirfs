@@ -21,7 +21,7 @@
       Observations: 234 (h = 0) to 214 (h = 20)
       Use summary(), tidy() or autoplot() to inspect the results.
 
-# autoplot() draws each regime in its own colour
+# autoplot() draws each regime in its own color
 
     Code
       autoplot(fit, state = boom)

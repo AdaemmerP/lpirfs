@@ -97,7 +97,7 @@ iv <- function(instruments) {
 #'   * `"none"` (default): \eqn{F_t = x_t}{F_t = x_t}, which must lie in \[0, 1\], e.g. a
 #'     recession dummy.
 #'   * `"logistic"`: \eqn{F_t = 1 / (1 + \exp(-\gamma x_t))}{F_t = 1 / (1 + exp(-gamma * x_t))}, increasing in `x`.
-#'     `x` is not standardised; use `as.numeric(scale(...))` for that.
+#'     `x` is not standardized; use `as.numeric(scale(...))` for that.
 #' @param gamma The slope of the logistic function, a positive number.
 #'   Required for `transition = "logistic"`.
 #' @param lag The number of periods by which the weight is lagged, so that the
@@ -307,7 +307,7 @@ asymmetry <- function(response = c("unconditional", "conditional"),
 #' @param fe The fixed effects: `"individual"` (default, one per unit),
 #'   `"time"` (one per period), `"twoways"` (both) or `"none"`.
 #'
-#' @details The fixed effects are partialled out with [fixest::demean()],
+#' @details The fixed effects are partialed out with [fixest::demean()],
 #'   which uses several threads by default; [fixest::setFixest_nthreads()]
 #'   sets their number.
 #'

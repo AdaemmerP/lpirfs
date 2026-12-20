@@ -10,7 +10,7 @@ loaded by `pkgload::load_all()`.
 | `lp_timeseries.R` | `lp()` for time series, including column selection, checks and the result object; with sup-t bands, without the standard errors under the null, with `estimator = "smooth"` and with `estimator = "bias_corrected"` |
 | `lp_panel.R` | `lp()` for a large panel with two-way fixed effects, with one and with the default number of fixest threads |
 | `demean.R` | `fixest::demean()` against alternating projections in base R, per horizon |
-| `lp_bootstrap.R` | `lp(inference = "bootstrap")` with B = 1000 for the example of Jordà (2005), with one and two threads; needs the installed package, since `pkgload::load_all()` compiles the C++ code without optimisation |
+| `lp_bootstrap.R` | `lp(inference = "bootstrap")` with B = 1000 for the example of Jordà (2005), with one and two threads; needs the installed package, since `pkgload::load_all()` compiles the C++ code without optimization |
 | `compare_0.2.6.R` | The functions of lpirfs 0.2.6, for the comparison with `compare_1.0.R`; run with `R_LIBS=~/R/lpirfs-0.2.6` |
 | `compare_1.0.R` | `lp()` for the same models as `compare_0.2.6.R`, and the methods added in 1.0, including the bootstrap for a large system (about half an hour in total); needs the installed package |
 | `compare_fixest.R` | `lp()` against `fixest::feols()` for panel local projections |
@@ -22,7 +22,7 @@ scripts. With `BENCH_LOG` set to a file name, they append each case to it as
 soon as it finishes.
 
 `devtools::load_all()` and `devtools::test()` compile the C++ code without
-optimisation and leave the object files in `src/`. Install with
+optimization and leave the object files in `src/`. Install with
 `R CMD INSTALL --preclean .` before timing, which compiles them again.
 
 ## Results

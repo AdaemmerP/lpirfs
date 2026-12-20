@@ -79,7 +79,7 @@ difference of the outcome, and \code{"cumulative"} is
 
 \item{shock_size}{\code{"unit"} for a shock that moves the shock variable by
 one unit, \code{"sd"} for a shock of one standard deviation: of the shock
-variable for an observed shock, of the orthogonalised innovation with
+variable for an observed shock, of the orthogonalized innovation with
 \code{\link[=recursive]{recursive()}}.}
 
 \item{vcov}{\code{NULL} for the default described below, or one of \code{"HC0"},
@@ -136,7 +136,7 @@ chooses it by an information criterion.
 
 \itemize{
 \item \code{identify = NULL}: an observed shock.
-\item \code{\link[=recursive]{recursive()}}: the orthogonalised innovation of a variable in a
+\item \code{\link[=recursive]{recursive()}}: the orthogonalized innovation of a variable in a
 recursive ordering. The projection controls for the variables ordered
 before it in \code{t} (Plagborg-Moller and Wolf 2021). With
 \code{method = "jorda"}, the responses are the coefficients on the first lags
@@ -178,7 +178,7 @@ For time series with an observed shock only.
 \section{Panels}{
 
 With \code{\link[=panel]{panel()}}, the data are in long format, one row per unit and period.
-Lags and leads stay within units, and the fixed effects are partialled
+Lags and leads stay within units, and the fixed effects are partialed
 out, which gives the responses of a regression with dummies. Each unit
 needs a row for every period between its first and last; use \code{NA} for
 missing values. As in fixest, rows alone in their fixed-effect group are
@@ -233,7 +233,7 @@ squares; \code{glance()} keeps the uncorrected responses in \code{ols.estimate}.
 For time series with an observed shock or
 \code{recursive(method = "controls")}, \code{lags >= 1} and no \code{state}.
 \item \code{estimator = "smooth"} smooths each response across horizons with
-penalised B-splines, the penalty chosen by cross-validation (Barnichon
+penalized B-splines, the penalty chosen by cross-validation (Barnichon
 and Brownlees 2019); see \code{\link[=lp_options]{lp_options()}}. It is a tool for point
 estimates: bands around the smooth estimate have no guarantee of
 coverage (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026), so by

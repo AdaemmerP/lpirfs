@@ -24,7 +24,7 @@ In a panel it is evaluated separately for each unit.}
 \item \code{"none"} (default): \eqn{F_t = x_t}{F_t = x_t}, which must lie in [0, 1], e.g. a
 recession dummy.
 \item \code{"logistic"}: \eqn{F_t = 1 / (1 + \exp(-\gamma x_t))}{F_t = 1 / (1 + exp(-gamma * x_t))}, increasing in \code{x}.
-\code{x} is not standardised; use \code{as.numeric(scale(...))} for that.
+\code{x} is not standardized; use \code{as.numeric(scale(...))} for that.
 }}
 
 \item{gamma}{The slope of the logistic function, a positive number.

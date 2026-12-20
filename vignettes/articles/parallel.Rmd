@@ -103,7 +103,7 @@ daemons.
 
 The coverage is 0.889 for any number of daemons. The speedup is less than
 eightfold because the clock rate falls when many cores are busy and the
-daemons share memory bandwidth. Times measured on 17 December 2026 on an AMD
+daemons share memory bandwidth. Times measured on December 17, 2026 on an AMD
 Ryzen 9 7950X (16 cores, 32 threads) with R 4.6.0 and OpenBLAS 0.3.32 on
 Ubuntu 26.04; the script is
 [`bench/parallel.R`](https://github.com/AdaemmerP/lpirfs/tree/master/bench/parallel.R).

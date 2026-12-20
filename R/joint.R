@@ -277,7 +277,7 @@ significance_available <- function(spec) {
 # instrument net of the controls (z~ = s~ for an observed shock). Since
 # y~ = u + beta s~, psi0 = psi + beta G s~ with the weights G of the fit.
 # As in the regression of eta = z~ y~ on a constant (Inoue, Jorda and
-# Kuersteiner 2026, Section 6.1), psi0 is centred; Newey-West with bandwidth
+# Kuersteiner 2026, Section 6.1), psi0 is centered; Newey-West with bandwidth
 # L on the shock dates, without small-sample factor.
 #
 # `pieces` holds one block of responses per fit, in the order of the rows

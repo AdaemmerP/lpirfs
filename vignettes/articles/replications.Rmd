@@ -165,7 +165,7 @@ side_by_side <- function(
   wide
 }
 
-# One look for all figures: vertical lines only at the labelled horizons,
+# One look for all figures: vertical lines only at the labeled horizons,
 # and across the panels the zero line (or the nominal level) as the only
 # reference
 theme_replication <- function(...) {
@@ -609,13 +609,13 @@ with_source(
 The authors' code (github.com/jm4474/Confidence_Bands, BSD-3) runs
 unchanged in GNU Octave on the VAR of @gertler2015 and returns
 the response of industrial production at horizons 0 to 36 with its
-covariance matrix. The figure draws their four bands, in their colours, with the
+covariance matrix. The figure draws their four bands, in their colors, with the
 sup-t critical value of lpirfs.
 
 ```{r, fold = TRUE, fig.height = golden(extra = 1.6)}
 gk <- fixture("supt_gertler_karadi.rds")
 se <- sqrt(diag(gk$iv$sigma))
-# The bands and colours of Figure 2 of the paper, in its legend order
+# The bands and colors of Figure 2 of the paper, in its legend order
 crit <- c(
   Pointwise = gk$iv$critical[["Pwise"]],
   `Sup-t (lpirfs)` = gk$iv$lpirfs_supt,
@@ -688,7 +688,7 @@ compare(
   show_table()
 ```
 
-Because neighbouring horizons are strongly correlated, the sup-t value lies
+Because neighboring horizons are strongly correlated, the sup-t value lies
 well below Bonferroni's (`r round(gk$iv$critical[["Bonferroni"]], 2)`) and
 not far above the pointwise one (`r round(gk$iv$critical[["Pwise"]], 2)`).
 
@@ -771,7 +771,7 @@ towards a polynomial in the horizon, with the amount of shrinkage chosen by
 cross-validation. `us_macro` holds the data of the authors' replication
 files (CC0): quarterly GDP growth, inflation and the federal funds rate,
 1959:I to 2007:II. Their `demo.R` estimates the response of GDP growth to
-the federal funds rate, penalises deviations from a line and chooses among
+the federal funds rate, penalizes deviations from a line and chooses among
 13 values of the smoothing parameter by 5-fold cross-validation. Their
 values are converted to the unit-free `lambda` of `lp_options()`.
 
@@ -1535,8 +1535,8 @@ with_source(
 
 **Figure 4: democracy and growth.** The effect of democratization on log
 GDP per capita times 100, with the data of @acemoglu2019 and four lags of the outcome. Panel 1 compares new
-democracies with countries that were autocracies in `t - 1` and `t`;
-panels 2 to 4 require 20 years without a change before `t`, panel 3 also
+democracies with countries that were autocracies in $t - 1$ and $t$;
+panels 2 to 4 require 20 years without a change before $t$, panel 3 also
 clean controls up to $t + h$, and panel 4 weights all democratizations
 equally:
 
@@ -1935,7 +1935,7 @@ The two responses differ in what they average over: the conditional ones
 over the periods with a shock of the same sign, the unconditional ones over
 all periods. The unconditional responses are consistent only for
 an i.i.d. shock and the right lag order; `lp()` warns when the first-order
-autocorrelation of the shock lies outside `±2/√T`.
+autocorrelation of the shock lies outside $\pm 2/\sqrt{T}$.
 
 ## References
 

@@ -13,13 +13,13 @@
 #    Section III.B and footnote 9).
 # 4. The same lp() specification on each bootstrap sample, with the bias
 #    correction, the shock matrix of Jorda (2005) and the standard deviation
-#    of the shock estimated again; t statistics centred at the VAR response.
+#    of the shock estimated again; t statistics centered at the VAR response.
 # 5. Bands estimate - std.error * quantiles of the t statistics.
 #
 # The random numbers come from the user's stream, drawn in R; the
 # replications run in C++ (src/lp_boot.cpp) and do not depend on the number
 # of threads. Whole residual vectors keep the correlation of the residuals
-# within a period, on which responses to orthogonalised and observed shocks
+# within a period, on which responses to orthogonalized and observed shocks
 # depend; scaling each period's residuals by a random weight (the wild
 # bootstrap) covers responses to reduced-form innovations only (Montiel
 # Olea, Plagborg-Moller, Qian and Wolf 2026, Section VI.A, p. 140).
@@ -186,7 +186,7 @@ var_responses <- function(A, H) {
 # u'u / (T - p), in the order of identification. When the VAR is the true
 # process, the local projection estimates this response (Plagborg-Moller
 # and Wolf 2021). Its size follows lp(): one unit of the shock variable,
-# P[s, s] for the orthogonalised innovation of recursive(), or the
+# P[s, s] for the orthogonalized innovation of recursive(), or the
 # population standard deviation of an observed shock in the VAR.
 boot_truth <- function(A, res, vars, spec, type, call) {
   H <- spec@horizons
@@ -385,7 +385,7 @@ boot_reference <- function(g, Y) {
   list(est = irf$estimate[i], se = irf$std.error[i])
 }
 
-# Bootstrap of a fitted lp(): t statistics of all replications, centred at
+# Bootstrap of a fitted lp(): t statistics of all replications, centered at
 # the responses of the bootstrap VAR. Replications in which a regression is
 # rank deficient are left out.
 boot_inference <- function(fit, p, call = rlang::caller_env()) {

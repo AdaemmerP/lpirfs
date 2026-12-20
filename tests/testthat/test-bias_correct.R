@@ -134,7 +134,7 @@ test_that("standard errors, vcov(), sup-t and significance bands are those of OL
   b <- tidy(ols, significance = TRUE)
   expect_equal(a[c("sig.low", "sig.high")], b[c("sig.low", "sig.high")],
                tolerance = 1e-12)
-  # Bands are centred on the corrected estimate
+  # Bands are centered on the corrected estimate
   expect_equal(a$conf.high - a$estimate, b$conf.high - b$estimate,
                tolerance = 1e-12)
 })
@@ -188,7 +188,7 @@ test_that("long_diff and cumulative correct the responses before summing", {
 })
 
 # The weights a_j from pairs of dates, by brute force: autocovariances of
-# the centred controls over the pairs (t, t + j) with both dates in the
+# the centered controls over the pairs (t, t + j) with both dates in the
 # regression at h = 0, divided by the number of pairs minus one.
 brute_force_weights <- function(W, time, H) {
   W <- sweep(W, 2, colMeans(W))

@@ -5,14 +5,14 @@
 # Sup-t bands cover the whole response with the given probability (Montiel
 # Olea and Plagborg-Moller 2019).
 
-# The VAR(2) and its responses to unit orthogonalised shocks up to H.
+# The VAR(2) and its responses to unit orthogonalized shocks up to H.
 var2_model <- function(H) {
   K <- 3
   A1 <- matrix(c(0.5, 0.1, 0.0,
                  0.2, 0.4, 0.1,
                 -0.1, 0.2, 0.3), K, byrow = TRUE)
   A2 <- diag(c(0.1, 0.1, 0.2))
-  # Impact matrix with unit diagonal: responses to unit orthogonalised shocks
+  # Impact matrix with unit diagonal: responses to unit orthogonalized shocks
   B <- matrix(c(1.0,  0.0, 0,
                 0.5,  1.0, 0,
                 0.3, -0.4, 1), K, byrow = TRUE)

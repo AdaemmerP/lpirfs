@@ -704,7 +704,7 @@ check_asymmetry_shock <- function(x, shock, call) {
     cli_abort(c(
       "{.fn asymmetry} needs positive and negative values of the shock.",
       "x" = "{.var {shock}} has no {sign} values.",
-      "i" = "Use a shock that is centred, such as a surprise or an
+      "i" = "Use a shock that is centered, such as a surprise or an
              innovation."
     ), call = call)
   }

@@ -440,7 +440,7 @@ check_binary <- function(x, name, arg, call) {
 # Clean samples --------------------------------------------------------------
 
 # The sample rules of Dube, Girardi, Jorda and Taylor (2025): eq. 8 for
-# absorbing treatment and eq. 13 with the effect stabilisation of
+# absorbing treatment and eq. 13 with the effect stabilization of
 # Assumption 9 otherwise, with the variants of eq. 16 (`control`, `future`).
 # Windows without a change of the treatment are checked on the first
 # differences; a missing or out-of-unit difference counts as clean only with
@@ -835,7 +835,7 @@ set_by_construction <- function(resid, Y) {
 # plus (w - w_bar_C,t)' beta, so the estimate is linear in the outcome:
 #   ATT = mean_T(y) - sum_C lambda_i y_i,
 #   lambda_i = pi_t / n_C,t + d' (W~'W~)^{-1} w~_i,
-# with pi_t the share of the treated in period t, W~ the regressors centred
+# with pi_t the share of the treated in period t, W~ the regressors centered
 # within periods among the controls and d = w_bar_T - sum_t pi_t w_bar_C,t.
 # The influence function is (y_i - yhat_i - ATT) / n_T for the treated and
 # -lambda_i e_i for the controls, with the residuals e of the outcome model;

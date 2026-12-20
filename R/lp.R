@@ -20,7 +20,7 @@
 #'
 #' @section Identification:
 #' * `identify = NULL`: an observed shock.
-#' * [recursive()]: the orthogonalised innovation of a variable in a
+#' * [recursive()]: the orthogonalized innovation of a variable in a
 #'   recursive ordering. The projection controls for the variables ordered
 #'   before it in `t` (Plagborg-Moller and Wolf 2021). With
 #'   `method = "jorda"`, the responses are the coefficients on the first lags
@@ -55,7 +55,7 @@
 #'
 #' @section Panels:
 #' With [panel()], the data are in long format, one row per unit and period.
-#' Lags and leads stay within units, and the fixed effects are partialled
+#' Lags and leads stay within units, and the fixed effects are partialed
 #' out, which gives the responses of a regression with dummies. Each unit
 #' needs a row for every period between its first and last; use `NA` for
 #' missing values. As in fixest, rows alone in their fixed-effect group are
@@ -101,7 +101,7 @@
 #'   For time series with an observed shock or
 #'   `recursive(method = "controls")`, `lags >= 1` and no `state`.
 #' * `estimator = "smooth"` smooths each response across horizons with
-#'   penalised B-splines, the penalty chosen by cross-validation (Barnichon
+#'   penalized B-splines, the penalty chosen by cross-validation (Barnichon
 #'   and Brownlees 2019); see [lp_options()]. It is a tool for point
 #'   estimates: bands around the smooth estimate have no guarantee of
 #'   coverage (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026), so by
@@ -180,7 +180,7 @@
 #'   \eqn{y_t + \dots + y_{t+h}}{y[t] + ... + y[t + h]}; see the section on transformations.
 #' @param shock_size `"unit"` for a shock that moves the shock variable by
 #'   one unit, `"sd"` for a shock of one standard deviation: of the shock
-#'   variable for an observed shock, of the orthogonalised innovation with
+#'   variable for an observed shock, of the orthogonalized innovation with
 #'   [recursive()].
 #' @param vcov `NULL` for the default described below, or one of `"HC0"`,
 #'   `"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
@@ -741,7 +741,7 @@ diagnostic_rows <- function(fit, des, type, h, spec) {
 }
 
 # F statistic of the excluded instruments in the first stage of each
-# endogenous regressor, with the exogenous regressors partialled out. In a
+# endogenous regressor, with the exogenous regressors partialed out. In a
 # panel the parameters absorbed by the fixed effects count in the degrees of
 # freedom. The sums of squared residuals come from the fit when it has them.
 first_stage_f <- function(des, fit = NULL) {
