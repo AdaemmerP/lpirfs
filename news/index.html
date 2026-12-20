@@ -86,7 +86,7 @@
 <li>
 <code><a href="../reference/asymmetry.html">asymmetry()</a></code> lets the response to an observed shock in a time series differ between positive and negative shocks. By default <code><a href="../reference/lp.html">lp()</a></code> reports the responses to shocks of +1 and -1, averaged over the distribution of an i.i.d. shock (Gonçalves, Herrera, Kilian and Pesavento, 2021), with standard errors that include the estimation of this average and, with <code>difference = TRUE</code>, their sum as a check of symmetry; <code>response = "conditional"</code> gives the coefficients of the positive and the negative part of the shock, as in Tenreyro and Thwaites (2016).</li>
 <li>The defaults stay <code>estimator = "ols"</code>, <code>bands = "pointwise"</code> and <code>inference = "analytic"</code>. <code><a href="../reference/lp.html">?lp</a></code> and the methods article describe the limits of each option and the recommendations of Montiel Olea, Plagborg-Møller, Qian and Wolf (2026).</li>
-<li>Panel models with fixed effects, partialled out with <code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code>, and clustered, two-way clustered and Driscoll-Kraay standard errors.</li>
+<li>Panel models with fixed effects, partialed out with <code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code>, and clustered, two-way clustered and Driscoll-Kraay standard errors.</li>
 <li>
 <code>transform = "long_diff"</code> estimates the long-difference local projection of Jordà and Taylor (2025), with lags of the first difference of the outcome; <code>transform = "cumulative"</code> estimates responses of cumulative sums.</li>
 <li>

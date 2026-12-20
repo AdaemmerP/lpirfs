@@ -76,11 +76,63 @@
 
     
     
-<p>A local projection is one regression per horizon. An instrument, a
-state variable, panel data or another kind of inference change that
-regression, not the task. lpirfs 1.0 therefore has one estimation
-function, <code><a href="../reference/lp.html">lp()</a></code>, and a new estimation core, in place of the
-six functions of the 0.2 series.</p>
+<p>When the first version of lpirfs was written in 2018, the recipe for
+local projections was short: one regression per horizon, Newey-West
+standard errors, done. Since then, the literature has rewritten almost
+every line of it: how to identify the shock, which standard errors to
+trust, how to correct the bias in small samples, how to draw bands
+around a whole path, and how to handle treatments that arrive at
+different times. New results keep coming, and a package with one
+function per model cannot keep up.</p>
+<p>lpirfs 1.0 starts from what has not changed: a local projection is
+still one regression per horizon. It has one function,
+<code><a href="../reference/lp.html">lp()</a></code>, and what the literature adds becomes an argument.</p>
+<div class="section level2">
+<h2 id="what-has-changed-since-2018">What has changed since 2018<a class="anchor" aria-label="anchor" href="#what-has-changed-since-2018"></a>
+</h2>
+<p>The first versions of lpirfs followed <span class="citation">Jordà
+(<a href="#ref-jorda2005">2005</a>)</span> and the applications of that
+time, such as <span class="citation">Auerbach and Gorodnichenko (<a href="#ref-auerbach2012">2012</a>)</span> and <span class="citation">Ramey and Zubairy (<a href="#ref-ramey2018">2018</a>)</span>: recursive identification through
+the shock matrix of a VAR and responses that depend on the state. Since
+then:</p>
+<ul>
+<li>Local projections and VARs estimate the same impulse responses in
+population, and a recursive shock can be identified within the local
+projection <span class="citation">(<a href="#ref-plagborgmoller2021">Plagborg-Møller and Wolf
+2021</a>)</span>.</li>
+<li>With enough lags (lag augmentation), heteroskedasticity-robust
+standard errors are valid at all horizons, even with persistent data
+<span class="citation">(<a href="#ref-montielolea2021">Montiel Olea and
+Plagborg-Møller 2021</a>)</span>.</li>
+<li>
+<span class="citation">Stock and Watson (<a href="#ref-stock2018">2018</a>)</span> set out the conditions for
+external instruments; <span class="citation">Gonçalves et al. (<a href="#ref-goncalves2024">2024</a>)</span> show what state-dependent
+local projections identify when the state responds to the shock, and
+<span class="citation">Gonçalves et al. (<a href="#ref-goncalves2021">2021</a>)</span> how to estimate responses
+that differ between positive and negative shocks.</li>
+<li>
+<span class="citation">Herbst and Johannsen (<a href="#ref-herbst2024">2024</a>)</span> and <span class="citation">Li et
+al. (<a href="#ref-li2024">2024</a>)</span> study bias and variance in
+small samples; Herbst and Johannsen correct the bias.</li>
+<li>
+<span class="citation">Montiel Olea and Plagborg-Møller (<a href="#ref-montielolea2019">2019</a>)</span> and <span class="citation">Inoue et al. (<a href="#ref-inoue2026">2026</a>)</span>
+develop bands across horizons; <span class="citation">Barnichon and
+Brownlees (<a href="#ref-barnichon2019">2019</a>)</span> smooth the
+response.</li>
+<li>
+<span class="citation">Dube et al. (<a href="#ref-dube2025">2025</a>)</span> use local projections for
+difference-in-differences.</li>
+<li>
+<span class="citation">Jordà and Taylor (<a href="#ref-jorda2025">2025</a>)</span> survey the methods, and <span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>)</span> compare local projections
+with VARs and give recommendations for applied work.</li>
+</ul>
+<p>lpirfs 1.0 builds these results into its defaults: recursive
+identification controls for the variables ordered before the shock, and
+lag-augmented local projections use heteroskedasticity-robust standard
+errors. The method of <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span> remains as
+<code>recursive(method = "jorda")</code>. <a href="methods.html">Methods</a> describes each option and its limits; <a href="replications.html">Replications</a> compares the results with the
+authors’ code and published numbers.</p>
+</div>
 <div class="section level2">
 <h2 id="one-function">One function<a class="anchor" aria-label="anchor" href="#one-function"></a>
 </h2>
@@ -111,17 +163,21 @@ six functions of the 0.2 series.</p>
 <td><code>state = state()</code></td>
 </tr>
 <tr class="odd">
+<td>Responses that differ between positive and negative shocks</td>
+<td><code>asymmetry = asymmetry()</code></td>
+</tr>
+<tr class="even">
 <td>Panel data with fixed effects</td>
 <td><code>panel = panel()</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Estimator, bands and inference</td>
 <td>
 <code>estimator</code>, <code>bands</code>,
 <code>inference</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Further settings</td>
 <td><code>options = lp_options()</code></td>
 </tr>
@@ -158,55 +214,11 @@ number.</li>
 <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>.</p>
 </div>
 <div class="section level2">
-<h2 id="what-has-changed-since-2018">What has changed since 2018<a class="anchor" aria-label="anchor" href="#what-has-changed-since-2018"></a>
+<h2 id="how-the-code-is-organized">How the code is organized<a class="anchor" aria-label="anchor" href="#how-the-code-is-organized"></a>
 </h2>
-<p>The first versions of lpirfs followed <span class="citation">Jordà
-(<a href="#ref-jorda2005">2005</a>)</span> and the applications of that
-time: Newey-West standard errors, recursive identification through the
-shock matrix of a VAR, and state-dependent responses as in <span class="citation">Auerbach and Gorodnichenko (<a href="#ref-auerbach2012">2012</a>)</span> and <span class="citation">Ramey and Zubairy (<a href="#ref-ramey2018">2018</a>)</span>. Since then:</p>
-<ul>
-<li>Local projections and VARs estimate the same impulse responses in
-population, and a recursive shock can be identified within the local
-projection <span class="citation">(<a href="#ref-plagborgmoller2021">Plagborg-Møller and Wolf
-2021</a>)</span>.</li>
-<li>With enough lags (lag augmentation), heteroskedasticity-robust
-standard errors are valid at all horizons, even with persistent data
-<span class="citation">(<a href="#ref-montielolea2021">Montiel Olea and
-Plagborg-Møller 2021</a>)</span>.</li>
-<li>
-<span class="citation">Stock and Watson (<a href="#ref-stock2018">2018</a>)</span> set out the conditions for
-external instruments; <span class="citation">Gonçalves et al. (<a href="#ref-goncalves2024">2024</a>)</span> show what state-dependent
-local projections identify when the state responds to the shock.</li>
-<li>
-<span class="citation">Herbst and Johannsen (<a href="#ref-herbst2024">2024</a>)</span> and <span class="citation">Li et
-al. (<a href="#ref-li2024">2024</a>)</span> study bias and variance in
-small samples; Herbst and Johannsen correct the bias.</li>
-<li>
-<span class="citation">Montiel Olea and Plagborg-Møller (<a href="#ref-montielolea2019">2019</a>)</span> and <span class="citation">Inoue et al. (<a href="#ref-inoue2026">2026</a>)</span>
-develop bands across horizons; <span class="citation">Barnichon and
-Brownlees (<a href="#ref-barnichon2019">2019</a>)</span> smooth the
-response.</li>
-<li>
-<span class="citation">Dube et al. (<a href="#ref-dube2025">2025</a>)</span> use local projections for
-difference-in-differences.</li>
-<li>
-<span class="citation">Jordà and Taylor (<a href="#ref-jorda2025">2025</a>)</span> survey the methods, and <span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>)</span> compare local projections
-with VARs and give recommendations for applied work.</li>
-</ul>
-<p>lpirfs 1.0 builds these results into its defaults: recursive
-identification controls for the variables ordered before the shock, and
-lag-augmented local projections use heteroskedasticity-robust standard
-errors. The method of <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span> remains as
-<code>recursive(method = "jorda")</code>. The Methods article describes
-each option and its limits; the Replications article compares them with
-the authors’ code.</p>
-</div>
-<div class="section level2">
-<h2 id="how-the-code-is-organised">How the code is organised<a class="anchor" aria-label="anchor" href="#how-the-code-is-organised"></a>
-</h2>
-<p>The core is written in R with base linear algebra. Every model runs
-through the same steps, shown in the figure with the file of each
-function:</p>
+<p>Almost 90% of the code is R, and the core uses base linear algebra.
+Every model runs through the same steps, shown in the figure with the
+file of each function:</p>
 <p><a href="lpirfs-lp-call-graph.svg"><img src="lpirfs-lp-call-graph.svg" style="width:100.0%" alt="Call graph of lp(): the specification is resolved once, one regression and its variance are computed per horizon, and the horizons are then combined."></a></p>
 <p>(<a href="lpirfs-lp-call-graph.png">High-resolution PNG</a>)</p>
 <ul>
@@ -248,7 +260,7 @@ influence functions also give the covariance across horizons, on which
 <td><code>R/estimate.R</code></td>
 </tr>
 <tr class="even">
-<td>fixed effects are partialled out</td>
+<td>fixed effects are partialed out</td>
 <td><code>R/demean.R</code></td>
 </tr>
 <tr class="odd">
@@ -265,6 +277,10 @@ influence functions also give the covariance across horizons, on which
 <td><code>R/did.R</code></td>
 </tr>
 <tr class="even">
+<td>state variables are filtered</td>
+<td><code>R/filters.R</code></td>
+</tr>
+<tr class="odd">
 <td>the bootstraps work</td>
 <td>
 <code>R/bootstrap.R</code>, <code>R/wild.R</code> and
@@ -273,8 +289,79 @@ influence functions also give the covariance across horizons, on which
 </tr>
 </tbody>
 </table>
-<p>The bootstraps run in C++. The one for time series repeats the
-estimation there, and the tests compare it with the R code. <a href="methods.html">Methods</a> describes the options and <a href="performance.html">Performance</a> has the run times.</p>
+<p>C++ is used only where R would be a bottleneck:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>In C++</th>
+<th>Why</th>
+<th>File</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Bootstrap for time series</td>
+<td>repeats the whole estimation for each sample</td>
+<td><code>src/lp_boot.cpp</code></td>
+</tr>
+<tr class="even">
+<td>Wild cluster bootstrap for panels</td>
+<td>thousands of test statistics per response</td>
+<td><code>src/wild_boot.cpp</code></td>
+</tr>
+<tr class="odd">
+<td>Newey-West sums</td>
+<td>a loop over the lags, at every horizon</td>
+<td><code>src/nw_meat.cpp</code></td>
+</tr>
+<tr class="even">
+<td>HP filter</td>
+<td>a loop over the periods</td>
+<td><code>src/hp_filter.cpp</code></td>
+</tr>
+</tbody>
+</table>
+<p><a href="performance.html">Performance</a> has the run times.</p>
+</div>
+<div class="section level2">
+<h2 id="check-the-results-yourself">Check the results yourself<a class="anchor" aria-label="anchor" href="#check-the-results-yourself"></a>
+</h2>
+<p>Each response is the coefficient of one regression, so
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> can reproduce it. The response of the output gap after
+four quarters, with its heteroskedasticity-robust standard error:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://adaemmerp.github.io/lpirfs/">lpirfs</a></span><span class="op">)</span></span>
+<span><span class="co">#&gt; lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">interest_rules_var_data</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">FF</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">8</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fl">4</span></span>
+<span><span class="co"># Columns: output gap and funds rate in t, then their lags 1 to 4</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/embed.html" class="external-link">embed</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">interest_rules_var_data</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GDP_gap"</span>, <span class="st">"FF"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="va">y_lead</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">h</span><span class="op">)</span><span class="op">:</span><span class="va">n</span>, <span class="fl">1</span><span class="op">]</span></span>
+<span><span class="va">ols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y_lead</span> <span class="op">~</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="op">(</span><span class="va">n</span> <span class="op">-</span> <span class="va">h</span><span class="op">)</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">irf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  lp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">irf</span><span class="op">[</span><span class="va">irf</span><span class="op">$</span><span class="va">h</span> <span class="op">==</span> <span class="va">h</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"estimate"</span>, <span class="st">"std.error"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  lm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">ols</span><span class="op">)</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu">sandwich</span><span class="fu">::</span><span class="fu"><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">vcovHC</a></span><span class="op">(</span><span class="va">ols</span>, type <span class="op">=</span> <span class="st">"HC1"</span><span class="op">)</span><span class="op">[</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;      estimate std.error</span></span>
+<span><span class="co">#&gt; lp -0.2144707 0.1490667</span></span>
+<span><span class="co">#&gt; lm -0.2144707 0.1490667</span></span></code></pre></div>
+<p>The <a href="https://github.com/AdaemmerP/lpirfs/tree/master/tests/testthat" class="external-link">tests</a>
+make such comparisons with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, sandwich, AER and fixest,
+and compare the time-series bootstrap in C++ with the R code.</p>
 </div>
 <div class="section level2">
 <h2 id="moving-from-0-2-6">Moving from 0.2.6<a class="anchor" aria-label="anchor" href="#moving-from-0-2-6"></a>
@@ -284,7 +371,7 @@ the corresponding <code><a href="../reference/lp.html">lp()</a></code> call.
 <code><a href="../articles/migration.html">vignette("migration", package = "lpirfs")</a></code> maps the old
 arguments to the new ones and explains where results differ. The old
 functions remain available in lpirfs 0.2.6:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"lpirfs@0.2.6"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -305,6 +392,12 @@ and Statistics</em> 101 (3): 522–30. <a href="https://doi.org/10.1162/rest_a_0
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. <span>“A Local
 Projections Approach to Difference-in-Differences.”</span> <em>Journal
 of Applied Econometrics</em> 40 (7): 741–58. <a href="https://doi.org/10.1002/jae.70000" class="external-link">https://doi.org/10.1002/jae.70000</a>.
+</div>
+<div id="ref-goncalves2021" class="csl-entry">
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+<span>“Impulse Response Analysis for Structural Dynamic Models with
+Nonlinear Regressors.”</span> <em>Journal of Econometrics</em> 225 (1):
+107–30. <a href="https://doi.org/10.1016/j.jeconom.2021.06.009" class="external-link">https://doi.org/10.1016/j.jeconom.2021.06.009</a>.
 </div>
 <div id="ref-goncalves2024" class="csl-entry">
 Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2024.

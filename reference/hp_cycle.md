@@ -58,7 +58,7 @@ plot(cycle, type = "l")
 lines(cycle_rt, lty = 2)
 
 
-# The standardised cycle of inflation as the state variable of lp()
+# The standardized cycle of inflation as the state variable of lp()
 lp(
   interest_rules_var_data,
   outcome = c(GDP_gap, Infl, FF),

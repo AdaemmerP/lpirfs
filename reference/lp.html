@@ -167,7 +167,7 @@ difference of the outcome, and <code>"cumulative"</code> is
 <dt id="arg-shock-size">shock_size<a class="anchor" aria-label="anchor" href="#arg-shock-size"></a></dt>
 <dd><p><code>"unit"</code> for a shock that moves the shock variable by
 one unit, <code>"sd"</code> for a shock of one standard deviation: of the shock
-variable for an observed shock, of the orthogonalised innovation with
+variable for an observed shock, of the orthogonalized innovation with
 <code><a href="recursive.html">recursive()</a></code>.</p></dd>
 
 
@@ -232,7 +232,7 @@ chooses it by an information criterion.</p>
 
 
 <ul><li><p><code>identify = NULL</code>: an observed shock.</p></li>
-<li><p><code><a href="recursive.html">recursive()</a></code>: the orthogonalised innovation of a variable in a
+<li><p><code><a href="recursive.html">recursive()</a></code>: the orthogonalized innovation of a variable in a
 recursive ordering. The projection controls for the variables ordered
 before it in <code>t</code> (Plagborg-Moller and Wolf 2021). With
 <code>method = "jorda"</code>, the responses are the coefficients on the first lags
@@ -276,7 +276,7 @@ For time series with an observed shock only.</p>
 
 
 <p>With <code><a href="panel.html">panel()</a></code>, the data are in long format, one row per unit and period.
-Lags and leads stay within units, and the fixed effects are partialled
+Lags and leads stay within units, and the fixed effects are partialed
 out, which gives the responses of a regression with dummies. Each unit
 needs a row for every period between its first and last; use <code>NA</code> for
 missing values. As in fixest, rows alone in their fixed-effect group are
@@ -334,7 +334,7 @@ squares; <code><a href="https://generics.r-lib.org/reference/glance.html" class=
 For time series with an observed shock or
 <code>recursive(method = "controls")</code>, <code>lags &gt;= 1</code> and no <code>state</code>.</p></li>
 <li><p><code>estimator = "smooth"</code> smooths each response across horizons with
-penalised B-splines, the penalty chosen by cross-validation (Barnichon
+penalized B-splines, the penalty chosen by cross-validation (Barnichon
 and Brownlees 2019); see <code><a href="lp_options.html">lp_options()</a></code>. It is a tool for point
 estimates: bands around the smooth estimate have no guarantee of
 coverage (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026), so by

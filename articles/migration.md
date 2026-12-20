@@ -112,7 +112,7 @@ bands as in Jordà ([2005](#ref-jorda2005)), from the variance d' V d of
 the linear combination of coefficients.
 
 - `shock_type = 0` becomes `shock_size = "sd"`: one standard deviation
-  of the orthogonalised innovation (the diagonal of the Cholesky
+  of the orthogonalized innovation (the diagonal of the Cholesky
   factor).
   [`lp_lin()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
   used the standard deviation of the reduced-form residual, so the
@@ -604,7 +604,7 @@ head(irf)
 | `diagnostic_list` | `glance(fit)` |
 
 Results saved with 0.2.6 are lists and can still be read; to plot or
-summarise them, use lpirfs 0.2.6.
+summarize them, use lpirfs 0.2.6.
 
 ## Arguments
 

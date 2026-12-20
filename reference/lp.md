@@ -129,7 +129,7 @@ lp(
 
   `"unit"` for a shock that moves the shock variable by one unit, `"sd"`
   for a shock of one standard deviation: of the shock variable for an
-  observed shock, of the orthogonalised innovation with
+  observed shock, of the orthogonalized innovation with
   [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md).
 
 - vcov:
@@ -204,7 +204,7 @@ chooses it by an information criterion.
 - `identify = NULL`: an observed shock.
 
 - [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md):
-  the orthogonalised innovation of a variable in a recursive ordering.
+  the orthogonalized innovation of a variable in a recursive ordering.
   The projection controls for the variables ordered before it in `t`
   (Plagborg-Moller and Wolf 2021). With `method = "jorda"`, the
   responses are the coefficients on the first lags times the Cholesky
@@ -249,7 +249,7 @@ the negative part of the shock per unit, as in Tenreyro and Thwaites
 
 With [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md),
 the data are in long format, one row per unit and period. Lags and leads
-stay within units, and the fixed effects are partialled out, which gives
+stay within units, and the fixed effects are partialed out, which gives
 the responses of a regression with dummies. Each unit needs a row for
 every period between its first and last; use `NA` for missing values. As
 in fixest, rows alone in their fixed-effect group are left out. A shock
@@ -308,7 +308,7 @@ With `shock_size = "sd"`, the standard deviation is treated as known.
   `state`.
 
 - `estimator = "smooth"` smooths each response across horizons with
-  penalised B-splines, the penalty chosen by cross-validation (Barnichon
+  penalized B-splines, the penalty chosen by cross-validation (Barnichon
   and Brownlees 2019); see
   [`lp_options()`](https://adaemmerp.github.io/lpirfs/reference/lp_options.md).
   It is a tool for point estimates: bands around the smooth estimate

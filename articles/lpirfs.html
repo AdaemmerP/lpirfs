@@ -158,7 +158,8 @@ default.</li>
 <code>t</code>.</li>
 <li>
 <strong><code>identify</code></strong>: an observed shock (the
-default), <code><a href="../reference/recursive.html">recursive()</a></code> or <code><a href="../reference/iv.html">iv()</a></code>.</li>
+default), <code><a href="../reference/recursive.html">recursive()</a></code>, <code><a href="../reference/iv.html">iv()</a></code> or
+<code><a href="../reference/diff_in_diff.html">diff_in_diff()</a></code>.</li>
 <li>
 <strong><code>vcov</code></strong> sets the standard errors; the
 default depends on the model.</li>
@@ -255,6 +256,8 @@ regime rises smoothly with the expression:</p>
 <p>A logical condition such as <code>state(Infl &gt; 4.75)</code> splits
 the sample with a dummy; <code>difference = TRUE</code> adds the
 difference between the regimes.</p>
+<p><code>asymmetry = asymmetry()</code> lets the response differ between
+positive and negative shocks instead <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="panel-data">Panel data<a class="anchor" aria-label="anchor" href="#panel-data"></a>
@@ -321,9 +324,19 @@ across horizons <span class="citation">(<a href="#ref-barnichon2019">Barnichon a
 <li>
 <code><a href="../articles/migration.html">vignette("migration", package = "lpirfs")</a></code> writes the
 functions of lpirfs 0.2.6 with <code><a href="../reference/lp.html">lp()</a></code>.</li>
-<li>The Methods article explains each option and its limits.</li>
-<li>The Replications article reproduces published results with
-<code><a href="../reference/lp.html">lp()</a></code>.</li>
+<li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/methods.html">Methods</a>
+explains each option and its limits.</li>
+<li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/replications.html">Replications</a>
+reproduces published results with <code><a href="../reference/lp.html">lp()</a></code>.</li>
+<li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html">Why
+lpirfs 1.0?</a> describes the design and how the code is organized.</li>
+<li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/performance.html">Performance</a>
+reports run times, and <a href="https://adaemmerp.github.io/lpirfs/articles/parallel.html">Parallel
+computing</a> shows how to run many calls of <code><a href="../reference/lp.html">lp()</a></code>.</li>
 <li>
 <code><a href="../reference/lp.html">?lp</a></code> documents every argument.</li>
 </ul>
@@ -341,6 +354,12 @@ and Statistics</em> 101 (3): 522–30. <a href="https://doi.org/10.1162/rest_a_0
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. <span>“A Local
 Projections Approach to Difference-in-Differences.”</span> <em>Journal
 of Applied Econometrics</em> 40 (7): 741–58. <a href="https://doi.org/10.1002/jae.70000" class="external-link">https://doi.org/10.1002/jae.70000</a>.
+</div>
+<div id="ref-goncalves2021" class="csl-entry">
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+<span>“Impulse Response Analysis for Structural Dynamic Models with
+Nonlinear Regressors.”</span> <em>Journal of Econometrics</em> 225 (1):
+107–30. <a href="https://doi.org/10.1016/j.jeconom.2021.06.009" class="external-link">https://doi.org/10.1016/j.jeconom.2021.06.009</a>.
 </div>
 <div id="ref-inoue2026" class="csl-entry">
 Inoue, A., Ò. Jordà, and G. M. Kuersteiner. 2026. <span>“Inference for

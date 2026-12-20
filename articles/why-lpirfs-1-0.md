@@ -1,11 +1,61 @@
 # Why lpirfs 1.0?
 
-A local projection is one regression per horizon. An instrument, a state
-variable, panel data or another kind of inference change that
-regression, not the task. lpirfs 1.0 therefore has one estimation
-function, [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md),
-and a new estimation core, in place of the six functions of the 0.2
-series.
+When the first version of lpirfs was written in 2018, the recipe for
+local projections was short: one regression per horizon, Newey-West
+standard errors, done. Since then, the literature has rewritten almost
+every line of it: how to identify the shock, which standard errors to
+trust, how to correct the bias in small samples, how to draw bands
+around a whole path, and how to handle treatments that arrive at
+different times. New results keep coming, and a package with one
+function per model cannot keep up.
+
+lpirfs 1.0 starts from what has not changed: a local projection is still
+one regression per horizon. It has one function,
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md), and what
+the literature adds becomes an argument.
+
+## What has changed since 2018
+
+The first versions of lpirfs followed Jordà ([2005](#ref-jorda2005)) and
+the applications of that time, such as Auerbach and Gorodnichenko
+([2012](#ref-auerbach2012)) and Ramey and Zubairy
+([2018](#ref-ramey2018)): recursive identification through the shock
+matrix of a VAR and responses that depend on the state. Since then:
+
+- Local projections and VARs estimate the same impulse responses in
+  population, and a recursive shock can be identified within the local
+  projection ([Plagborg-Møller and Wolf 2021](#ref-plagborgmoller2021)).
+- With enough lags (lag augmentation), heteroskedasticity-robust
+  standard errors are valid at all horizons, even with persistent data
+  ([Montiel Olea and Plagborg-Møller 2021](#ref-montielolea2021)).
+- Stock and Watson ([2018](#ref-stock2018)) set out the conditions for
+  external instruments; Gonçalves et al. ([2024](#ref-goncalves2024))
+  show what state-dependent local projections identify when the state
+  responds to the shock, and Gonçalves et al.
+  ([2021](#ref-goncalves2021)) how to estimate responses that differ
+  between positive and negative shocks.
+- Herbst and Johannsen ([2024](#ref-herbst2024)) and Li et al.
+  ([2024](#ref-li2024)) study bias and variance in small samples; Herbst
+  and Johannsen correct the bias.
+- Montiel Olea and Plagborg-Møller ([2019](#ref-montielolea2019)) and
+  Inoue et al. ([2026](#ref-inoue2026)) develop bands across horizons;
+  Barnichon and Brownlees ([2019](#ref-barnichon2019)) smooth the
+  response.
+- Dube et al. ([2025](#ref-dube2025)) use local projections for
+  difference-in-differences.
+- Jordà and Taylor ([2025](#ref-jorda2025)) survey the methods, and
+  Montiel Olea et al. ([2026](#ref-montielolea2026)) compare local
+  projections with VARs and give recommendations for applied work.
+
+lpirfs 1.0 builds these results into its defaults: recursive
+identification controls for the variables ordered before the shock, and
+lag-augmented local projections use heteroskedasticity-robust standard
+errors. The method of Jordà ([2005](#ref-jorda2005)) remains as
+`recursive(method = "jorda")`.
+[Methods](https://adaemmerp.github.io/lpirfs/articles/methods.md)
+describes each option and its limits;
+[Replications](https://adaemmerp.github.io/lpirfs/articles/replications.md)
+compares the results with the authors’ code and published numbers.
 
 ## One function
 
@@ -25,6 +75,7 @@ choice is an argument:
 |----|----|
 | Identification | `identify = recursive()`, [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) or [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md) |
 | Responses that depend on the state | `state = state()` |
+| Responses that differ between positive and negative shocks | `asymmetry = asymmetry()` |
 | Panel data with fixed effects | `panel = panel()` |
 | Estimator, bands and inference | `estimator`, `bands`, `inference` |
 | Further settings | `options = lp_options()` |
@@ -65,50 +116,11 @@ Every model returns the same kind of result, which works with
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
 [`nobs()`](https://rdrr.io/r/stats/nobs.html).
 
-## What has changed since 2018
+## How the code is organized
 
-The first versions of lpirfs followed Jordà ([2005](#ref-jorda2005)) and
-the applications of that time: Newey-West standard errors, recursive
-identification through the shock matrix of a VAR, and state-dependent
-responses as in Auerbach and Gorodnichenko ([2012](#ref-auerbach2012))
-and Ramey and Zubairy ([2018](#ref-ramey2018)). Since then:
-
-- Local projections and VARs estimate the same impulse responses in
-  population, and a recursive shock can be identified within the local
-  projection ([Plagborg-Møller and Wolf 2021](#ref-plagborgmoller2021)).
-- With enough lags (lag augmentation), heteroskedasticity-robust
-  standard errors are valid at all horizons, even with persistent data
-  ([Montiel Olea and Plagborg-Møller 2021](#ref-montielolea2021)).
-- Stock and Watson ([2018](#ref-stock2018)) set out the conditions for
-  external instruments; Gonçalves et al. ([2024](#ref-goncalves2024))
-  show what state-dependent local projections identify when the state
-  responds to the shock.
-- Herbst and Johannsen ([2024](#ref-herbst2024)) and Li et al.
-  ([2024](#ref-li2024)) study bias and variance in small samples; Herbst
-  and Johannsen correct the bias.
-- Montiel Olea and Plagborg-Møller ([2019](#ref-montielolea2019)) and
-  Inoue et al. ([2026](#ref-inoue2026)) develop bands across horizons;
-  Barnichon and Brownlees ([2019](#ref-barnichon2019)) smooth the
-  response.
-- Dube et al. ([2025](#ref-dube2025)) use local projections for
-  difference-in-differences.
-- Jordà and Taylor ([2025](#ref-jorda2025)) survey the methods, and
-  Montiel Olea et al. ([2026](#ref-montielolea2026)) compare local
-  projections with VARs and give recommendations for applied work.
-
-lpirfs 1.0 builds these results into its defaults: recursive
-identification controls for the variables ordered before the shock, and
-lag-augmented local projections use heteroskedasticity-robust standard
-errors. The method of Jordà ([2005](#ref-jorda2005)) remains as
-`recursive(method = "jorda")`. The Methods article describes each option
-and its limits; the Replications article compares them with the authors’
-code.
-
-## How the code is organised
-
-The core is written in R with base linear algebra. Every model runs
-through the same steps, shown in the figure with the file of each
-function:
+Almost 90% of the code is R, and the core uses base linear algebra.
+Every model runs through the same steps, shown in the figure with the
+file of each function:
 
 [![Call graph of lp(): the specification is resolved once, one
 regression and its variance are computed per horizon, and the horizons
@@ -139,18 +151,67 @@ local projections build.
 | arguments are checked and defaults chosen | `R/spec.R` |
 | lags, leads and the sample are built | `R/design.R` |
 | the regressions are estimated | `R/estimate.R` |
-| fixed effects are partialled out | `R/demean.R` |
+| fixed effects are partialed out | `R/demean.R` |
 | standard errors are computed | `R/inference.R` |
 | [`vcov()`](https://rdrr.io/r/stats/vcov.html) and sup-t bands work | `R/joint.R` |
 | difference-in-differences works | `R/did.R` |
+| state variables are filtered | `R/filters.R` |
 | the bootstraps work | `R/bootstrap.R`, `R/wild.R` and `src/` |
 
-The bootstraps run in C++. The one for time series repeats the
-estimation there, and the tests compare it with the R code.
-[Methods](https://adaemmerp.github.io/lpirfs/articles/methods.md)
-describes the options and
+C++ is used only where R would be a bottleneck:
+
+| In C++ | Why | File |
+|----|----|----|
+| Bootstrap for time series | repeats the whole estimation for each sample | `src/lp_boot.cpp` |
+| Wild cluster bootstrap for panels | thousands of test statistics per response | `src/wild_boot.cpp` |
+| Newey-West sums | a loop over the lags, at every horizon | `src/nw_meat.cpp` |
+| HP filter | a loop over the periods | `src/hp_filter.cpp` |
+
 [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.md)
 has the run times.
+
+## Check the results yourself
+
+Each response is the coefficient of one regression, so
+[`lm()`](https://rdrr.io/r/stats/lm.html) can reproduce it. The response
+of the output gap after four quarters, with its
+heteroskedasticity-robust standard error:
+
+``` r
+
+library(lpirfs)
+#> lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = GDP_gap,
+  shock = FF,
+  lags = 4,
+  horizons = 8
+)
+
+h <- 4
+# Columns: output gap and funds rate in t, then their lags 1 to 4
+x <- embed(as.matrix(interest_rules_var_data[, c("GDP_gap", "FF")]), 5)
+n <- nrow(x)
+y_lead <- x[(1 + h):n, 1]
+ols <- lm(y_lead ~ x[1:(n - h), -1])
+
+irf <- tidy(fit)
+rbind(
+  lp = unlist(irf[irf$h == h, c("estimate", "std.error")]),
+  lm = c(coef(ols)[2], sqrt(sandwich::vcovHC(ols, type = "HC1")[2, 2]))
+)
+#>      estimate std.error
+#> lp -0.2144707 0.1490667
+#> lm -0.2144707 0.1490667
+```
+
+The
+[tests](https://github.com/AdaemmerP/lpirfs/tree/master/tests/testthat)
+make such comparisons with [`lm()`](https://rdrr.io/r/stats/lm.html),
+sandwich, AER and fixest, and compare the time-series bootstrap in C++
+with the R code.
 
 ## Moving from 0.2.6
 
@@ -179,6 +240,11 @@ Smooth Local Projections.” *Review of Economics and Statistics* 101 (3):
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
 Projections Approach to Difference-in-Differences.” *Journal of Applied
 Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
+
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+“Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors.” *Journal of Econometrics* 225 (1): 107–30.
+<https://doi.org/10.1016/j.jeconom.2021.06.009>.
 
 Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2024.
 “State-Dependent Local Projections.” *Journal of Econometrics* 244 (2):

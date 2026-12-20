@@ -295,7 +295,7 @@ Helper functions
 <span>  <span class="va">wide</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># One look for all figures: vertical lines only at the labelled horizons,</span></span>
+<span><span class="co"># One look for all figures: vertical lines only at the labeled horizons,</span></span>
 <span><span class="co"># and across the panels the zero line (or the nominal level) as the only</span></span>
 <span><span class="co"># reference</span></span>
 <span><span class="va">theme_replication</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
@@ -1424,14 +1424,14 @@ the correlation of the estimates across horizons:</p>
 unchanged in GNU Octave on the VAR of <span class="citation">Gertler and
 Karadi (<a href="#ref-gertler2015">2015</a>)</span> and returns the
 response of industrial production at horizons 0 to 36 with its
-covariance matrix. The figure draws their four bands, in their colours,
+covariance matrix. The figure draws their four bands, in their colors,
 with the sup-t critical value of lpirfs.</p>
 <details><summary>
 Code
 </summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gk</span> <span class="op">&lt;-</span> <span class="fu">fixture</span><span class="op">(</span><span class="st">"supt_gertler_karadi.rds"</span><span class="op">)</span></span>
 <span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">gk</span><span class="op">$</span><span class="va">iv</span><span class="op">$</span><span class="va">sigma</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># The bands and colours of Figure 2 of the paper, in its legend order</span></span>
+<span><span class="co"># The bands and colors of Figure 2 of the paper, in its legend order</span></span>
 <span><span class="va">crit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  Pointwise <span class="op">=</span> <span class="va">gk</span><span class="op">$</span><span class="va">iv</span><span class="op">$</span><span class="va">critical</span><span class="op">[[</span><span class="st">"Pwise"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>  `Sup-t (lpirfs)` <span class="op">=</span> <span class="va">gk</span><span class="op">$</span><span class="va">iv</span><span class="op">$</span><span class="va">lpirfs_supt</span>,</span>
@@ -1976,9 +1976,9 @@ Code
 </tbody>
 </table>
 </div>
-<p>Because neighbouring horizons are strongly correlated, the sup-t
-value lies well below Bonferroni’s (2.63) and not far above the
-pointwise one (0.99).</p>
+<p>Because neighboring horizons are strongly correlated, the sup-t value
+lies well below Bonferroni’s (2.63) and not far above the pointwise one
+(0.99).</p>
 </div>
 <div class="section level2">
 <h2 id="inoue-jordà-and-kuersteiner-2026">Inoue, Jordà and Kuersteiner (2026)<a class="anchor" aria-label="anchor" href="#inoue-jord%C3%A0-and-kuersteiner-2026"></a>
@@ -2595,7 +2595,7 @@ shrinkage chosen by cross-validation. <code>us_macro</code> holds the
 data of the authors’ replication files (CC0): quarterly GDP growth,
 inflation and the federal funds rate, 1959:I to 2007:II. Their
 <code>demo.R</code> estimates the response of GDP growth to the federal
-funds rate, penalises deviations from a line and chooses among 13 values
+funds rate, penalizes deviations from a line and chooses among 13 values
 of the smoothing parameter by 5-fold cross-validation. Their values are
 converted to the unit-free <code>lambda</code> of
 <code><a href="../reference/lp_options.html">lp_options()</a></code>.</p>
@@ -7470,10 +7470,10 @@ Code
 <p><strong>Figure 4: democracy and growth.</strong> The effect of
 democratization on log GDP per capita times 100, with the data of <span class="citation">Acemoglu et al. (<a href="#ref-acemoglu2019">2019</a>)</span> and four lags of the outcome.
 Panel 1 compares new democracies with countries that were autocracies in
-<code>t - 1</code> and <code>t</code>; panels 2 to 4 require 20 years
-without a change before <code>t</code>, panel 3 also clean controls up
-to <span class="math inline">t + h</span>, and panel 4 weights all
-democratizations equally:</p>
+<span class="math inline">t - 1</span> and <span class="math inline">t</span>; panels 2 to 4 require 20 years without a
+change before <span class="math inline">t</span>, panel 3 also clean
+controls up to <span class="math inline">t + h</span>, and panel 4
+weights all democratizations equally:</p>
 <div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">ddcg</span>,</span>
@@ -10577,8 +10577,7 @@ Code
 ones over the periods with a shock of the same sign, the unconditional
 ones over all periods. The unconditional responses are consistent only
 for an i.i.d. shock and the right lag order; <code><a href="../reference/lp.html">lp()</a></code> warns
-when the first-order autocorrelation of the shock lies outside
-<code>±2/√T</code>.</p>
+when the first-order autocorrelation of the shock lies outside <span class="math inline">\pm 2/\sqrt{T}</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

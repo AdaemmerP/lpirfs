@@ -76,20 +76,35 @@
 
     
     
-<p>Run times of <code><a href="../reference/lp.html">lp()</a></code> compared with lpirfs 0.2.6 and
-<code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>, and of the methods added in 1.0. All times
-are medians from <code>bench::mark()</code>, measured on 17 December
-2026 with R 4.6.0 and OpenBLAS 0.3.32 (one thread) on Ubuntu 26.04, on a
-desktop with an AMD Ryzen 9 7950X (16 identical cores, 32 threads), with
-lpirfs installed from clean sources.</p>
+<p>lpirfs 1.0 is written to be read and extended, mostly in plain R. Its
+speed follows from a few choices in the design:</p>
+<ul>
+<li>
+<code><a href="../reference/lp.html">lp()</a></code> runs in the current session and starts no worker
+processes.</li>
+<li>The regressors do not depend on the horizon, so they are built
+once.</li>
+<li>With recursive identification, one QR decomposition per horizon
+gives the responses to all shocks.</li>
+<li>Standard errors come from the influence functions of the responses,
+in base R matrix algebra.</li>
+<li>C++ takes over only where R would be a bottleneck: the bootstraps,
+the Newey-West sums and the HP filter.</li>
+</ul>
+<p><a href="why-lpirfs-1-0.html#how-the-code-is-organized">How the code
+is organized</a> shows the steps.</p>
+<p>This article reports run times of <code><a href="../reference/lp.html">lp()</a></code> compared with
+lpirfs 0.2.6 and <code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>, and of the methods added
+in 1.0. All times are medians from <code>bench::mark()</code>, measured
+on December 17, 2026 with R 4.6.0 and OpenBLAS 0.3.32 (one thread) on
+Ubuntu 26.04, on a desktop with an AMD Ryzen 9 7950X (16 identical
+cores, 32 threads), with lpirfs installed from clean sources.</p>
 <div class="section level2">
 <h2 id="lpirfs-1-0-and-0-2-6">lpirfs 1.0 and 0.2.6<a class="anchor" aria-label="anchor" href="#lpirfs-1-0-and-0-2-6"></a>
 </h2>
 <p>Both versions ran with their default number of cores, with the calls
 of <a href="migration.html">Migrating to lpirfs 1.0</a>. The point
-estimates agree, except for two-stage least squares and the observed
-shock with states, where the versions use different lags and regime
-labels.</p>
+estimates agree.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -125,37 +140,19 @@ horizons 0-12</td>
 <td>64</td>
 </tr>
 <tr class="even">
-<td>Two-stage least squares, horizons 0-19</td>
-<td>0.85 s</td>
-<td>16 ms</td>
-<td>52</td>
-</tr>
-<tr class="odd">
-<td>Observed shock, two states, horizons 0-19</td>
-<td>0.82 s</td>
-<td>27 ms</td>
-<td>31</td>
-</tr>
-<tr class="even">
 <td>Panel (<code>sim_panel</code>), horizons 0-7</td>
 <td>144 ms</td>
 <td>9.3 ms</td>
 <td>16</td>
 </tr>
 <tr class="odd">
-<td>same, two states</td>
-<td>175 ms</td>
-<td>11 ms</td>
-<td>16</td>
-</tr>
-<tr class="even">
 <td>8 variables, 12 lags, <span class="math inline">T</span> = 1,000,
 horizons 0-24, all shocks</td>
 <td>10.2 s</td>
 <td>0.21 s</td>
 <td>47</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Panel, 1,000 units and 40 periods, two-way fixed effects,
 Driscoll-Kraay, horizons 0-20</td>
 <td>15.3 s</td>
@@ -361,7 +358,7 @@ repository</a>:</p>
 </tbody>
 </table>
 <p>Install 1.0 with <code>R CMD INSTALL --preclean .</code>, since
-<code>devtools::test()</code> leaves unoptimised C++ code in
+<code>devtools::test()</code> leaves unoptimized C++ code in
 <code>src/</code>. Install 0.2.6 into a separate library and put it on
 <code>R_LIBS</code>, where its worker processes find it:
 <code>R_LIBS=~/R/lpirfs-0.2.6 Rscript bench/compare_0.2.6.R</code>.</p>

@@ -36,7 +36,7 @@ state(
     a recession dummy.
 
   - `"logistic"`: \\F_t = 1 / (1 + \exp(-\gamma x_t))\\, increasing in
-    `x`. `x` is not standardised; use `as.numeric(scale(...))` for that.
+    `x`. `x` is not standardized; use `as.numeric(scale(...))` for that.
 
 - gamma:
 

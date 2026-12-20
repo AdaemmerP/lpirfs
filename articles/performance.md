@@ -1,11 +1,28 @@
 # Performance
 
-Run times of
+lpirfs 1.0 is written to be read and extended, mostly in plain R. Its
+speed follows from a few choices in the design:
+
+- [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) runs in
+  the current session and starts no worker processes.
+- The regressors do not depend on the horizon, so they are built once.
+- With recursive identification, one QR decomposition per horizon gives
+  the responses to all shocks.
+- Standard errors come from the influence functions of the responses, in
+  base R matrix algebra.
+- C++ takes over only where R would be a bottleneck: the bootstraps, the
+  Newey-West sums and the HP filter.
+
+[How the code is
+organized](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized)
+shows the steps.
+
+This article reports run times of
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) compared
 with lpirfs 0.2.6 and
 [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html),
 and of the methods added in 1.0. All times are medians from
-`bench::mark()`, measured on 17 December 2026 with R 4.6.0 and OpenBLAS
+`bench::mark()`, measured on December 17, 2026 with R 4.6.0 and OpenBLAS
 0.3.32 (one thread) on Ubuntu 26.04, on a desktop with an AMD Ryzen 9
 7950X (16 identical cores, 32 threads), with lpirfs installed from clean
 sources.
@@ -15,19 +32,14 @@ sources.
 Both versions ran with their default number of cores, with the calls of
 [Migrating to lpirfs
 1.0](https://adaemmerp.github.io/lpirfs/articles/migration.md). The
-point estimates agree, except for two-stage least squares and the
-observed shock with states, where the versions use different lags and
-regime labels.
+point estimates agree.
 
 | Model | 0.2.6 | 1.0 | Speedup |
 |----|----|----|----|
 | Jordà ([2005](#ref-jorda2005)): three variables, 4 lags, horizons 0-12 | 0.98 s | 8.9 ms | 110 |
 | same, two states | 0.96 s | 11 ms | 87 |
 | Observed shock, horizons 0-19 | 0.83 s | 13 ms | 64 |
-| Two-stage least squares, horizons 0-19 | 0.85 s | 16 ms | 52 |
-| Observed shock, two states, horizons 0-19 | 0.82 s | 27 ms | 31 |
 | Panel (`sim_panel`), horizons 0-7 | 144 ms | 9.3 ms | 16 |
-| same, two states | 175 ms | 11 ms | 16 |
 | 8 variables, 12 lags, T = 1,000, horizons 0-24, all shocks | 10.2 s | 0.21 s | 47 |
 | Panel, 1,000 units and 40 periods, two-way fixed effects, Driscoll-Kraay, horizons 0-20 | 15.3 s | 0.41 s | 38 |
 
@@ -120,7 +132,7 @@ repository](https://github.com/AdaemmerP/lpirfs/tree/master/bench):
 | `compare_fixest.R` | [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) and [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html) for panels |
 
 Install 1.0 with `R CMD INSTALL --preclean .`, since `devtools::test()`
-leaves unoptimised C++ code in `src/`. Install 0.2.6 into a separate
+leaves unoptimized C++ code in `src/`. Install 0.2.6 into a separate
 library and put it on `R_LIBS`, where its worker processes find it:
 `R_LIBS=~/R/lpirfs-0.2.6 Rscript bench/compare_0.2.6.R`.
 

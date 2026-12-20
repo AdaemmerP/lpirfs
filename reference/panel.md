@@ -36,7 +36,7 @@ An object describing the panel, for
 
 ## Details
 
-The fixed effects are partialled out with
+The fixed effects are partialed out with
 [`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html),
 which uses several threads by default;
 [`fixest::setFixest_nthreads()`](https://lrberge.github.io/fixest/reference/setFixest_nthreads.html)

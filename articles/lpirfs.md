@@ -85,8 +85,9 @@ the diagnostics of each regression.
 - **`controls`** enter with their lags, **`contemporaneous`** controls
   also in `t`.
 - **`identify`**: an observed shock (the default),
-  [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md)
-  or [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md).
+  [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
+  [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) or
+  [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md).
 - **`vcov`** sets the standard errors; the default depends on the model.
 - **`level`** sets the levels of the bands.
 
@@ -197,6 +198,9 @@ autoplot(fit_state)
 A logical condition such as `state(Infl > 4.75)` splits the sample with
 a dummy; `difference = TRUE` adds the difference between the regimes.
 
+`asymmetry = asymmetry()` lets the response differ between positive and
+negative shocks instead ([Gonçalves et al. 2021](#ref-goncalves2021)).
+
 ## Panel data
 
 [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md) names
@@ -264,8 +268,18 @@ across horizons ([Barnichon and Brownlees 2019](#ref-barnichon2019)).
 - [`vignette("migration", package = "lpirfs")`](https://adaemmerp.github.io/lpirfs/articles/migration.md)
   writes the functions of lpirfs 0.2.6 with
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
-- The Methods article explains each option and its limits.
-- The Replications article reproduces published results with
+- [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html)
+  explains each option and its limits.
+- [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html)
+  reproduces published results with
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
+- [Why lpirfs
+  1.0?](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html)
+  describes the design and how the code is organized.
+- [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html)
+  reports run times, and [Parallel
+  computing](https://adaemmerp.github.io/lpirfs/articles/parallel.html)
+  shows how to run many calls of
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 - [`?lp`](https://adaemmerp.github.io/lpirfs/reference/lp.md) documents
   every argument.
@@ -279,6 +293,11 @@ Smooth Local Projections.” *Review of Economics and Statistics* 101 (3):
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
 Projections Approach to Difference-in-Differences.” *Journal of Applied
 Econometrics* 40 (7): 741–58. <https://doi.org/10.1002/jae.70000>.
+
+Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2021.
+“Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors.” *Journal of Econometrics* 225 (1): 107–30.
+<https://doi.org/10.1016/j.jeconom.2021.06.009>.
 
 Inoue, A., Ò. Jordà, and G. M. Kuersteiner. 2026. “Inference for Local
 Projections.” *Econometrics Journal* 29 (1): 2–26.

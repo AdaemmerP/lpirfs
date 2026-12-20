@@ -5,14 +5,14 @@ draws the responses with one panel per outcome (rows) and shock
 (columns) and a band for each confidence level, the narrower bands
 darker. With
 [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md), each
-regime has its own colour, named by the `labels` of
+regime has its own color, named by the `labels` of
 [`state()`](https://adaemmerp.github.io/lpirfs/reference/state.md): blue
 for the regime of low values of the state variable, orange for high
-values and grey for the difference. With
+values and gray for the difference. With
 [`asymmetry()`](https://adaemmerp.github.io/lpirfs/reference/asymmetry.md),
 the responses to positive and negative shocks are blue and orange, their
-sum or difference grey. The colours carry no meaning such as good or bad
-times and remain distinguishable with colour vision deficiencies (Okabe
+sum or difference gray. The colors carry no meaning such as good or bad
+times and remain distinguishable with color vision deficiencies (Okabe
 and Ito 2008); they can be changed with
 [`ggplot2::scale_colour_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
 as in the examples. The bands are pointwise or simultaneous (sup-t) and
@@ -113,7 +113,7 @@ autoplot(fit)
 autoplot(fit, outcome = GDP, state = recession)
 
 
-# Own colours for the regimes, for lines and bands
+# Own colors for the regimes, for lines and bands
 autoplot(fit) +
   ggplot2::scale_colour_manual(
     values = c(recession = "firebrick", expansion = "steelblue"),

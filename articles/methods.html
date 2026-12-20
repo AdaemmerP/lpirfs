@@ -293,7 +293,7 @@ Without <code>transition</code>, its expression is the weight <span class="math 
 logical condition. With <code>transition = "logistic"</code>, the weight
 is <span class="math inline">F_t = 1 / (1 + \exp(-\gamma x_t))</span>,
 so high values of <code>x</code> belong to the second regime,
-<code>labels[2]</code>; <code>x</code> is not standardised. The weight
+<code>labels[2]</code>; <code>x</code> is not standardized. The weight
 is lagged by one period by default. The shock and all regressors except
 the constant are interacted with <span class="math inline">1 -
 F_t</span> and <span class="math inline">F_t</span>;
@@ -385,7 +385,7 @@ with an observed shock and least squares; <a href="replications.html">Replicatio
 unit and period, and leads and lags are formed on the time variable
 within units. Each unit needs a row for every period between its first
 and last, with <code>NA</code> for missing values.</p>
-<p>The fixed effects are partialled out of the outcome, the regressors
+<p>The fixed effects are partialed out of the outcome, the regressors
 and the instruments, with group means for one dimension and
 <code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code> <span class="citation">(<a href="#ref-berge2018">Bergé 2018</a>)</span> for two, so the responses
 equal those of a regression with dummies. As in fixest, rows alone in
@@ -415,7 +415,7 @@ estimates <span class="citation">(<a href="#ref-nickell1981">Nickell
 <p>For a binary treatment that units adopt at different times,
 <code>identify = diff_in_diff()</code> estimates the dynamic effect by
 LP-DiD <span class="citation">(<a href="#ref-dube2025">Dube et al.
-2025</a>)</span>. The regression at horizon <code>h</code> is</p>
+2025</a>)</span>. The regression at horizon <span class="math inline">h</span> is</p>
 <p><span class="math display">
 y_{i,t+h} - y_{i,t-1} = \delta^h_t + \beta^h \Delta D_{it} + e^h_{it},
 </span></p>
@@ -590,36 +590,8 @@ wild cluster bootstrap (panels)</td>
 </table>
 <p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> add significance
 bands with <code>significance = TRUE</code>.</p>
-<p>For time series, <span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026, sec. VII</a>, recommendation h)</span>
-recommend the bias-corrected local projection with
-heteroskedasticity-robust standard errors, or better with bootstrap
-bands:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
-<span>  <span class="va">interest_rules_var_data</span>,</span>
-<span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
-<span>  shock <span class="op">=</span> <span class="va">FF</span>,</span>
-<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
-<span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  estimator <span class="op">=</span> <span class="st">"bias_corrected"</span>,</span>
-<span>  inference <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
-<span>  options <span class="op">=</span> <span class="fu"><a href="../reference/lp_options.html">lp_options</a></span><span class="op">(</span>boot_reps <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit</span></span>
-<span><span class="co">#&gt; Local projections: 3 outcomes x 1 shock, horizons 0-12</span></span>
-<span><span class="co">#&gt; Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF; shock: FF</span></span>
-<span><span class="co">#&gt; Lags: 4 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)</span></span>
-<span><span class="co">#&gt; Estimator: bias-corrected local projections (Herbst and Johannsen 2024)</span></span>
-<span><span class="co">#&gt; Bands and standard errors: ordinary local projections</span></span>
-<span><span class="co">#&gt; Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.</span></span>
-<span><span class="co">#&gt; Observations: 189 (h = 0) to 177 (h = 12)</span></span>
-<span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
-<p>They are not the default: they cover only observed shocks and
-recursive identification, the correction adds variance, and the
-bootstrap takes longer and depends on random numbers. (The default is
-1000 samples; 200 keep this article quick.)</p>
+<p><a href="#recommendations-for-applied-work">Recommendations for
+applied work</a> says when to change the defaults.</p>
 </div>
 <div class="section level2">
 <h2 id="bands-across-horizons">Bands across horizons<a class="anchor" aria-label="anchor" href="#bands-across-horizons"></a>
@@ -635,7 +607,7 @@ and estimates their covariance with Newey-West and bandwidth
 <code>horizons</code> <span class="citation">(<a href="#ref-inoue2026">Inoue et al. 2026, sec. 5.1</a>)</span>.
 <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> returns it, scaled so that its diagonal is
 <code>std.error^2</code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
@@ -659,7 +631,7 @@ horizons, from 10,000 normal draws with this correlation and a fixed
 seed of their own, so they are reproducible and leave the session’s
 random numbers alone. The critical value lies between the pointwise one
 and Bonferroni’s.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
@@ -670,7 +642,7 @@ and Bonferroni’s.</p>
 <span>  bands <span class="op">=</span> <span class="st">"supt"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p><strong>Significance bands</strong> <span class="citation">(<a href="#ref-inoue2026">Inoue et al. 2026, sec. 6</a>)</span> ask whether
 the shock could have had no effect at any horizon. They are drawn around
 zero; if the response leaves its band at any horizon, this hypothesis is
@@ -678,9 +650,9 @@ rejected at level <span class="math inline">1 -</span>
 <code>level</code>. Their standard error is that under the hypothesis,
 with Newey-West and bandwidth <code>horizons</code>, and the critical
 value is Bonferroni’s over the horizons.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, significance <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>In short samples the test rejects too often: about 10% at a nominal
 5% with 100 observations in the authors’ simulations (Section 6.3). The
 bands are available for time series with an observed shock,
@@ -703,7 +675,7 @@ et al. (<a href="#ref-montielolea2026">2026</a>)</span>. Standard
 errors, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and all bands stay those of the ordinary
 local projection, and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> keeps the uncorrected
 responses:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
@@ -769,7 +741,7 @@ Plagborg-Møller 2019</a>, Algorithm 2)</span>. Estimates, standard
 errors and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> stay analytic. Call
 <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first; <code>threads</code> runs the samples in
 parallel without changing the result:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
@@ -785,7 +757,7 @@ parallel without changing the result:</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Limits:</p>
 <ul>
 <li>The lag length is taken as fixed, also with
@@ -861,7 +833,7 @@ and least squares, without <code><a href="../reference/state.html">state()</a></
 </h2>
 <p>Each horizon has its own regression, so responses can look jagged.
 With <code>estimator = "smooth"</code>, each response is a combination
-of cubic B-splines in the horizon, estimated by generalised ridge
+of cubic B-splines in the horizon, estimated by generalized ridge
 regression <span class="citation">(<a href="#ref-barnichon2019">Barnichon and Brownlees 2019</a>)</span>. The
 penalty on differences of order <code>smooth_order</code> (default 3)
 pulls the response towards a polynomial of degree
@@ -870,7 +842,7 @@ pulls the response towards a polynomial of degree
 response is smoothed, not the controls. Cross-validation over blocks of
 shock dates chooses <code>lambda</code>; <code><a href="../reference/lp_options.html">lp_options()</a></code> sets
 the grid, the blocks and the order.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">us_macro</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">yg</span>,</span>
@@ -889,7 +861,7 @@ the grid, the blocks and the order.</p>
 <span><span class="co">#&gt; Observations: 190 (h = 0) to 170 (h = 20)</span></span>
 <span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 <p>Smoothing trades variance for bias. It can lower the mean squared
 error considerably when the true response is smooth <span class="citation">(<a href="#ref-barnichon2019">Barnichon and Brownlees
 2019, sec. III</a>)</span>, but bands around a shrunk estimate have no
@@ -927,6 +899,34 @@ or better bootstrap bands (recommendation h):
 <code>estimator = "bias_corrected"</code> and
 <code>inference = "bootstrap"</code>.</li>
 </ul>
+<p>The last recommendation as a call:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">interest_rules_var_data</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">FF</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
+<span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  estimator <span class="op">=</span> <span class="st">"bias_corrected"</span>,</span>
+<span>  inference <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
+<span>  options <span class="op">=</span> <span class="fu"><a href="../reference/lp_options.html">lp_options</a></span><span class="op">(</span>boot_reps <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit</span></span>
+<span><span class="co">#&gt; Local projections: 3 outcomes x 1 shock, horizons 0-12</span></span>
+<span><span class="co">#&gt; Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF; shock: FF</span></span>
+<span><span class="co">#&gt; Lags: 4 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)</span></span>
+<span><span class="co">#&gt; Estimator: bias-corrected local projections (Herbst and Johannsen 2024)</span></span>
+<span><span class="co">#&gt; Bands and standard errors: ordinary local projections</span></span>
+<span><span class="co">#&gt; Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.</span></span>
+<span><span class="co">#&gt; Observations: 189 (h = 0) to 177 (h = 12)</span></span>
+<span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
+<p>The bias correction and the bootstrap are not the default: for time
+series, they cover only observed shocks and recursive identification,
+the correction adds variance, and the bootstrap takes longer and depends
+on random numbers. (The default is 1000 samples; 200 keep this article
+quick.)</p>
 </div>
 <div class="section level2">
 <h2 id="what-lp-does-not-return">What <code>lp()</code> does not return<a class="anchor" aria-label="anchor" href="#what-lp-does-not-return"></a>

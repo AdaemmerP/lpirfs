@@ -177,7 +177,7 @@
   methods article describe the limits of each option and the
   recommendations of Montiel Olea, Plagborg-Møller, Qian and Wolf
   (2026).
-- Panel models with fixed effects, partialled out with
+- Panel models with fixed effects, partialed out with
   [`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html),
   and clustered, two-way clustered and Driscoll-Kraay standard errors.
 - `transform = "long_diff"` estimates the long-difference local

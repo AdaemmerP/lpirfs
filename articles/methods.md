@@ -218,7 +218,7 @@ the response differ between two regimes. Without `transition`, its
 expression is the weight F_t of the second regime, for example a logical
 condition. With `transition = "logistic"`, the weight is F_t = 1 / (1 +
 \exp(-\gamma x_t)), so high values of `x` belong to the second regime,
-`labels[2]`; `x` is not standardised. The weight is lagged by one period
+`labels[2]`; `x` is not standardized. The weight is lagged by one period
 by default. The shock and all regressors except the constant are
 interacted with 1 - F_t and F_t; `difference = TRUE` adds the difference
 between the regimes.
@@ -306,7 +306,7 @@ lags are formed on the time variable within units. Each unit needs a row
 for every period between its first and last, with `NA` for missing
 values.
 
-The fixed effects are partialled out of the outcome, the regressors and
+The fixed effects are partialed out of the outcome, the regressors and
 the instruments, with group means for one dimension and
 [`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html)
 ([Bergé 2018](#ref-berge2018)) for two, so the responses equal those of
@@ -339,7 +339,7 @@ estimates ([Nickell 1981](#ref-nickell1981)).
 
 For a binary treatment that units adopt at different times,
 `identify = diff_in_diff()` estimates the dynamic effect by LP-DiD
-([Dube et al. 2025](#ref-dube2025)). The regression at horizon `h` is
+([Dube et al. 2025](#ref-dube2025)). The regression at horizon h is
 
 y\_{i,t+h} - y\_{i,t-1} = \delta^h_t + \beta^h \Delta D\_{it} +
 e^h\_{it},
@@ -502,40 +502,8 @@ variance-weighted one a stacked regression as in Cengiz et al.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 add significance bands with `significance = TRUE`.
 
-For time series, Montiel Olea et al. ([2026, sec.
-VII](#ref-montielolea2026), recommendation h) recommend the
-bias-corrected local projection with heteroskedasticity-robust standard
-errors, or better with bootstrap bands:
-
-``` r
-
-set.seed(1)
-fit <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  shock = FF,
-  lags = 4,
-  horizons = 12,
-  identify = recursive(),
-  estimator = "bias_corrected",
-  inference = "bootstrap",
-  options = lp_options(boot_reps = 200)
-)
-fit
-#> Local projections: 3 outcomes x 1 shock, horizons 0-12
-#> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF; shock: FF
-#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)
-#> Estimator: bias-corrected local projections (Herbst and Johannsen 2024)
-#> Bands and standard errors: ordinary local projections
-#> Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.
-#> Observations: 189 (h = 0) to 177 (h = 12)
-#> Use summary(), tidy() or autoplot() to inspect the results.
-```
-
-They are not the default: they cover only observed shocks and recursive
-identification, the correction adds variance, and the bootstrap takes
-longer and depends on random numbers. (The default is 1000 samples; 200
-keep this article quick.)
+[Recommendations for applied work](#recommendations-for-applied-work)
+says when to change the defaults.
 
 ## Bands across horizons
 
@@ -595,7 +563,7 @@ fit <- lp(
 autoplot(fit)
 ```
 
-![](methods_files/figure-html/unnamed-chunk-15-1.png)
+![](methods_files/figure-html/unnamed-chunk-14-1.png)
 
 **Significance bands** ([Inoue et al. 2026, sec. 6](#ref-inoue2026)) ask
 whether the shock could have had no effect at any horizon. They are
@@ -609,7 +577,7 @@ the critical value is Bonferroni’s over the horizons.
 autoplot(fit, significance = TRUE)
 ```
 
-![](methods_files/figure-html/unnamed-chunk-16-1.png)
+![](methods_files/figure-html/unnamed-chunk-15-1.png)
 
 In short samples the test rejects too often: about 10% at a nominal 5%
 with 100 observations in the authors’ simulations (Section 6.3). The
@@ -726,7 +694,7 @@ fit <- lp(
 autoplot(fit)
 ```
 
-![](methods_files/figure-html/unnamed-chunk-18-1.png)
+![](methods_files/figure-html/unnamed-chunk-17-1.png)
 
 Limits:
 
@@ -804,7 +772,7 @@ pooled windows.
 
 Each horizon has its own regression, so responses can look jagged. With
 `estimator = "smooth"`, each response is a combination of cubic
-B-splines in the horizon, estimated by generalised ridge regression
+B-splines in the horizon, estimated by generalized ridge regression
 ([Barnichon and Brownlees 2019](#ref-barnichon2019)). The penalty on
 differences of order `smooth_order` (default 3) pulls the response
 towards a polynomial of degree `smooth_order` - 1; `lambda = 0` gives
@@ -835,7 +803,7 @@ fit
 autoplot(fit)
 ```
 
-![](methods_files/figure-html/unnamed-chunk-19-1.png)
+![](methods_files/figure-html/unnamed-chunk-18-1.png)
 
 Smoothing trades variance for bias. It can lower the mean squared error
 considerably when the true response is smooth ([Barnichon and Brownlees
@@ -871,6 +839,39 @@ recommendations; in terms of
 - Correct for bias and use heteroskedasticity-robust standard errors, or
   better bootstrap bands (recommendation h):
   `estimator = "bias_corrected"` and `inference = "bootstrap"`.
+
+The last recommendation as a call:
+
+``` r
+
+set.seed(1)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected",
+  inference = "bootstrap",
+  options = lp_options(boot_reps = 200)
+)
+fit
+#> Local projections: 3 outcomes x 1 shock, horizons 0-12
+#> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF; shock: FF
+#> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)
+#> Estimator: bias-corrected local projections (Herbst and Johannsen 2024)
+#> Bands and standard errors: ordinary local projections
+#> Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.
+#> Observations: 189 (h = 0) to 177 (h = 12)
+#> Use summary(), tidy() or autoplot() to inspect the results.
+```
+
+The bias correction and the bootstrap are not the default: for time
+series, they cover only observed shocks and recursive identification,
+the correction adds variance, and the bootstrap takes longer and depends
+on random numbers. (The default is 1000 samples; 200 keep this article
+quick.)
 
 ## What `lp()` does not return
 
