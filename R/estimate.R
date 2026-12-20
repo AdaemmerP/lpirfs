@@ -32,8 +32,7 @@ chol_min_rows <- 20000
 # accepted before falling back to QR; the factor squares the condition of X.
 chol_min_rcond <- 1e-5
 
-fit_design <- function(design, method = c("auto", "qr", "chol")) {
-  method <- match.arg(method)
+fit_design <- function(design, method = "auto") {
   if (!is.null(design$nested)) {
     return(fit_nested(design))
   }
@@ -54,7 +53,23 @@ fit_design <- function(design, method = c("auto", "qr", "chol")) {
 # Q is applied through its Householder reflections and never formed: the
 # fit needs Q'Y and Q times the few columns of A', which cost O(n m) per
 # column instead of the O(n m^2) of the explicit n x m factor.
+#
+# .lm.fit() returns the QR of qr(), the coefficients and the residuals from
+# one compiled call. Collinear regressors take the longer way, which drops
+# and names them.
 fit_ols_qr <- function(design) {
+  X <- design$X
+  m <- ncol(X)
+  z <- if (m > 0 && nrow(X) >= m) stats::.lm.fit(X, design$Y)
+  if (!is.null(z) && z$rank == m) {
+    q <- structure(z[c("qr", "rank", "qraux", "pivot")], class = "qr")
+    kept <- list(X = X, C = design$C, na_targets = rep(FALSE, NCOL(design$C)))
+    R <- z$qr[seq_len(m), , drop = FALSE]
+    A <- t(backsolve(R, design$C, transpose = TRUE))
+    return(ols_result(design, X, kept, as.matrix(z$coefficients),
+                      as.matrix(z$residuals), G = apply_q(q, A)))
+  }
+
   kept <- drop_collinear(design$X, design$C, quiet = design$absorbed)
   X <- kept$X
   q <- kept$qr
@@ -98,22 +113,16 @@ ols_result <- function(design, X, kept, coef, resid, G) {
   k_fe <- design$k_fe %||% 0L
   estimate <- crossprod(kept$C, coef)
   psi <- compute_influence(G, resid, colnames(design$C))
-  # Classical variance sigma^2 c' (X'X)^{-1} c, with sum_t g_t g_t' = C'(X'X)^{-1}C.
-  iid <- outer(crossprod(G), colSums(resid^2) / (n - m - k_fe))
-  estimate[kept$na_targets, ] <- NA_real_
-  psi[, kept$na_targets, ] <- NA_real_
-  iid[kept$na_targets, , ] <- NA_real_
-  iid[, kept$na_targets, ] <- NA_real_
-
-  rownames(coef) <- colnames(X)
-  colnames(coef) <- colnames(design$Y)
+  if (any(kept$na_targets)) {
+    estimate[kept$na_targets, ] <- NA_real_
+    psi[, kept$na_targets, ] <- NA_real_
+  }
+  dimnames(coef) <- list(colnames(X), colnames(design$Y))
   dimnames(estimate) <- list(colnames(design$C), colnames(design$Y))
-  dimnames(iid) <- dimnames(psi)[c(2, 2, 3)]
   list(
     estimate = estimate,
     psi      = psi,
     G        = G,
-    vcov_iid = iid,
     n        = n,
     m        = rep(m, ncol(design$C)),
     k_fe     = k_fe,
@@ -126,12 +135,31 @@ ols_result <- function(design, X, kept, coef, resid, G) {
 
 # Influence functions psi[t, j, k] = G[t, j] * u[t, k], where G holds
 # c_j' (X'X)^{-1} x_t.
+# Classical variance sigma^2 c' (X'X)^{-1} c, with sum_t g_t g_t' =
+# C'(X'X)^{-1}C. Only vcov = "iid" needs it, so it is computed on request;
+# the nested regressions carry their own.
+iid_variance <- function(fit) {
+  if (!is.null(fit$vcov_iid)) return(fit$vcov_iid)
+  V <- outer(crossprod(fit$G),
+             colSums(fit$resid^2) / (fit$n - fit$m[1] - fit$k_fe))
+  na_targets <- is.na(fit$estimate[, 1])
+  V[na_targets, , ] <- NA_real_
+  V[, na_targets, ] <- NA_real_
+  dimnames(V) <- dimnames(fit$psi)[c(2, 2, 3)]
+  V
+}
+
 compute_influence <- function(G, resid, target_names = NULL) {
   n <- nrow(G)
   q <- ncol(G)
   k <- ncol(resid)
-  psi <- array(NA_real_, c(n, q, k))
-  for (j in seq_len(k)) psi[, , j] <- G * resid[, j]
+  if (q == 1) {
+    psi <- as.vector(G) * resid
+    dim(psi) <- c(n, 1L, k)
+  } else {
+    psi <- array(NA_real_, c(n, q, k))
+    for (j in seq_len(k)) psi[, , j] <- G * resid[, j]
+  }
   dimnames(psi) <- list(NULL, target_names, colnames(resid))
   psi
 }
@@ -354,9 +382,8 @@ fit_stats <- function(Y, resid, m, k_fe = 0, constant = TRUE,
   df  <- n - m - k_fe
   adj <- 1 - (1 - r2) * (n - k_fe - m0) / df
   f   <- ((tss - ssr) / (m - m0)) / (ssr / df)
-  out <- cbind(r2 = r2, adj_r2 = adj, f = f)
-  rownames(out) <- colnames(Y)
-  out
+  matrix(c(r2, adj, f), ncol = 3,
+         dimnames = list(colnames(Y), c("r2", "adj_r2", "f")))
 }
 
 # Sum of squares around the column means.

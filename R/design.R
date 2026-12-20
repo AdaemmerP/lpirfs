@@ -198,6 +198,8 @@ design_frames <- function(spec, p, merge = TRUE) {
       g$Z <- interact_regimes(Z, w, n_det, labels)
     }
     g$X <- interact_regimes(X, w, n_det, labels)
+    g$complete <- stats::complete.cases(g$X)
+    if (!is.null(g$Z)) g$complete <- g$complete & stats::complete.cases(g$Z)
     g
   })
   attr(frames, "merged") <- isTRUE(attr(groups, "merged"))
@@ -294,24 +296,25 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
   }
 
   offset <- if (type == "recursive_jorda") -1 else 0
-  labels <- if (is.null(spec@state)) NULL else spec@state@labels
-  K <- regime_contrasts(spec)
   data <- spec@data
+  n <- nrow(data)
+  transform <- spec@transform
+  levels <- spec@outcome_level
+  panel <- spec@panel
   lapply(frames, function(g) {
     X <- g$X
-    Y <- vapply(g$outcomes, function(k) {
-      level <- if (length(spec@outcome_level) > 0) {
-        data[[spec@outcome_level[[k]]]]
-      }
-      transform_outcome(data[[k]], h, spec@transform, offset, g$unit, level)
-    }, numeric(nrow(data)))
-    Y <- matrix(Y, nrow(data), dimnames = list(NULL, g$outcomes))
+    Y <- matrix(NA_real_, n, length(g$outcomes),
+                dimnames = list(NULL, g$outcomes))
+    for (k in g$outcomes) {
+      level <- if (length(levels) > 0) data[[levels[[k]]]]
+      Y[, k] <- transform_outcome(data[[k]], h, transform, offset, g$unit,
+                                  level)
+    }
 
-    keep <- stats::complete.cases(X, Y)
-    if (!is.null(g$Z)) keep <- keep & stats::complete.cases(g$Z)
-    if (!is.null(rows)) keep <- keep & seq_len(nrow(data)) %in% rows
-    if (!is.null(spec@panel)) {
-      fe <- fe_vectors(spec@panel@fe, g$unit[keep], spec@time_index[keep])
+    keep <- g$complete & stats::complete.cases(Y)
+    if (!is.null(rows)) keep <- keep & seq_len(n) %in% rows
+    if (!is.null(panel)) {
+      fe <- fe_vectors(panel@fe, g$unit[keep], spec@time_index[keep])
       singletons <- 0L
       if (length(fe) > 0) {
         alone <- !non_singletons(fe)
@@ -322,7 +325,7 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
     des <- list(X = X[keep, , drop = FALSE], Y = Y[keep, , drop = FALSE],
                 h = h, time = which(keep), outcomes = g$outcomes)
     if (!is.null(g$Z)) des$Z <- g$Z[keep, , drop = FALSE]
-    if (!is.null(spec@panel)) {
+    if (!is.null(panel)) {
       des$singletons <- singletons
       des$unit   <- g$unit[keep]
       des$period <- spec@time_index[keep]
@@ -332,53 +335,63 @@ build_designs <- function(spec, h, p, d = NULL, rows = NULL,
     }
     des$targets <- g$targets
 
-    if (type == "recursive_controls") {
-      # Last column of the block of each shock and outcome in t
-      last <- function(v) match(regime_cols(v, labels)[nrow(K)], colnames(X))
-      des$nested <- list(
-        shock_cols   = vapply(spec@shock, last, integer(1)),
-        outcome_cols = vapply(g$outcomes, last, integer(1)),
-        contrasts    = K
-      )
-      return(des)
-    }
+    part <- g$loadings %||% design_loadings(g, spec, d, A)
+    des[names(part)] <- part
+    des
+  })
+}
 
-    # Loading of shock s in regime a on the coefficients: the shock in t,
-    # or d_s on the first lags for the method of Jorda (2005).
-    cols <- colnames(X)
-    C <- matrix(0, length(cols), nrow(des$targets),
-                dimnames = list(cols, NULL))
-    if (!is.null(spec@asymmetry)) {
-      L <- asymmetry_loadings(spec, A)
-      C[rownames(L), ] <- L
-      colnames(C) <- paste(des$targets$shock, des$targets$state, sep = ":")
-      des$C <- C
-      return(des)
-    }
-    j <- 0
-    for (s in spec@shock) {
-      for (r in seq_len(ncol(K))) {
-        j <- j + 1
-        for (a in seq_len(nrow(K))) {
-          if (K[a, r] == 0) next
-          lab <- labels[a]
-          if (type == "recursive_jorda") {
-            idx <- match(regime_cols(paste0(spec@order, "_l1"), lab), cols)
-            C[idx, j] <- C[idx, j] + K[a, r] * d[, s]
-          } else {
-            idx <- match(regime_cols(s, lab), cols)
-            C[idx, j] <- C[idx, j] + K[a, r]
-          }
+# How the targets load on the regressors of a frame: `nested` for recursive
+# identification with controls, otherwise the matrix `C` with one column per
+# target. They do not depend on the horizon, so estimate_lp() adds them to
+# the frames before the loop.
+design_loadings <- function(g, spec, d = NULL, A = NULL) {
+  type <- identification_type(spec@identify)
+  labels <- if (is.null(spec@state)) NULL else spec@state@labels
+  K <- regime_contrasts(spec)
+  cols <- colnames(g$X)
+  tg <- g$targets
+
+  if (type == "recursive_controls") {
+    # Last column of the block of each shock and outcome in t
+    last <- function(v) match(regime_cols(v, labels)[nrow(K)], cols)
+    return(list(nested = list(
+      shock_cols   = vapply(spec@shock, last, integer(1)),
+      outcome_cols = vapply(g$outcomes, last, integer(1)),
+      contrasts    = K
+    )))
+  }
+
+  # Loading of shock s in regime a on the coefficients: the shock in t,
+  # or d_s on the first lags for the method of Jorda (2005).
+  C <- matrix(0, length(cols), nrow(tg), dimnames = list(cols, NULL))
+  if (!is.null(spec@asymmetry)) {
+    L <- asymmetry_loadings(spec, A)
+    C[rownames(L), ] <- L
+    colnames(C) <- paste(tg$shock, tg$state, sep = ":")
+    return(list(C = C))
+  }
+  j <- 0
+  for (s in spec@shock) {
+    for (r in seq_len(ncol(K))) {
+      j <- j + 1
+      for (a in seq_len(nrow(K))) {
+        if (K[a, r] == 0) next
+        lab <- labels[a]
+        if (type == "recursive_jorda") {
+          idx <- match(regime_cols(paste0(spec@order, "_l1"), lab), cols)
+          C[idx, j] <- C[idx, j] + K[a, r] * d[, s]
+        } else {
+          idx <- match(regime_cols(s, lab), cols)
+          C[idx, j] <- C[idx, j] + K[a, r]
         }
       }
     }
-    tg <- des$targets
-    colnames(C) <- if (anyNA(tg$state)) tg$shock else {
-      paste(tg$shock, tg$state, sep = ":")
-    }
-    des$C <- C
-    des
-  })
+  }
+  colnames(C) <- if (anyNA(tg$state)) tg$shock else {
+    paste(tg$shock, tg$state, sep = ":")
+  }
+  list(C = C)
 }
 
 # Unit vectors on the named regressors.

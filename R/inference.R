@@ -20,9 +20,9 @@ vcov_types <- c("HC0", "HC1", "iid", "NW", "cluster", "twoway", "DK")
 #            variance includes them already
 vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
                          L = NULL, unit = NULL, k_fe = 0) {
-  type <- match.arg(type)
+  if (length(type) != 1 || !type %in% vcov_types) type <- match.arg(type)
   if (type == "iid") {
-    return(fit$vcov_iid)
+    return(iid_variance(fit))
   }
   psi  <- fit$psi
   n    <- fit$n
@@ -71,8 +71,12 @@ vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
 
 # Standard errors of the targets, a q x k matrix.
 se_targets <- function(V) {
-  se <- apply(V, 3, function(v) sqrt(diag(v)))
-  matrix(se, nrow = dim(V)[1],
+  q <- dim(V)[1]
+  k <- dim(V)[3]
+  # Positions of the k diagonals in the q x q x k array
+  at <- rep((seq_len(k) - 1) * q^2, each = q) +
+    rep((seq_len(q) - 1) * (q + 1) + 1, k)
+  matrix(sqrt(V[at]), nrow = q,
          dimnames = list(dimnames(V)[[1]], dimnames(V)[[3]]))
 }
 

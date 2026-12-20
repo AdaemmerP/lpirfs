@@ -615,8 +615,11 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
                        boot_weights = c("rademacher", "webb"), threads = 1) {
   given <- intersect(as.character(names(match.call())[-1]),
                      c(smooth_args, boot_args))
-  deterministic <- rlang::arg_match(deterministic)
-  sample <- rlang::arg_match(sample)
+  call <- rlang::current_env()
+  deterministic <- check_choice(deterministic,
+                                c("constant", "trend", "trend2", "none"),
+                                "deterministic", call)
+  sample <- check_choice(sample, c("varying", "fixed"), "sample", call)
   if (!is.null(nw_lag)) nw_lag <- check_whole(nw_lag)
   smooth_order <- check_whole(smooth_order, min = 1)
   if (!is.null(smooth_lambda)) smooth_lambda <- check_lambda(smooth_lambda)
@@ -630,9 +633,11 @@ lp_options <- function(deterministic = c("constant", "trend", "trend2", "none"),
     ))
   }
   smooth_folds <- as.integer(smooth_folds)
-  smooth_bands <- rlang::arg_match(smooth_bands)
+  smooth_bands <- check_choice(smooth_bands, c("ols", "smooth"),
+                               "smooth_bands", call)
   if (!is.null(boot_reps)) boot_reps <- check_whole(boot_reps, min = 1)
-  boot_weights <- rlang::arg_match(boot_weights)
+  boot_weights <- check_choice(boot_weights, c("rademacher", "webb"),
+                               "boot_weights", call)
   threads <- check_whole(threads, min = 1)
   lp_options_class(deterministic = deterministic, sample = sample,
                    nw_lag = nw_lag, cluster = rlang::enquo(cluster),

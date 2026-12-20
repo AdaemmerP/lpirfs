@@ -32,12 +32,12 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     cli_abort("{.arg options} must be created with {.fn lp_options}.", call = call)
   }
 
-  transform  <- rlang::arg_match(transform, c("level", "long_diff", "cumulative"),
-                                 error_call = call)
-  shock_size <- rlang::arg_match(shock_size, c("unit", "sd"), error_call = call)
-  bands      <- rlang::arg_match(bands, c("pointwise", "supt"), error_call = call)
-  inference  <- rlang::arg_match(inference, c("analytic", "bootstrap"),
-                                 error_call = call)
+  transform  <- check_choice(transform, c("level", "long_diff", "cumulative"),
+                             "transform", call)
+  shock_size <- check_choice(shock_size, c("unit", "sd"), "shock_size", call)
+  bands      <- check_choice(bands, c("pointwise", "supt"), "bands", call)
+  inference  <- check_choice(inference, c("analytic", "bootstrap"),
+                             "inference", call)
   estimators <- c("ols", "bias_corrected", "smooth")
   if (is.character(estimator) && length(estimator) > 1 &&
       !identical(estimator, estimators)) {
@@ -48,7 +48,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
              combined."
     ), call = call)
   }
-  estimator  <- rlang::arg_match(estimator, estimators, error_call = call)
+  estimator  <- check_choice(estimator, estimators, "estimator", call)
   horizons   <- check_whole(horizons, call = call)
   level      <- check_level(level, call)
 
@@ -394,9 +394,27 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
 
 # Columns ---------------------------------------------------------------------
 
+# Columns given by their plain names, x or c(x, y). tidyselect always reads
+# such names as columns of the data, so they need no evaluation. NULL for
+# every other selection.
+plain_columns <- function(quo, cols) {
+  expr <- rlang::quo_get_expr(quo)
+  if (is.call(expr) && identical(expr[[1]], quote(c)) &&
+      is.null(names(expr))) {
+    expr <- as.list(expr)[-1]
+  } else {
+    expr <- list(expr)
+  }
+  if (!all(vapply(expr, is.symbol, logical(1)))) return(NULL)
+  out <- unique(vapply(expr, as.character, character(1)))
+  if (all(out %in% cols) && !anyDuplicated(cols)) out
+}
+
 select_columns <- function(data, quo, arg, call, min = 0, exactly = NULL) {
   if (rlang::quo_is_null(quo)) {
     out <- character(0)
+  } else if (length(plain <- plain_columns(quo, names(data))) > 0) {
+    out <- plain
   } else {
     pos <- rlang::try_fetch(
       tidyselect::eval_select(quo, data, allow_rename = FALSE,
