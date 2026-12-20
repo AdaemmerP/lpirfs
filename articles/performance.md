@@ -13,6 +13,10 @@ speed follows from a few choices in the design:
 - C++ takes over only where R would be a bottleneck: the bootstraps, the
   Newey-West sums and the HP filter.
 
+Most of the computing time of a regression goes into linear algebra,
+which R passes on to compiled libraries such as BLAS and LAPACK, so code
+written in R can be very fast as long as it works with whole matrices.
+
 [How the code is
 organized](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized)
 shows the steps.

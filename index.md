@@ -4,8 +4,11 @@
 > [`lp_lin()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md),
 > [`lp_nl()`](https://adaemmerp.github.io/lpirfs/reference/lpirfs-defunct.md)
 > and the other estimation functions with one function,
-> [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md); calling
-> an old function stops with an error that shows the corresponding
+> [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md). The new
+> lean design makes lpirfs [vastly
+> faster](https://adaemmerp.github.io/lpirfs/articles/performance.html),
+> although most of it is still written in R. Calling an old function
+> stops with an error that shows the corresponding
 > [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) call. The
 > [migration
 > guide](https://adaemmerp.github.io/lpirfs/articles/migration.html)
@@ -20,15 +23,15 @@ lpirfs estimates impulse responses by local projections ([Jordà
 - observed shocks, recursive identification and instrumental variables,
 - responses that differ between two states, or between positive and
   negative shocks ([Gonçalves et al. 2021](#ref-goncalves2021)),
-- difference-in-differences for staggered treatments ([Dube et al.
+- difference in differences for staggered treatments ([Dube et al.
   2025](#ref-dube2025)),
 
 with inference from the recent literature:
 
-- heteroskedasticity-robust standard errors for lag-augmented local
-  projections ([Montiel Olea and Plagborg-Møller
-  2021](#ref-montielolea2021)), Newey-West, clustered and Driscoll-Kraay
-  standard errors, and the wild cluster bootstrap for panels,
+- robust standard errors for local projections with lag augmentation
+  ([Montiel Olea and Plagborg-Møller 2021](#ref-montielolea2021)),
+  Newey-West, clustered and Driscoll-Kraay standard errors, and the wild
+  cluster bootstrap for panels,
 - the covariance of the responses across horizons
   ([`vcov()`](https://rdrr.io/r/stats/vcov.html)), sup-t bands ([Montiel
   Olea and Plagborg-Møller 2019](#ref-montielolea2019)) and significance
@@ -42,16 +45,14 @@ with inference from the recent literature:
 Each method is checked against the authors’ code, published results or
 independent computations.
 
-**Code you can check.** Almost 90% of the code is plain R: the
-specification, the regressions and the standard errors can be read, run
-step by step and compared with
+**Code you can check.** About 90% of the code is written in R. You can
+read the specification, the regressions and the standard errors, run
+them step by step and compare them with
 [`lm()`](https://rdrr.io/r/stats/lm.html). C++ is used only where R
-would be a bottleneck: the bootstraps, the Newey-West sums and the HP
-filter. All models share the same steps, so a new method is a new
-argument, not a new function. This lean design also makes lpirfs much
-faster than earlier versions: typical time-series models take
-milliseconds instead of about a second
-([Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html)).
+would be a bottleneck, which is the case for the bootstraps, the
+Newey-West sums and the HP filter. All models share the same steps, so a
+new method becomes a new argument of
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 
 ## Example
 
@@ -93,7 +94,7 @@ pak::pak("AdaemmerP/lpirfs")
 
 This compiles C++ code and needs the compilers for R packages (Rtools on
 Windows, the Xcode Command Line Tools on macOS). Binaries that need no
-compilers come from r-universe:
+compilers come from R-universe:
 
 ``` r
 
@@ -144,7 +145,8 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
 
 If you use lpirfs, please cite [Adämmer
 (2019)](https://journal.r-project.org/articles/RJ-2019-052/), *The R
-Journal* 11(2), 421-438; `citation("lpirfs")` gives the BibTeX entry.
+Journal* 11(2), 421-438. The BibTeX entry is available with
+`citation("lpirfs")`.
 
 ## References
 

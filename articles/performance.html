@@ -91,6 +91,10 @@ in base R matrix algebra.</li>
 <li>C++ takes over only where R would be a bottleneck: the bootstraps,
 the Newey-West sums and the HP filter.</li>
 </ul>
+<p>Most of the computing time of a regression goes into linear algebra,
+which R passes on to compiled libraries such as BLAS and LAPACK, so code
+written in R can be very fast as long as it works with whole
+matrices.</p>
 <p><a href="why-lpirfs-1-0.html#how-the-code-is-organized">How the code
 is organized</a> shows the steps.</p>
 <p>This article reports run times of <code><a href="../reference/lp.html">lp()</a></code> compared with
