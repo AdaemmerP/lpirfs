@@ -10,15 +10,13 @@ resource_files:
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-Since the first version of lpirfs in 2018, the literature on local
-projections has grown at a remarkable pace. There are new answers to how
-shocks are identified, which standard errors are valid, how to correct the
-bias in small samples, how to draw bands around a whole path, and how to
-handle treatments that arrive at different times. The earlier versions
-covered a wide range of models, from time series to panels, with a separate
-function for each kind of model. This design served its purpose, but it made
-new methods increasingly difficult to add and also limited the speed of the
-package.
+A lot has happened in the literature on local projections since the first
+version of lpirfs in 2018. We know more about how to identify shocks, which
+standard errors to use and how to correct the bias in small samples. There
+are bands for the whole response and estimators for staggered treatments.
+Earlier versions of lpirfs already covered many models for time series and
+panels, but each kind of model had its own function. This design made it hard
+to add new methods and kept the package slower than necessary.
 
 lpirfs 1.0 therefore starts from what all these models share, one regression
 per horizon. It has one function, `lp()`, and what the literature adds
