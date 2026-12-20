@@ -16,12 +16,16 @@ follows from a few choices in the design:
 * C++ takes over only where R would be a bottleneck: the bootstraps, the
   Newey-West sums and the HP filter.
 
+Most of the computing time of a regression goes into linear algebra, which R
+passes on to compiled libraries such as BLAS and LAPACK, so code written in R
+can be very fast as long as it works with whole matrices.
+
 [How the code is organized](why-lpirfs-1-0.html#how-the-code-is-organized)
 shows the steps.
 
 This article reports run times of `lp()` compared with lpirfs 0.2.6 and
-`fixest::feols()`, and of the methods added in 1.0. All times are medians from `bench::mark()`,
-measured on December 17, 2026 with R 4.6.0 and OpenBLAS 0.3.32 (one thread)
+`fixest::feols()`, and of the methods added in 1.0. All times are medians
+from `bench::mark()`, measured on December 17, 2026 with R 4.6.0 and OpenBLAS 0.3.32 (one thread)
 on Ubuntu 26.04, on a desktop with an AMD Ryzen 9 7950X (16 identical cores,
 32 threads), with lpirfs installed from clean sources.
 

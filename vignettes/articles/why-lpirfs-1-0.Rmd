@@ -10,17 +10,19 @@ resource_files:
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-When the first version of lpirfs was written in 2018, the recipe for local
-projections was short: one regression per horizon, Newey-West standard
-errors, done. Since then, the literature has rewritten almost every line of
-it: how to identify the shock, which standard errors to trust, how to
-correct the bias in small samples, how to draw bands around a whole path,
-and how to handle treatments that arrive at different times. New results
-keep coming, and a package with one function per model cannot keep up.
+Since the first version of lpirfs in 2018, the literature on local
+projections has grown at a remarkable pace. There are new answers to how
+shocks are identified, which standard errors are valid, how to correct the
+bias in small samples, how to draw bands around a whole path, and how to
+handle treatments that arrive at different times. The earlier versions
+covered a wide range of models, from time series to panels, with a separate
+function for each kind of model. This design served its purpose, but it made
+new methods increasingly difficult to add and also limited the speed of the
+package.
 
-lpirfs 1.0 starts from what has not changed: a local projection is still one
-regression per horizon. It has one function, `lp()`, and what the literature
-adds becomes an argument.
+lpirfs 1.0 therefore starts from what all these models share, one regression
+per horizon. It has one function, `lp()`, and what the literature adds
+becomes an argument.
 
 
 ## What has changed since 2018
@@ -106,7 +108,7 @@ Every model returns the same kind of result, which works with `tidy()`,
 
 ## How the code is organized
 
-Almost 90% of the code is R, and the core uses base linear algebra. Every
+About 90% of the code is written in R, and the core uses base linear algebra. Every
 model runs through the same steps, shown in the figure with the file of each
 function:
 
