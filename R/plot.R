@@ -2,13 +2,13 @@
 #'
 #' `autoplot()` draws the responses with one panel per outcome (rows) and
 #' shock (columns) and a band for each confidence level, the narrower bands
-#' darker. With [state()], each regime has its own colour, named by the
+#' darker. With [state()], each regime has its own color, named by the
 #' `labels` of [state()]: blue for the regime of low values of the state
-#' variable, orange for high values and grey for the difference. With
+#' variable, orange for high values and gray for the difference. With
 #' [asymmetry()], the responses to positive and negative shocks are blue and
-#' orange, their sum or difference grey. The colours
+#' orange, their sum or difference gray. The colors
 #' carry no meaning such as good or bad times and remain distinguishable with
-#' colour vision deficiencies (Okabe and Ito 2008); they can be changed with
+#' color vision deficiencies (Okabe and Ito 2008); they can be changed with
 #' [ggplot2::scale_colour_manual()] as in the examples. The bands are
 #' pointwise or simultaneous (sup-t) and analytic or from the bootstrap, as
 #' chosen in [lp()]; the caption says which. `plot()` draws the same figure.
@@ -68,7 +68,7 @@
 #' autoplot(fit)
 #' autoplot(fit, outcome = GDP, state = recession)
 #'
-#' # Own colours for the regimes, for lines and bands
+#' # Own colors for the regimes, for lines and bands
 #' autoplot(fit) +
 #'   ggplot2::scale_colour_manual(
 #'     values = c(recession = "firebrick", expansion = "steelblue"),
@@ -148,9 +148,9 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
   } else {
     ggplot2::geom_line(ggplot2::aes(colour = .data$state), linewidth = 0.6)
   }
-  # Colours follow all regimes of the model, so that a regime keeps its
-  # colour when only some are shown. Blue, orange and grey of Okabe and Ito
-  # (2008): neutral and distinguishable with colour vision deficiencies.
+  # Colors follow all regimes of the model, so that a regime keeps its
+  # color when only some are shown. Blue, orange and gray of Okabe and Ito
+  # (2008): neutral and distinguishable with color vision deficiencies.
   colours <- if (!is.null(regimes)) {
     stats::setNames(c("#0072B2", "#E69F00", "#4D4D4D")[seq_along(regimes)],
                     regimes)
@@ -193,7 +193,7 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
                                 expand = ggplot2::expansion(mult = 0.02)) +
     ggplot2::labs(x = x_label, y = "Response", caption = caption) +
     ggplot2::theme_bw() +
-    # Vertical grid lines at the labelled horizons; across, the zero line is
+    # Vertical grid lines at the labeled horizons; across, the zero line is
     # the only reference.
     ggplot2::theme(panel.spacing.x = ggplot2::unit(1, "lines"),
                    panel.grid.major.y = ggplot2::element_blank(),

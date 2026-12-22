@@ -223,3 +223,22 @@ test_that("panel designs shift within units", {
   sp <- make_spec(p, y, s, panel = panel(id, time, fe = "none"))
   expect_true("const" %in% colnames(build_designs(sp, 0, 1)[[1]]$X))
 })
+
+test_that("loadings prepared before the loop give the same designs", {
+  for (id in list(recursive(), recursive(method = "jorda"), NULL)) {
+    fit <- lp(interest_rules_var_data, outcome = c(GDP_gap, Infl, FF),
+              shock = FF, lags = 2, horizons = 2, identify = id,
+              state = state(Infl > 4.75))
+    sp <- fit@spec
+    p <- fit@lags
+    frames <- design_frames(sp, p)
+    ready <- frames
+    for (g in seq_along(ready)) {
+      ready[[g]]$loadings <- design_loadings(ready[[g]], sp, fit@shock_matrix)
+    }
+    expect_identical(
+      build_designs(sp, 1, p, fit@shock_matrix, frames = ready),
+      build_designs(sp, 1, p, fit@shock_matrix, frames = frames)
+    )
+  }
+})

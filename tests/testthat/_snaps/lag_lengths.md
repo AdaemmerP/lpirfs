@@ -17,6 +17,10 @@
       Identification: observed shock FF
       Lags: 4 (shock 0, controls 1, contemporaneous 0) | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
       Observations: 189 (h = 0) to 187 (h = 2)
+      
+      Equation for GDP_gap and FF (fixest syntax, see formula()):
+        f(GDP_gap, 0:2) ~ FF + w + l(GDP_gap, 1:4) + l(Infl, 1)
+      
       Use summary(), tidy() or autoplot() to inspect the results.
 
 ---

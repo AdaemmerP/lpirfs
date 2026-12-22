@@ -34,6 +34,8 @@
 #'   horizons, outcomes and shocks, and `nobs()` the number of observations
 #'   per horizon.
 #' * `summary()` prints the responses to each shock with standard errors.
+#'   Like `print()`, it shows the equation of one response; see
+#'   [formula()][lp_equation] for the others.
 #' * `x$irf`, `x$diagnostics`, `x$coefficients`, `x$nobs` and
 #'   `x$shock_matrix` give the same results as `tidy(x)`, `glance(x)`,
 #'   `coef(x)` and `nobs(x)`, and the shock matrix of
@@ -268,7 +270,9 @@ irf_names <- function(irf) {
 # Printing ----------------------------------------------------------------------
 
 S7::`method<-`(print, lp_result, value = function(x, ...) {
-  cat(header_lines(x), sep = "\n")
+  eq <- equation_lines(x)
+  # An equation is set off by empty lines, a single line joins the header.
+  cat(header_lines(x), eq, if (length(eq) > 1) "", sep = "\n")
   cat("Use summary(), tidy() or autoplot() to inspect the results.\n")
   invisible(x)
 })
@@ -429,7 +433,7 @@ boot_label <- function(x) {
 
 # The smoothing of estimator = "smooth": order, lambda and how it was
 # chosen, and the origin of the bands, which with smooth_bands = "ols" are
-# not centred on the smooth estimates.
+# not centered on the smooth estimates.
 smooth_label <- function(est, info) {
   lambda <- range(info$families$lambda)
   lambda <- if (lambda[1] == lambda[2]) format(lambda[1], digits = 3) else
@@ -510,7 +514,8 @@ S7::`method<-`(summary, lp_result, value = function(object, ...) {
                          nobs = pooled$nobs)
   }
 
-  lp_summary(header = header_lines(object), responses = responses,
+  lp_summary(header = c(header_lines(object), equation_lines(object)),
+             responses = responses,
              diagnostics = diag, smoothing = smoothing, pooled = pooled)
 })
 

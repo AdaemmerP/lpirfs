@@ -26,7 +26,7 @@ Declares the unit and time variables and the fixed effects for panel local
 projections. Use it in the \code{panel} argument of \code{lp()}.
 }
 \details{
-The fixed effects are partialled out with \code{\link[fixest:demean]{fixest::demean()}},
+The fixed effects are partialed out with \code{\link[fixest:demean]{fixest::demean()}},
 which uses several threads by default; \code{\link[fixest:setFixest_nthreads]{fixest::setFixest_nthreads()}}
 sets their number.
 

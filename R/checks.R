@@ -16,6 +16,15 @@ check_whole <- function(x, min = 0, arg = rlang::caller_arg(x),
   as.integer(x)
 }
 
+# rlang::arg_match() for a single choice. The default, with all choices, and
+# a valid value need no call of rlang; every other value gets its message.
+check_choice <- function(x, choices, arg = rlang::caller_arg(x),
+                         call = rlang::caller_env()) {
+  if (identical(x, choices)) return(choices[[1]])
+  if (is.character(x) && length(x) == 1 && x %in% choices) return(x)
+  rlang::arg_match(x, choices, error_arg = arg, error_call = call)
+}
+
 check_positive <- function(x, arg = rlang::caller_arg(x),
                            call = rlang::caller_env()) {
   ok <- is.numeric(x) && length(x) == 1 && is.finite(x) && x > 0
@@ -61,6 +70,6 @@ hint_hamilton <- function() {
 }
 
 hint_gamma <- function() {
-  c("i" = "For a standardised state variable, values between 1.5 and 5 are
+  c("i" = "For a standardized state variable, values between 1.5 and 5 are
            common; Auerbach and Gorodnichenko (2012) use 1.5.")
 }

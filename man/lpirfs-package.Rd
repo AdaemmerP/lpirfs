@@ -9,7 +9,9 @@
 lpirfs estimates impulse responses by local projections (Jordà 2005)
 \doi{10.1257/0002828053828518}. \code{\link[=lp]{lp()}} covers time series and panel data,
 observed shocks, recursive identification and instrumental variables, and
-responses that depend on the state. The package is described in Adämmer
+responses that depend on the state. \link[=lp_equation]{formula()} and
+\link[=lp_equation]{model.frame()} return the regression behind a response. The
+package is described in Adämmer
 (2019) \doi{10.32614/RJ-2019-052}; please cite the paper when using the
 package.
 }

@@ -34,7 +34,7 @@ cycle_rt <- hp_cycle_onesided(ag_data$GDP, lambda = 1600)
 plot(cycle, type = "l")
 lines(cycle_rt, lty = 2)
 
-# The standardised cycle of inflation as the state variable of lp()
+# The standardized cycle of inflation as the state variable of lp()
 lp(
   interest_rules_var_data,
   outcome = c(GDP_gap, Infl, FF),

@@ -162,7 +162,7 @@ test_that("print() describes instruments and states", {
   })
 })
 
-test_that("autoplot() draws each regime in its own colour", {
+test_that("autoplot() draws each regime in its own color", {
   fit <- lp(ag[-(1:6), ], outcome = c(Gov, GDP), shock = Gov_shock_mean,
             lags = 4, controls = GDP_MA, horizons = 8,
             state = state(GDP_MA - 0.8, transition = "logistic", gamma = 3,

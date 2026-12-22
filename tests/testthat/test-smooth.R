@@ -5,7 +5,7 @@
 # cross-validation, shock size), locproj_conf.m in Octave and the stacked
 # sandwich of their p. 525 for the standard errors. For states and iv(),
 # which the authors' code does not cover, the tests below compare with a
-# generalised ridge regression on the stacked regressions of all horizons.
+# generalized ridge regression on the stacked regressions of all horizons.
 
 slp_ref <- function() {
   readRDS(test_path("fixtures", "slp_reference.rds"))
@@ -48,12 +48,12 @@ bb_fit <- function(lambda, shock_size = "unit", bands = "ols", ...) {
   )
 }
 
-# Penalised least squares by QR on the design augmented with the rows
+# Penalized least squares by QR on the design augmented with the rows
 # sqrt(penalty) * D: the stacked design alone has two more spline columns
 # than horizons per regime, so X'X is close to singular and an explicit
 # inverse of X'X + penalty loses digits. Returns the coefficients and the
 # bread (X'X + D'D penalty)^{-1}.
-penalised_ls <- function(X, Y, Dpen) {
+penalized_ls <- function(X, Y, Dpen) {
   q <- qr(rbind(X, Dpen))
   R <- qr.R(q)
   bread <- matrix(0, ncol(X), ncol(X))
@@ -61,9 +61,9 @@ penalised_ls <- function(X, Y, Dpen) {
   list(coef = qr.coef(q, c(Y, rep(0, nrow(Dpen)))), bread = bread)
 }
 
-# Generalised ridge on the stacked regressions of all horizons (Barnichon
+# Generalized ridge on the stacked regressions of all horizons (Barnichon
 # and Brownlees 2019, eq. 5 and p. 525), with the controls of each horizon
-# unpenalised. `pieces` holds per horizon the outcome y, the shock x
+# unpenalized. `pieces` holds per horizon the outcome y, the shock x
 # (n x b), its first-stage fitted value xhat (x itself without iv()), the
 # controls W and the shock dates. The penalty is lambda * s * TS * P with
 # s * TS the sum over horizons of the squared fitted shock net of W,
@@ -91,7 +91,7 @@ stacked_smooth <- function(pieces, lambda, r, L, K = diag(ncol(pieces[[1]]$x))) 
   }, numeric(1))) / b
   D <- kronecker(diag(b), diff(diag(nb), differences = r))
   Dpen <- sqrt(lambda * pen) * cbind(D, matrix(0, nrow(D), nc - ncol(D)))
-  fit <- penalised_ls(Xf, Y, Dpen)
+  fit <- penalized_ls(Xf, Y, Dpen)
   bread <- fit$bread
   theta <- fit$coef
   # Loadings of target r at horizon i on the coefficients
@@ -155,7 +155,7 @@ test_that("lp() reproduces the demonstration of Barnichon and Brownlees", {
   # The response at the chosen lambda, with the impact set to zero
   irf <- tidy(fit)
   expect_equal(irf$estimate, ref$ir[, ref$idx_opt], tolerance = 1e-8)
-  # Size of the shock: one standard deviation of the orthogonalised shock
+  # Size of the shock: one standard deviation of the orthogonalized shock
   unit <- bb_fit(ref$lambda[ref$idx_opt] / s)
   expect_equal(irf$estimate[-1] / tidy(unit)$estimate[-1],
                rep(ref$delta, 20), tolerance = 1e-8)
@@ -292,7 +292,7 @@ test_that("smooth_bands = \"ols\" keeps the bands of the ordinary projection", {
                  tolerance = 1e-12)
     expect_equal(vcov(smooth), vcov(ols), tolerance = 1e-12)
     expect_equal(smooth@critical, ols@critical, tolerance = 1e-12)
-    # The point estimates differ and the band is not centred on them
+    # The point estimates differ and the band is not centered on them
     expect_false(isTRUE(all.equal(b$estimate, a$estimate)))
     expect_equal(smooth@estimator_info$ols$estimate, ols@irf$estimate,
                  tolerance = 1e-12)
@@ -445,7 +445,7 @@ test_that("cross-validation of states and iv() matches stacked block predictions
       }))
       Y <- unlist(lapply(fits, function(f) f$p$y[f$inside]))
       Dpen <- sqrt(lambda * pen) * cbind(D, matrix(0, nrow(D), ncol(X) - ncol(D)))
-      theta <- penalised_ls(X, Y, Dpen)$coef
+      theta <- penalized_ls(X, Y, Dpen)$coef
       Xo <- do.call(rbind, lapply(seq_along(fits), function(k) {
         f <- fits[[k]]
         rows <- !f$inside

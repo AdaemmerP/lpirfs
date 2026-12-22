@@ -63,6 +63,12 @@
   leaves out the lags of an observed or instrumented shock, as is common
   with high-frequency shocks; the default standard errors are then
   Newey-West.
+* `print()` and `summary()` show the equation of a response in the formula
+  syntax of fixest, for example
+  `f(GDP_gap, 0:8) ~ FF + l(GDP_gap, 1:4) + l(FF, 1:4)`. `formula()` returns
+  the equation of any response, ready for `fixest::feols()`, and
+  `model.frame()` the data of the regression at one horizon, for `lm()` and
+  other functions.
 * `vcov()` returns the joint covariance of the responses across horizons,
   from the influence functions aligned by the date of the shock (Inoue,
   Jordà and Kuersteiner, 2026, Section 5.1). With `bands = "supt"`, `lp()`
@@ -119,7 +125,7 @@
   `inference = "analytic"`. `?lp` and the methods article describe the
   limits of each option and the recommendations of Montiel Olea,
   Plagborg-Møller, Qian and Wolf (2026).
-* Panel models with fixed effects, partialled out with `fixest::demean()`,
+* Panel models with fixed effects, partialed out with `fixest::demean()`,
   and clustered, two-way clustered and Driscoll-Kraay standard errors.
 * `transform = "long_diff"` estimates the long-difference local projection
   of Jordà and Taylor (2025), with lags of the first difference of the

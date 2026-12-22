@@ -143,6 +143,7 @@
       Estimator: smooth local projections, order 2 | lambda 0.00562 (5-fold cross-validation over 35 values)
       Bands and standard errors: ordinary local projections
       Observations: 190 (h = 0) to 182 (h = 8)
+      Equation: not shown, since the responses are smoothed across horizons (see model.frame())
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       summary(fit)
@@ -153,6 +154,7 @@
       Estimator: smooth local projections, order 2 | lambda 0.00562 (5-fold cross-validation over 35 values)
       Bands and standard errors: ordinary local projections
       Observations: 190 (h = 0) to 182 (h = 8)
+      Equation: not shown, since the responses are smoothed across horizons (see model.frame())
       
       Responses to a shock in ir (standard errors):
                         yg
@@ -185,5 +187,6 @@
       Estimator: smooth local projections, order 3 | lambda 0.1 (fixed)
       Bands and standard errors: smooth local projections
       Observations: 190 (h = 0) to 182 (h = 8)
+      Equation: not shown, since the responses are smoothed across horizons (see model.frame())
       Use summary(), tidy() or autoplot() to inspect the results.
 

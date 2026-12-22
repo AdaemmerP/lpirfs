@@ -8,6 +8,7 @@
       Lags: 1 | Standard errors: HC1 | Bands: 68%, 90% (sup-t)
       Asymmetry: unconditional responses to shocks of +1 and -1 | sum of both
       Observations: 249 (h = 0) to 246 (h = 3)
+      Equation: not shown, since the responses average over the distribution of the shock (see model.frame())
       Use summary(), tidy() or autoplot() to inspect the results.
 
 ---
@@ -30,6 +31,12 @@
       Asymmetry: conditional, coefficients of the positive and the negative part | positive minus negative
       Shock size: one standard deviation
       Observations: 249 (h = 0) to 248 (h = 1)
+      
+      Equation for y and x (fixest syntax, see formula()):
+        f(y, 0:1) ~ x + pmax(x, 0) + l(y, 1) + l(x, 1) + l(pmax(x, 0), 1)
+        Gives the response for a shock of one unit.
+        The coefficient of x is the response to negative shocks.
+      
       Use summary(), tidy() or autoplot() to inspect the results.
 
 # asymmetry() checks its arguments and combinations
@@ -143,7 +150,7 @@
       Error in `lp()`:
       ! `asymmetry()` needs positive and negative values of the shock.
       x `x` has no negative values.
-      i Use a shock that is centred, such as a surprise or an innovation.
+      i Use a shock that is centered, such as a surprise or an innovation.
 
 ---
 

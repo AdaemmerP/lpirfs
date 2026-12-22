@@ -8,6 +8,11 @@
       Identification: instrumental variables, Gov instrumented by Gov_shock_mean
       Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
       Observations: 234 (h = 0) to 226 (h = 8)
+      
+      Equation for GDP and Gov (fixest syntax, see formula()):
+        f(GDP, 0:8) ~ l(GDP, 1:4) + l(Gov, 1:4) + l(Gov_shock_mean, 1:4) |
+          Gov ~ Gov_shock_mean
+      
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       lp(ag[-(1:6), ], outcome = c(Gov, Tax, GDP), shock = Gov_shock_mean, lags = 4,
@@ -19,9 +24,10 @@
       Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
       States: recession / expansion; weight of expansion = 1 / (1 + exp(-3 x)), x = GDP_MA - 0.8, lagged 1 period
       Observations: 234 (h = 0) to 214 (h = 20)
+      Equation: not shown, since the regime weights are not a column of the data (see model.frame())
       Use summary(), tidy() or autoplot() to inspect the results.
 
-# autoplot() draws each regime in its own colour
+# autoplot() draws each regime in its own color
 
     Code
       autoplot(fit, state = boom)
