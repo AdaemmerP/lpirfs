@@ -77,6 +77,12 @@
       Estimator: bias-corrected local projections (Herbst and Johannsen 2024)
       Bands and standard errors: ordinary local projections
       Observations: 189 (h = 0) to 185 (h = 4)
+      
+      Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+        f(GDP_gap, 0:4) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+          l(FF, 1:4)
+        Gives the response before the bias correction.
+      
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       summary(fit)
@@ -87,6 +93,11 @@
       Estimator: bias-corrected local projections (Herbst and Johannsen 2024)
       Bands and standard errors: ordinary local projections
       Observations: 189 (h = 0) to 185 (h = 4)
+      
+      Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+        f(GDP_gap, 0:4) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+          l(FF, 1:4)
+        Gives the response before the bias correction.
       
       Responses to a shock in FF (standard errors):
                    GDP_gap          Infl            FF

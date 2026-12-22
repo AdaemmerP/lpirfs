@@ -132,8 +132,9 @@
 #'
 #' @section Coefficients and binary outcomes:
 #' The result holds the responses, not the coefficients of the lags and
-#' controls; estimate one horizon with [lm()][stats::lm] to see them, as in
-#' the examples. A binary outcome gives a linear probability model.
+#' controls. To see them, estimate one horizon with [lm()][stats::lm] and
+#' the data from [model.frame()][lp_equation], as in the examples. A binary
+#' outcome gives a linear probability model.
 #'
 #' @section Functions with the same name:
 #' lpSolve and mgcv also have `lp()`, and fixest has `panel()`. If another
@@ -426,17 +427,8 @@
 #'   horizons = 4
 #' )
 #' coef(fit)
-#' ir <- interest_rules_var_data
-#' t <- 3:(nrow(ir) - 4)
-#' reg <- data.frame(
-#'   GDP_gap_h4 = ir$GDP_gap[t + 4],
-#'   FF = ir$FF[t],
-#'   GDP_gap_1 = ir$GDP_gap[t - 1],
-#'   FF_1 = ir$FF[t - 1],
-#'   GDP_gap_2 = ir$GDP_gap[t - 2],
-#'   FF_2 = ir$FF[t - 2]
-#' )
-#' coef(lm(GDP_gap_h4 ~ ., data = reg))
+#' d <- model.frame(fit, h = 4)
+#' coef(lm(GDP_gap_h4 ~ ., data = d))
 lp <- function(data, outcome, shock = NULL, lags, controls = NULL,
                contemporaneous = NULL, horizons = 20, identify = NULL,
                state = NULL, asymmetry = NULL, panel = NULL,

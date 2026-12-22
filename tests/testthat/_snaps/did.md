@@ -72,6 +72,7 @@
       Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%
       Treated: 32 | Clean controls: 456 to 616 per horizon
       Clusters with treated: 32 | with controls: 40 per horizon
+      Equation: not shown, since the clean controls change with the horizon
       Use summary(), tidy() or autoplot() to inspect the results.
 
 ---
@@ -87,6 +88,7 @@
       Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%
       Treated: 32 | Clean controls: 456 to 616 per horizon
       Clusters with treated: 32 | with controls: 40 per horizon
+      Equation: not shown, since the clean controls change with the horizon
       
       Effects of the treatment treat (standard errors):
                           y

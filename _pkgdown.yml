@@ -39,6 +39,7 @@ reference:
 - title: Inspect the results
   contents:
   - lp_methods
+  - lp_equation
   - lp_plot
   - reexports
 - title: Filters

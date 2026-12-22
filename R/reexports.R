@@ -13,7 +13,7 @@ generics::glance
 ggplot2::autoplot
 
 # Generics from stats and utils that the methods extend.
-#' @importFrom stats coef confint nobs vcov
+#' @importFrom stats coef confint formula model.frame nobs vcov
 #' @importFrom utils .DollarNames
 #' @importFrom rlang .data
 NULL
