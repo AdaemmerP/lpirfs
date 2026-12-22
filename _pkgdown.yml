@@ -13,17 +13,17 @@ articles:
 - title: Learn
   navbar: Learn
   contents:
-  - articles/verify
   - articles/design
+  - articles/verify
+  - migration
 - title: Methods and evidence
   navbar: Methods and evidence
   contents:
   - articles/methods
   - articles/replications
-- title: Practical use
-  navbar: Practical use
+- title: Speed and scale
+  navbar: Speed and scale
   contents:
-  - migration
   - articles/performance
   - articles/parallel
 

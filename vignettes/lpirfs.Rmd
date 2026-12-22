@@ -260,16 +260,16 @@ autoplot(fit_boot, significance = TRUE)
 
 ## Where to go next
 
+* [Design](https://adaemmerp.github.io/lpirfs/articles/design.html)
+  explains the choices behind `lp()` and how the code is organized.
 * [Check the results](https://adaemmerp.github.io/lpirfs/articles/verify.html)
   runs the regressions of `lp()` with `lm()` and fixest.
+* `vignette("migration", package = "lpirfs")` writes the functions of
+  lpirfs 0.2.6 with `lp()`.
 * [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html)
   explains each option and its limits.
 * [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html)
   reproduces published results with `lp()`.
-* [Design](https://adaemmerp.github.io/lpirfs/articles/design.html)
-  explains the choices behind `lp()` and how the code is organized.
-* `vignette("migration", package = "lpirfs")` writes the functions of
-  lpirfs 0.2.6 with `lp()`.
 * [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html)
   reports run times, and
   [Parallel computing](https://adaemmerp.github.io/lpirfs/articles/parallel.html)
