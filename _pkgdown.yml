@@ -13,6 +13,7 @@ articles:
 - title: Articles
   navbar: ~
   contents:
+  - articles/verify
   - articles/why-lpirfs-1-0
   - migration
   - articles/methods
