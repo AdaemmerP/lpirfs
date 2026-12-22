@@ -40,7 +40,8 @@
 #' `model.frame()` returns the rows and columns of the regression at horizon
 #' `h`: first the outcome, for example `GDP_h4`, then the shock, then the
 #' other regressors, with lags such as `GDP_l1`. `lm(GDP_h4 ~ ., data = d)`
-#' estimates it. Further columns:
+#' estimates it, and so does `fixest::feols(GDP_h4 ~ ..("."), data = d)`.
+#' Further columns:
 #'
 #' * With fixed effects, the unit and the period as factors, which `lm()`
 #'   turns into dummies.

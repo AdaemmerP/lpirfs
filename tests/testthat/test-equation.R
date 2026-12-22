@@ -72,6 +72,14 @@ test_that("panels with each kind of fixed effects", {
   expect_formula_matches(fit, d, panel_id = ~ id + year)
 })
 
+test_that("feols() runs the data of model.frame() with its own dot", {
+  fit <- lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 4)
+  m <- fixest::feols(GDP_gap_h4 ~ ..("."), model.frame(fit, h = 4),
+                     nthreads = 1)
+  expect_equal(coef(m)[["FF"]], coef(fit)[["GDP_gap:FF:h4"]],
+               tolerance = 1e-8)
+})
+
 test_that("a Date as the period works with consecutive steps", {
   d <- sim_panel
   d$date <- as.Date(paste0(d$year, "-01-01"))

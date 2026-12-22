@@ -91,7 +91,8 @@ rbind(
 ```
 
 `summary(ols)` shows the coefficients of all regressors, and `resid(ols)` the
-residuals.
+residuals. `fixest::feols()` runs the same regression if you write the dot as
+`..(".")`.
 
 
 ## What the ordering does
@@ -112,9 +113,13 @@ right is an economic question that the regression cannot answer.
 
 ## All horizons with fixest
 
-`fixest::feols()` takes the equation as it is and estimates all horizons at
-once. It finds leads and lags through a unit and a time variable. A time
-series has only one unit, so we add a constant `id` and the period `t`:
+fixest is best known for panel data, but `feols()` also runs ordinary
+regressions like `lm()`. Its formulas can do more: they include leads, lags,
+fixed effects, and instruments. `feols()` therefore takes the printed equation
+as it is and estimates all horizons at once.
+
+It finds leads and lags through a unit and a time variable. A time series has
+only one unit, so we add a constant `id` and the period `t`:
 
 ```{r}
 ts <- interest_rules_var_data

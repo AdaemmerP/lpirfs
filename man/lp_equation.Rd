@@ -56,7 +56,8 @@ missing values in another variable of the model shorten the sample.
 \code{model.frame()} returns the rows and columns of the regression at horizon
 \code{h}: first the outcome, for example \code{GDP_h4}, then the shock, then the
 other regressors, with lags such as \code{GDP_l1}. \code{lm(GDP_h4 ~ ., data = d)}
-estimates it. Further columns:
+estimates it, and so does \code{fixest::feols(GDP_h4 ~ ..("."), data = d)}.
+Further columns:
 \itemize{
 \item With fixed effects, the unit and the period as factors, which \code{lm()}
 turns into dummies.
