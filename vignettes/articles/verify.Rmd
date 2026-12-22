@@ -1,0 +1,255 @@
+---
+bibliography: ../references.bib
+link-citations: true
+title: "Check the results"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+A local projection is one regression per horizon. `lp()` runs these
+regressions for you, and this article runs them again with `lm()` and fixest.
+The numbers agree, and along the way you see what a response consists of.
+
+```{r}
+library(lpirfs)
+```
+
+
+## Read the equation
+
+We estimate the responses of the output gap, inflation, and the federal funds
+rate, identified recursively in this order:
+
+```{r}
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 8,
+  identify = recursive()
+)
+fit
+```
+
+The printout shows the equation for the response of the output gap to a
+shock in the funds rate. In mathematical notation, with $x$ for the output
+gap, $\pi$ for inflation, and $r$ for the funds rate, it is
+
+$$
+x_{t+h} = \alpha_h + \beta_h r_t + \gamma_{1,h} x_t + \gamma_{2,h} \pi_t
+  + \sum_{j=1}^{4} \left( a_{j,h} x_{t-j} + b_{j,h} \pi_{t-j}
+  + c_{j,h} r_{t-j} \right) + e_{h,t+h}.
+$$
+
+| In the equation | Meaning |
+|---|---|
+| `f(GDP_gap, 0:8)` | $x_{t+h}$ for $h = 0, \dots, 8$, one regression per horizon |
+| `FF` | $r_t$, whose coefficient $\beta_h$ is the response |
+| `GDP_gap + Infl` | $x_t$ and $\pi_t$, the variables ordered before the funds rate |
+| `l(FF, 1:4)` | the lags $r_{t-1}, \dots, r_{t-4}$ |
+
+The notation is that of fixest [@berge2018]. `formula()` returns the equation
+of any other response of this model:
+
+```{r}
+formula(fit, outcome = Infl, shock = GDP_gap)
+```
+
+The output gap comes first in the ordering, so its shock needs no controls
+in $t$.
+
+
+## One horizon with `lm()`
+
+`model.frame()` returns the data of the regression at one horizon: the
+outcome $h$ periods ahead, the shock, and all other regressors.
+
+```{r}
+d <- model.frame(
+  fit,
+  outcome = GDP_gap,
+  shock = FF,
+  h = 4
+)
+names(d)
+```
+
+The response after four quarters is the coefficient of `FF`. The default
+standard error here is robust to heteroskedasticity (HC1), which the sandwich
+package computes for `lm()`:
+
+```{r}
+ols <- lm(GDP_gap_h4 ~ ., data = d)
+irf <- subset(tidy(fit), outcome == "GDP_gap" & shock == "FF")
+
+rbind(
+  lp = unlist(irf[irf$h == 4, c("estimate", "std.error")]),
+  lm = c(coef(ols)["FF"], sqrt(sandwich::vcovHC(ols, type = "HC1")["FF", "FF"]))
+)
+```
+
+`summary(ols)` shows the coefficients of all regressors, and `resid(ols)` the
+residuals. `fixest::feols()` runs the same regression if you write the dot as
+`..(".")`.
+
+
+## What the ordering does
+
+The recursive ordering says that the funds rate reacts to the output gap and
+to inflation within the quarter. The regression therefore holds both fixed in
+$t$. Without them, the response is only about half as large:
+
+```{r}
+without <- lm(GDP_gap_h4 ~ . - GDP_gap - Infl, data = d)
+c(with = coef(ols)[["FF"]], without = coef(without)[["FF"]])
+```
+
+The difference is the part of the coefficient that would mix the shock with
+the reaction of monetary policy to the economy. Whether the ordering is
+right is an economic question that the regression cannot answer.
+
+
+## All horizons with fixest
+
+`fixest::feols()` works like `lm()`, but its formulas also take leads and lags.
+It runs the printed equation for all horizons at once. A time series needs a
+constant `id` and the period `t`:
+
+```{r}
+ts <- interest_rules_var_data
+ts$id <- 1
+ts$t <- seq_len(nrow(ts))
+
+ols_all <- fixest::feols(
+  formula(fit, outcome = GDP_gap, shock = FF),
+  data = ts,
+  panel.id = ~ id + t,
+  vcov = "hetero",
+  notes = FALSE
+)
+
+compare <- function(irf, models, name) {
+  data.frame(
+    h = irf$h,
+    lp = irf$estimate,
+    feols = sapply(models, function(m) coef(m)[[name]]),
+    se_lp = irf$std.error,
+    se_feols = sapply(models, function(m) fixest::se(m)[[name]]),
+    row.names = NULL
+  )
+}
+knitr::kable(compare(irf, ols_all, "FF"), digits = 4)
+```
+
+At $h = 0$ the response is zero by construction: the output gap is ordered
+before the funds rate and cannot react to it within the quarter.
+
+
+## Instrumental variables
+
+With `iv()`, the equation has a second part for the first stage. Here
+government spending is instrumented by the spending shock of @ramey2018:
+
+```{r}
+fit_iv <- lp(
+  ag_data,
+  outcome = GDP,
+  shock = Gov,
+  lags = 4,
+  horizons = 4,
+  identify = iv(Gov_shock_mean)
+)
+formula(fit_iv)
+```
+
+fixest calls the coefficient of the instrumented variable `fit_Gov`:
+
+```{r}
+ts <- ag_data
+ts$id <- 1
+ts$t <- seq_len(nrow(ts))
+
+iv_all <- fixest::feols(
+  formula(fit_iv),
+  data = ts,
+  panel.id = ~ id + t,
+  vcov = "hetero",
+  notes = FALSE
+)
+knitr::kable(compare(tidy(fit_iv), iv_all, "fit_Gov"), digits = 4)
+```
+
+
+## Panels
+
+In a panel, the fixed effects follow after the bar. The data already have a
+unit and a time variable, and the default standard errors are clustered by
+unit:
+
+```{r}
+fit_panel <- lp(
+  sim_panel,
+  outcome = y,
+  shock = x,
+  lags = 2,
+  horizons = 4,
+  panel = panel(id, year, fe = "twoways")
+)
+formula(fit_panel)
+
+panel_all <- fixest::feols(
+  formula(fit_panel),
+  data = sim_panel,
+  panel.id = ~ id + year,
+  vcov = ~ id,
+  notes = FALSE
+)
+knitr::kable(compare(tidy(fit_panel), panel_all, "x"), digits = 4)
+```
+
+
+## Models without an equation
+
+`lp()` prints an equation only if `feols()` returns the same responses with
+it. For the other models, the printout gives the reason. Many of them are
+still one regression per horizon, whose data `model.frame()` returns. With
+two states, for example, each regressor appears once per state:
+
+```{r}
+fit_state <- lp(
+  ag_data,
+  outcome = GDP,
+  shock = Gov_shock_mean,
+  lags = 4,
+  horizons = 4,
+  state = state(GDP_MA > 0.8)
+)
+d <- model.frame(fit_state, h = 4)
+coef(lm(GDP_h4 ~ ., data = d))[2:3]
+coef(fit_state)[c("GDP:Gov_shock_mean:low:h4", "GDP:Gov_shock_mean:high:h4")]
+```
+
+Other responses are more than one coefficient:
+
+| Model | What goes beyond one coefficient | How it is checked |
+|---|---|---|
+| `recursive(method = "jorda")` | the shock matrix of a VAR | lpirfs 0.2.6 and [figures of the paper](replications.html#jordà-2005) |
+| `estimator = "bias_corrected"` | the bias correction | [code of @montielolea2026](replications.html#herbst-and-johannsen-2024) |
+| `estimator = "smooth"` | smoothing across horizons | [authors' code](replications.html#barnichon-and-brownlees-2019) |
+| `asymmetry()` with its default response | the [average over the shocks](methods.html#asymmetric-responses) in the sample | `lm()` and simulations |
+| `diff_in_diff()` | a sample of clean controls that changes with the horizon | [authors' code](replications.html#dube-girardi-jordà-and-taylor-2025) |
+
+With `estimator = "bias_corrected"`, the printed equation gives the response
+before the correction.
+
+The [tests of the package](https://github.com/AdaemmerP/lpirfs/tree/master/tests/testthat)
+repeat the comparisons of this article for many models, and run again with
+every change of the code.
+
+
+## References
+
+::: {#refs}
+:::

@@ -55,6 +55,8 @@ their bands for any level, \code{vcov()} their joint covariance across
 horizons, outcomes and shocks, and \code{nobs()} the number of observations
 per horizon.
 \item \code{summary()} prints the responses to each shock with standard errors.
+Like \code{print()}, it shows the equation of one response; see
+\link[=lp_equation]{formula()} for the others.
 \item \code{x$irf}, \code{x$diagnostics}, \code{x$coefficients}, \code{x$nobs} and
 \code{x$shock_matrix} give the same results as \code{tidy(x)}, \code{glance(x)},
 \code{coef(x)} and \code{nobs(x)}, and the shock matrix of

@@ -468,6 +468,7 @@ head(irf)
 | `irf_lin_low`, `irf_lin_up` | `tidy(fit)$conf.low`, `tidy(fit)$conf.high`, or `confint(fit)` |
 | `specs` | `print(fit)` |
 | `diagnostic_list` | `glance(fit)` |
+| no counterpart | `formula(fit)` and `model.frame(fit, h = ...)`, the regression behind a response |
 
 Results saved with 0.2.6 are lists and can still be read; to plot or
 summarize them, use lpirfs 0.2.6.

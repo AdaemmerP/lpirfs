@@ -26,6 +26,10 @@
       Identification: observed shock FF
       Lags: 2 | Standard errors: HC1 | Bands: 68%, 90% (sup-t)
       Observations: 191 (h = 0) to 185 (h = 6)
+      
+      Equation for GDP_gap and FF (fixest syntax, see formula()):
+        f(GDP_gap, 0:6) ~ FF + l(GDP_gap, 1:2) + l(FF, 1:2)
+      
       Use summary(), tidy() or autoplot() to inspect the results.
 
 # bands must be pointwise or supt

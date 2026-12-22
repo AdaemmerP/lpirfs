@@ -8,6 +8,10 @@
       Lags: 2 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)
       Bootstrap: 50 replications, VAR(2) with Pope correction, residuals drawn i.i.d.
       Observations: 191 (h = 0) to 188 (h = 3)
+      
+      Equation for GDP_gap and FF, 1 of 2 (fixest syntax, see formula()):
+        f(GDP_gap, 0:3) ~ FF + l(GDP_gap, 1:2) + l(FF, 1:2)
+      
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       summary(fit)
@@ -17,6 +21,9 @@
       Lags: 2 | Standard errors: HC1 | Bands: 68%, 90% (bootstrap percentile-t)
       Bootstrap: 50 replications, VAR(2) with Pope correction, residuals drawn i.i.d.
       Observations: 191 (h = 0) to 188 (h = 3)
+      
+      Equation for GDP_gap and FF, 1 of 2 (fixest syntax, see formula()):
+        f(GDP_gap, 0:3) ~ FF + l(GDP_gap, 1:2) + l(FF, 1:2)
       
       Responses to a shock in FF (standard errors):
                    GDP_gap          Infl

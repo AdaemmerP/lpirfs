@@ -12,6 +12,7 @@
       Treated: 5 | Clean controls: 125 to 141 per horizon
       Clusters with treated: 5 | with controls: 8 per horizon
       Bootstrap: wild cluster bootstrap-t with the null imposed, Rademacher weights, all 256 sign vectors, 8 clusters
+      Equation: not shown, since the clean controls change with the horizon
       Use summary(), tidy() or autoplot() to inspect the results.
 
 ---
@@ -25,6 +26,10 @@
       Lags: 1 | Standard errors: cluster (id) | Bands: 68%, 90% (wild cluster bootstrap, test inversion)
       Bootstrap: wild cluster bootstrap-t with the null imposed, Webb weights, 99 replications, 20 clusters
       Observations: 1180 (h = 0) to 1160 (h = 1)
+      
+      Equation for y and x (fixest syntax, see formula()):
+        f(y, 0:1) ~ x + l(y, 1) + l(x, 1) | year
+      
       Use summary(), tidy() or autoplot() to inspect the results.
 
 # few treated or control clusters give a note

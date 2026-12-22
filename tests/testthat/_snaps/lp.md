@@ -31,6 +31,11 @@
       Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF
       Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
       Observations: 189 (h = 0) to 183 (h = 6)
+      
+      Equation for GDP_gap and FF, 1 of 9 (fixest syntax, see formula()):
+        f(GDP_gap, 0:6) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+          l(FF, 1:4)
+      
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       ir_fit(shock = FF, identify = recursive(method = "jorda"), shock_size = "sd",
@@ -41,6 +46,7 @@
       Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
       Outcome: y(t) + ... + y(t+h) | Shock size: one standard deviation
       Observations: 189 (h = 0) to 184 (h = 6)
+      Equation: not shown, since the responses combine coefficients with the shock matrix
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = 2, horizons = 3, transform = "long_diff")
@@ -50,6 +56,7 @@
       Lags: 2 | Standard errors: HC1 | Bands: 68%, 90%
       Outcome: y(t+h) - y(t-1), lags in first differences
       Observations: 190 (h = 0) to 187 (h = 3)
+      Equation: not shown, since the outcome combines several periods (see model.frame())
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = select_lags("BIC", max = 4),
@@ -59,6 +66,10 @@
       Identification: observed shock FF
       Lags: 3 (BIC, max 4) | Standard errors: Newey-West (bandwidth 2) | Bands: 68%, 90%
       Observations: 190 (h = 0) to 187 (h = 3)
+      
+      Equation for GDP_gap and FF (fixest syntax, see formula()):
+        f(GDP_gap, 0:3) ~ FF + l(GDP_gap, 1:3) + l(FF, 1:3)
+      
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = 0, horizons = 0)
@@ -67,6 +78,10 @@
       Identification: observed shock FF
       Lags: 0 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
       Observations: 193
+      
+      Equation for GDP_gap and FF (fixest syntax, see formula()):
+        f(GDP_gap, 0) ~ FF
+      
       Use summary(), tidy() or autoplot() to inspect the results.
     Code
       summary(lp(ir, outcome = c(GDP_gap, Infl), shock = FF, lags = 2, horizons = 3))
@@ -75,6 +90,9 @@
       Identification: observed shock FF
       Lags: 2 | Standard errors: HC1 | Bands: 68%, 90%
       Observations: 191 (h = 0) to 188 (h = 3)
+      
+      Equation for GDP_gap and FF, 1 of 2 (fixest syntax, see formula()):
+        f(GDP_gap, 0:3) ~ FF + l(GDP_gap, 1:2) + l(FF, 1:2)
       
       Responses to a shock in FF (standard errors):
                    GDP_gap          Infl

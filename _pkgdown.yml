@@ -10,15 +10,25 @@ navbar:
     right: [search, github]
 
 articles:
-- title: Articles
-  navbar: ~
+- title: Learn
+  navbar: Learn
   contents:
-  - articles/why-lpirfs-1-0
-  - migration
+  - articles/verify
+  - articles/design
+- title: Methods and evidence
+  navbar: Methods and evidence
+  contents:
   - articles/methods
   - articles/replications
+- title: Practical use
+  navbar: Practical use
+  contents:
+  - migration
   - articles/performance
   - articles/parallel
+
+redirects:
+- ["articles/why-lpirfs-1-0.html", "articles/design.html"]
 
 reference:
 - title: Estimate
@@ -41,6 +51,10 @@ reference:
   - lp_methods
   - lp_plot
   - reexports
+- title: Verify the results
+  desc: The regression behind a response, for `lm()`, fixest, and others.
+  contents:
+  - lp_equation
 - title: Filters
   desc: Cyclical components for state variables.
   contents:

@@ -69,5 +69,9 @@
       Panel: 20 units, 1961 to 2020 | Fixed effects: unit and time
       Lags: 2 | Standard errors: Driscoll-Kraay (bandwidth h) | Bands: 68%, 90%
       Observations: 1160 (h = 0) to 1000 (h = 8)
+      
+      Equation for y and x (fixest syntax, see formula()):
+        f(y, 0:8) ~ x + l(y, 1:2) + l(x, 1:2) | id + year
+      
       Use summary(), tidy() or autoplot() to inspect the results.
 
