@@ -177,25 +177,25 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
   started](https://adaemmerp.github.io/lpirfs/articles/lpirfs.html):
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) in ten
   minutes.
-- [Check the
-  results](https://adaemmerp.github.io/lpirfs/articles/verify.html): the
-  regressions of
-  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) with
-  [`lm()`](https://rdrr.io/r/stats/lm.html) and fixest.
-- [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html):
-  what [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
-  estimates and how it computes bands.
-- [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
-  published results reproduced with
-  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 - [Design](https://adaemmerp.github.io/lpirfs/articles/design.html): the
   choices behind
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md), and [how
   the code is
   organized](https://adaemmerp.github.io/lpirfs/articles/design.html#how-the-code-is-organized).
+- [Check the
+  results](https://adaemmerp.github.io/lpirfs/articles/verify.html): the
+  regressions of
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) with
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and fixest.
 - [Migrating to lpirfs
   1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html): the
   functions of 0.2.6 written with
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
+- [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html):
+  what [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md)
+  estimates and how it computes bands.
+- [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
+  published results reproduced with
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 - [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html):
   run times, and where they come from.

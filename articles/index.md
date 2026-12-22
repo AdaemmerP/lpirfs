@@ -2,9 +2,11 @@
 
 ### Learn
 
+- [Design](https://adaemmerp.github.io/lpirfs/articles/design.md):
 - [Check the
   results](https://adaemmerp.github.io/lpirfs/articles/verify.md):
-- [Design](https://adaemmerp.github.io/lpirfs/articles/design.md):
+- [Migrating to lpirfs
+  1.0](https://adaemmerp.github.io/lpirfs/articles/migration.md):
 
 ### Methods and evidence
 
@@ -12,10 +14,8 @@
 - [Replications with
   lpirfs](https://adaemmerp.github.io/lpirfs/articles/replications.md):
 
-### Practical use
+### Speed and scale
 
-- [Migrating to lpirfs
-  1.0](https://adaemmerp.github.io/lpirfs/articles/migration.md):
 - [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.md):
 - [Parallel
   computing](https://adaemmerp.github.io/lpirfs/articles/parallel.md):
