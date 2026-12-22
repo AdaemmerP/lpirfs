@@ -92,5 +92,9 @@ lp(
 #> Identification: observed shock Gov_shock_mean
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 234 (h = 0) to 222 (h = 12)
+#> 
+#> Equation for Gov and Gov_shock_mean, 1 of 2 (fixest syntax, see formula()):
+#>   f(Gov, 0:12) ~ Gov_shock_mean + l(Gov, 1:4) + l(Gov_shock_mean, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

@@ -163,6 +163,7 @@ lp(
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Sample: fixed across horizons | Deterministic terms: trend
 #> Observations: 177
+#> Equation: not shown, since the sample is fixed across horizons (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Smooth local projection with a line as the limit and a fixed lambda
@@ -185,5 +186,6 @@ lp(
 #> Estimator: smooth local projections, order 2 | lambda 0.05 (fixed)
 #> Bands and standard errors: ordinary local projections
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> Equation: not shown, since the responses are smoothed across horizons (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

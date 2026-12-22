@@ -49,5 +49,10 @@ lp(
 #> Identification: instrumental variables, Gov instrumented by Gov_shock_mean
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 234 (h = 0) to 214 (h = 20)
+#> 
+#> Equation for GDP and Gov (fixest syntax, see formula()):
+#>   f(GDP, 0:20) ~ l(GDP, 1:4) + l(Gov, 1:4) + l(Gov_shock_mean, 1:4) |
+#>     Gov ~ Gov_shock_mean
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

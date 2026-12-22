@@ -105,6 +105,16 @@
   leaves out the lags of an observed or instrumented shock, as is common
   with high-frequency shocks; the default standard errors are then
   Newey-West.
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) show the equation
+  of a response in the formula syntax of fixest, for example
+  `f(GDP_gap, 0:8) ~ FF + l(GDP_gap, 1:4) + l(FF, 1:4)`.
+  [`formula()`](https://rdrr.io/r/stats/formula.html) returns the
+  equation of any response, ready for
+  [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html),
+  and [`model.frame()`](https://rdrr.io/r/stats/model.frame.html) the
+  data of the regression at one horizon, for
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and other functions.
 - [`vcov()`](https://rdrr.io/r/stats/vcov.html) returns the joint
   covariance of the responses across horizons, from the influence
   functions aligned by the date of the shock (Inoue, Jordà and

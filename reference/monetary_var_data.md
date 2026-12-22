@@ -76,5 +76,10 @@ lp(
 #> Identification: recursive (contemporaneous controls), EM -> P -> POCM -> FF -> NBRX -> M2; shock: FF
 #> Lags: 12 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 482 (h = 0) to 458 (h = 24)
+#> 
+#> Equation for EM and FF, 1 of 3 (fixest syntax, see formula()):
+#>   f(EM, 0:24) ~ FF + EM + P + POCM + l(EM, 1:12) + l(P, 1:12) + l(POCM, 1:12) +
+#>     l(FF, 1:12) + l(NBRX, 1:12) + l(M2, 1:12)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

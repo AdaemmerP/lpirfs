@@ -40,10 +40,17 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul>
@@ -76,8 +83,8 @@
 
     
     
-<p>lpirfs 1.0 is written to be read and extended, mostly in plain R. Its
-speed follows from a few choices in the design:</p>
+<p>lpirfs is written to be read and extended, mostly in plain R. It is
+fast because of a few choices in the design:</p>
 <ul>
 <li>
 <code><a href="../reference/lp.html">lp()</a></code> runs in the current session and starts no worker
@@ -89,14 +96,14 @@ gives the responses to all shocks.</li>
 <li>Standard errors come from the influence functions of the responses,
 in base R matrix algebra.</li>
 <li>C++ takes over only where R would be a bottleneck: the bootstraps,
-the Newey-West sums and the HP filter.</li>
+the Newey-West sums, and the HP filter.</li>
 </ul>
 <p>Most of the computing time of a regression goes into linear algebra,
 which R passes on to compiled libraries such as BLAS and LAPACK, so code
 written in R can be very fast as long as it works with whole
 matrices.</p>
-<p><a href="why-lpirfs-1-0.html#how-the-code-is-organized">How the code
-is organized</a> shows the steps.</p>
+<p><a href="design.html#how-the-code-is-organized">How the code is
+organized</a> shows the steps.</p>
 <p>This article reports run times of <code><a href="../reference/lp.html">lp()</a></code> compared with
 lpirfs 0.2.6 and <code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>, and of the methods added
 in 1.0. All times are medians from <code>bench::mark()</code>, measured
@@ -167,7 +174,7 @@ Driscoll-Kraay, horizons 0-20</td>
 </tbody>
 </table>
 <p>The time-series functions of 0.2.6 start worker processes in every
-call, which dominates for small data sets; its panel functions use plm.
+call, which dominates for small data sets. Its panel functions use plm.
 <code><a href="../reference/lp.html">lp()</a></code> runs in the current session.</p>
 </div>
 <div class="section level2">
@@ -176,7 +183,7 @@ call, which dominates for small data sets; its panel functions use plm.
 </h2>
 <p>A panel local projection, horizons 0 to 20, the shock and two lags of
 a control, two-way fixed effects, Driscoll-Kraay standard errors, 40
-periods. The estimates agree; the standard errors differ by the
+periods. The estimates agree, and the standard errors differ by the
 small-sample correction of <code>feols()</code>.</p>
 <table class="table">
 <colgroup>
@@ -279,7 +286,7 @@ grid</td>
 <div class="section level2">
 <h2 id="bootstrap">Bootstrap<a class="anchor" aria-label="anchor" href="#bootstrap"></a>
 </h2>
-<p><code>inference = "bootstrap"</code> runs in C++;
+<p><code>inference = "bootstrap"</code> runs in C++, and
 <code>lp_options(threads = )</code> sets the threads. The example of
 <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span>
 with 1,000 samples:</p>
@@ -316,7 +323,7 @@ with 1,000 samples:</p>
 </tbody>
 </table>
 <p>8 variables with 12 lags, <span class="math inline">T</span> = 1,000,
-horizons 0-24 and all shocks take 3.7 minutes with one thread and 79 s
+horizons 0-24, and all shocks take 3.7 minutes with one thread and 79 s
 with four (single runs).</p>
 </div>
 <div class="section level2">

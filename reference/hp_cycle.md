@@ -77,5 +77,6 @@ lp(
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = as.numeric(scale(hp_cycle(Infl, lambda = 1600))), lagged 1 period
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> Equation: not shown, since the regime weights are not a column of the data (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

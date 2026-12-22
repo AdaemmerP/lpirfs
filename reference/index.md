@@ -41,6 +41,14 @@ Helpers for the arguments of
   [`autoplot`](https://adaemmerp.github.io/lpirfs/reference/reexports.md)
   : Objects exported from other packages
 
+## Verify the results
+
+The regression behind a response, for
+[`lm()`](https://rdrr.io/r/stats/lm.html), fixest, and others.
+
+- [`lp_equation`](https://adaemmerp.github.io/lpirfs/reference/lp_equation.md)
+  : The regression behind a response
+
 ## Filters
 
 Cyclical components for state variables.

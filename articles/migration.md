@@ -518,6 +518,7 @@ summary(fit)
 #> Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 178 (h = 12)
+#> Equation: not shown, since the responses combine coefficients with the shock matrix
 #> 
 #> Responses to a shock in GDP_gap (standard errors):
 #>              GDP_gap           Infl            FF
@@ -602,6 +603,7 @@ head(irf)
 | `irf_lin_low`, `irf_lin_up` | `tidy(fit)$conf.low`, `tidy(fit)$conf.high`, or `confint(fit)` |
 | `specs` | `print(fit)` |
 | `diagnostic_list` | `glance(fit)` |
+| no counterpart | `formula(fit)` and `model.frame(fit, h = ...)`, the regression behind a response |
 
 Results saved with 0.2.6 are lists and can still be read; to plot or
 summarize them, use lpirfs 0.2.6.

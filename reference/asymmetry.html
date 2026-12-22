@@ -23,10 +23,17 @@ lp()."><meta property="og:image" content="https://adaemmerp.github.io/lpirfs/log
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul></li>
@@ -172,6 +179,7 @@ Macroeconomics</em>, 8(4), 43-74.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Asymmetry: unconditional responses to shocks of +1 sd and -1 sd | sum of both</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Shock size: one standard deviation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 234 (h = 0) to 222 (h = 12)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the responses average over the distribution of the shock (see model.frame())</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, asymmetry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">positive</span>, <span class="va">negative</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="asymmetry-1.png" alt="" width="700" height="433"></span>

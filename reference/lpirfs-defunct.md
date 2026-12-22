@@ -62,6 +62,7 @@ lp(
 #> Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 178 (h = 12)
+#> Equation: not shown, since the responses combine coefficients with the shock matrix
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Instead of lp_lin_iv()
@@ -76,6 +77,10 @@ lp(
 #> Identification: observed shock Gov_shock_mean
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 234 (h = 0) to 214 (h = 20)
+#> 
+#> Equation for Gov and Gov_shock_mean, 1 of 3 (fixest syntax, see formula()):
+#>   f(Gov, 0:20) ~ Gov_shock_mean + l(Gov, 1:4) + l(Gov_shock_mean, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Instead of lp_nl()
@@ -96,6 +101,7 @@ lp(
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = as.numeric(scale(hp_cycle(Infl, lambda = 1600))), lagged 1 period
 #> Observations: 189 (h = 0) to 178 (h = 12)
+#> Equation: not shown, since the responses combine coefficients with the shock matrix
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Instead of lp_nl_iv()
@@ -117,6 +123,7 @@ lp(
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = GDP_MA - 0.8, lagged 1 period
 #> Observations: 234 (h = 0) to 214 (h = 20)
+#> Equation: not shown, since the regime weights are not a column of the data (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Instead of lp_lin_panel()
@@ -133,6 +140,10 @@ lp(
 #> Panel: 20 units, 1961 to 2020 | Fixed effects: unit
 #> Lags: 2 | Standard errors: Driscoll-Kraay (bandwidth h) | Bands: 68%, 90%
 #> Observations: 1160 (h = 0) to 760 (h = 20)
+#> 
+#> Equation for y and x (fixest syntax, see formula()):
+#>   f(y, 0:20) ~ x + l(y, 1:2) + l(x, 1:2) | id
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Instead of lp_nl_panel()
@@ -155,6 +166,7 @@ lp(
 #> Lags: 2 | Standard errors: Driscoll-Kraay (bandwidth h) | Bands: 68%, 90%
 #> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = w, lagged 1 period
 #> Observations: 1160 (h = 0) to 760 (h = 20)
+#> Equation: not shown, since the regime weights are not a column of the data (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Instead of plot_lin()

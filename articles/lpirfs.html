@@ -40,10 +40,17 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul>
@@ -107,14 +114,19 @@ order of the outcomes:</p>
 <span><span class="co">#&gt; Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF; shock: FF</span></span>
 <span><span class="co">#&gt; Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span></span>
 <span><span class="co">#&gt; Observations: 189 (h = 0) to 177 (h = 12)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):</span></span>
+<span><span class="co">#&gt;   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +</span></span>
+<span><span class="co">#&gt;     l(FF, 1:4)</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
-<p>The printout shows the identification, the lags, the standard errors
-and the levels of the bands. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the responses
-with 68% and 90% bands:</p>
+<p>The printout shows the identification, the lags, the standard errors,
+the levels of the bands, and the equation of one response.
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the responses with 68% and 90% bands:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="lpirfs_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
-<p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> returns one row per outcome, shock and
+<p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> returns one row per outcome, shock, and
 horizon:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
@@ -135,17 +147,103 @@ horizon:</p>
 <p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> returns the diagnostics of each regression.</p>
 </div>
 <div class="section level2">
+<h2 id="see-and-check-the-regression">See and check the regression<a class="anchor" aria-label="anchor" href="#see-and-check-the-regression"></a>
+</h2>
+<p>The equation in the printout is the regression that <code><a href="../reference/lp.html">lp()</a></code>
+runs for the output gap. <code>f(GDP_gap, 0:12)</code> is the output gap
+0 to 12 quarters ahead, and <code>l(FF, 1:4)</code> are four lags of the
+funds rate. The coefficient of <code>FF</code> is the response.
+<code>GDP_gap</code> and <code>Infl</code> enter without a lag because
+they come before <code>FF</code> in the ordering.</p>
+<p><code><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame()</a></code> returns the data of this regression at one
+horizon, so <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> can estimate it:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame</a></span><span class="op">(</span><span class="va">fit</span>, h <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">GDP_gap_h4</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="st">"FF"</span><span class="op">]</span></span>
+<span><span class="co">#&gt;         FF </span></span>
+<span><span class="co">#&gt; -0.4322042</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[</span><span class="st">"GDP_gap:FF:h4"</span><span class="op">]</span></span>
+<span><span class="co">#&gt; GDP_gap:FF:h4 </span></span>
+<span><span class="co">#&gt;    -0.4322042</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> returns the equation of any other response. <a href="https://adaemmerp.github.io/lpirfs/articles/verify.html">Check the
+results</a> estimates all horizons with fixest and covers instruments
+and panels.</p>
+</div>
+<div class="section level2">
+<h2 id="which-call-do-i-need">Which call do I need?<a class="anchor" aria-label="anchor" href="#which-call-do-i-need"></a>
+</h2>
+<p>Every call names the data, the <code>outcome</code>, and the
+<code>lags</code>. The question decides what to add:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Question</th>
+<th>Add to the call</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>How does the outcome respond to a shock that I observe?</td>
+<td><code>shock = x</code></td>
+</tr>
+<tr class="even">
+<td>How does it respond to a shock identified by the order of the
+variables?</td>
+<td><code>identify = recursive()</code></td>
+</tr>
+<tr class="odd">
+<td>What if <code>x</code> is endogenous and I have an instrument
+<code>z</code>?</td>
+<td><code>shock = x, identify = iv(z)</code></td>
+</tr>
+<tr class="even">
+<td>Does the response differ between recessions and expansions?</td>
+<td><code>state = state(recession)</code></td>
+</tr>
+<tr class="odd">
+<td>Do positive and negative shocks have different effects?</td>
+<td><code>asymmetry = asymmetry()</code></td>
+</tr>
+<tr class="even">
+<td>What is the response across many countries or firms?</td>
+<td><code>panel = panel(id, year)</code></td>
+</tr>
+<tr class="odd">
+<td>What is the effect of a policy that units adopt at different
+times?</td>
+<td><code>shock = policy, identify = diff_in_diff(pre = 4), panel = panel(id, year, fe = "time")</code></td>
+</tr>
+<tr class="even">
+<td>What is the cumulative response?</td>
+<td><code>transform = "cumulative"</code></td>
+</tr>
+<tr class="odd">
+<td>Which bands cover the whole response, not each horizon alone?</td>
+<td><code>bands = "supt"</code></td>
+</tr>
+<tr class="even">
+<td>What if my sample is short?</td>
+<td><code>estimator = "bias_corrected", inference = "bootstrap"</code></td>
+</tr>
+</tbody>
+</table>
+<p>Many of these combine, for example an instrument with a panel. Where
+they do not, <code><a href="../reference/lp.html">lp()</a></code> says so.</p>
+</div>
+<div class="section level2">
 <h2 id="the-arguments-of-lp">The arguments of <code>lp()</code><a class="anchor" aria-label="anchor" href="#the-arguments-of-lp"></a>
 </h2>
 <ul>
 <li>
 <strong><code>outcome</code></strong> and
 <strong><code>shock</code></strong> are columns of <code>data</code>,
-named without quotes; tidyselect helpers such as
+named without quotes. Tidyselect helpers such as
 <code>starts_with("GDP")</code> work as well.</li>
 <li>
 <strong><code>lags</code></strong> has no default: typically 2 for
-annual, 4 for quarterly and 12 for monthly data.
+annual, 4 for quarterly, and 12 for monthly data.
 <code>select_lags("BIC", max = 8)</code> chooses it from the data,
 <code>lag_lengths(4, shock = 0)</code> sets it per group of
 variables.</li>
@@ -161,7 +259,7 @@ default.</li>
 default), <code><a href="../reference/recursive.html">recursive()</a></code>, <code><a href="../reference/iv.html">iv()</a></code> or
 <code><a href="../reference/diff_in_diff.html">diff_in_diff()</a></code>.</li>
 <li>
-<strong><code>vcov</code></strong> sets the standard errors; the
+<strong><code>vcov</code></strong> sets the standard errors. The
 default depends on the model.</li>
 <li>
 <strong><code>level</code></strong> sets the levels of the
@@ -175,7 +273,7 @@ bands.</li>
 <p><strong>Observed shock.</strong> Name a measured shock in
 <code>shock</code> and leave <code>identify</code> out.
 <code>ag_data</code> contains the government spending shock of <span class="citation">Ramey and Zubairy (<a href="#ref-ramey2018">2018</a>)</span>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rz</span> <span class="op">&lt;-</span> <span class="va">ag_data</span><span class="op">[</span><span class="op">-</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">fit_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">rz</span>,</span>
@@ -188,7 +286,7 @@ bands.</li>
 orders the variables as the outcomes, or as <code>order</code>. Without
 <code>shock</code>, <code><a href="../reference/lp.html">lp()</a></code> estimates the responses to every
 variable of the ordering:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
@@ -197,13 +295,13 @@ variable of the ordering:</p>
 <span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit_all</span><span class="op">)</span></span></code></pre></div>
-<p><img src="lpirfs_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>
+<p><img src="lpirfs_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>
 <p><code>recursive(method = "jorda")</code> uses the shock matrix of a
 VAR, as in <span class="citation">Jordà (<a href="#ref-jorda2005">2005</a>)</span>.</p>
 <p><strong>Instrumental variables.</strong> <code><a href="../reference/iv.html">iv()</a></code>
 instruments the shock, here government spending, by two-stage least
 squares:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_iv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">ag_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP</span>,</span>
@@ -236,7 +334,7 @@ horizon.</p>
 <p><code><a href="../reference/state.html">state()</a></code> lets the response differ between two regimes.
 With <code>transition = "logistic"</code>, the weight of the second
 regime rises smoothly with the expression:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_state</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">rz</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP</span>,</span>
@@ -252,9 +350,9 @@ regime rises smoothly with the expression:</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit_state</span><span class="op">)</span></span></code></pre></div>
-<p><img src="lpirfs_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<p><img src="lpirfs_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 <p>A logical condition such as <code>state(Infl &gt; 4.75)</code> splits
-the sample with a dummy; <code>difference = TRUE</code> adds the
+the sample with a dummy. <code>difference = TRUE</code> adds the
 difference between the regimes.</p>
 <p><code>asymmetry = asymmetry()</code> lets the response differ between
 positive and negative shocks instead <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>)</span>.</p>
@@ -263,9 +361,9 @@ positive and negative shocks instead <span class="citation">(<a href="#ref-gonca
 <h2 id="panel-data">Panel data<a class="anchor" aria-label="anchor" href="#panel-data"></a>
 </h2>
 <p><code><a href="../reference/panel.html">panel()</a></code> names the unit and time variables and the fixed
-effects; the data are in long format. In the simulated
+effects. The data are in long format. In the simulated
 <code>sim_panel</code>, the true response is <span class="math inline">0.5^h</span>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim_panel</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">y</span>,</span>
@@ -280,9 +378,13 @@ effects; the data are in long format. In the simulated
 <span><span class="co">#&gt; Panel: 20 units, 1961 to 2020 | Fixed effects: unit and time</span></span>
 <span><span class="co">#&gt; Lags: 2 | Standard errors: cluster (id) | Bands: 68%, 90%</span></span>
 <span><span class="co">#&gt; Observations: 1160 (h = 0) to 1000 (h = 8)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Equation for y and x (fixest syntax, see formula()):</span></span>
+<span><span class="co">#&gt;   f(y, 0:8) ~ x + l(y, 1:2) + l(x, 1:2) | id + year</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
-<p>Standard errors are clustered by unit; <code>vcov = "DK"</code> gives
-Driscoll-Kraay, <code>vcov = "twoway"</code> clusters by unit and
+<p>Standard errors are clustered by unit. <code>vcov = "DK"</code> gives
+Driscoll-Kraay, and <code>vcov = "twoway"</code> clusters by unit and
 period. For staggered treatments, <code>identify = diff_in_diff()</code>
 estimates LP-DiD <span class="citation">(<a href="#ref-dube2025">Dube et
 al. 2025</a>)</span>.</p>
@@ -295,9 +397,9 @@ together, <code>estimator = "bias_corrected"</code> corrects the
 small-sample bias, and <code>inference = "bootstrap"</code> computes the
 bands from a VAR bootstrap. <span class="citation">Montiel Olea et al.
 (<a href="#ref-montielolea2026">2026</a>)</span> recommend the last two.
-Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first; 200 samples keep this example short,
-the default is 1000:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first. 200 samples keep this example short,
+and the default is 1000:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
@@ -311,10 +413,10 @@ the default is 1000:</p>
 <span>  options <span class="op">=</span> <span class="fu"><a href="../reference/lp_options.html">lp_options</a></span><span class="op">(</span>boot_reps <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit_boot</span>, significance <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="lpirfs_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="lpirfs_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p><code>significance = TRUE</code> adds significance bands around zero
 <span class="citation">(<a href="#ref-inoue2026">Inoue et al.
-2026</a>)</span>; <code>estimator = "smooth"</code> smooths the response
+2026</a>)</span>. <code>estimator = "smooth"</code> smooths the response
 across horizons <span class="citation">(<a href="#ref-barnichon2019">Barnichon and Brownlees 2019</a>)</span>.</p>
 </div>
 <div class="section level2">
@@ -322,8 +424,9 @@ across horizons <span class="citation">(<a href="#ref-barnichon2019">Barnichon a
 </h2>
 <ul>
 <li>
-<code><a href="../articles/migration.html">vignette("migration", package = "lpirfs")</a></code> writes the
-functions of lpirfs 0.2.6 with <code><a href="../reference/lp.html">lp()</a></code>.</li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/verify.html">Check the
+results</a> runs the regressions of <code><a href="../reference/lp.html">lp()</a></code> with
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and fixest.</li>
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/methods.html">Methods</a>
 explains each option and its limits.</li>
@@ -331,8 +434,12 @@ explains each option and its limits.</li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/replications.html">Replications</a>
 reproduces published results with <code><a href="../reference/lp.html">lp()</a></code>.</li>
 <li>
-<a href="https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html">Why
-lpirfs 1.0?</a> describes the design and how the code is organized.</li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/design.html">Design</a>
+explains the choices behind <code><a href="../reference/lp.html">lp()</a></code> and how the code is
+organized.</li>
+<li>
+<code><a href="../articles/migration.html">vignette("migration", package = "lpirfs")</a></code> writes the
+functions of lpirfs 0.2.6 with <code><a href="../reference/lp.html">lp()</a></code>.</li>
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/performance.html">Performance</a>
 reports run times, and <a href="https://adaemmerp.github.io/lpirfs/articles/parallel.html">Parallel

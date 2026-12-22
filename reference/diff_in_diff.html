@@ -27,10 +27,17 @@ fe = &quot;time&quot;."><meta property="og:image" content="https://adaemmerp.git
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul></li>
@@ -282,6 +289,7 @@ Wildly Different Cluster Sizes. <em>Journal of Applied Econometrics</em> 32(2),
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treated: 32 | Clean controls: 416 to 616 per horizon</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Clusters with treated: 32 | with controls: 40 per horizon</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the clean controls change with the horizon</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="diff_in_diff-1.png" alt="" width="700" height="433"></span>
@@ -349,6 +357,7 @@ Wildly Different Cluster Sizes. <em>Journal of Applied Econometrics</em> 32(2),
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treated: 22 to 47 | Clean controls: 354 to 763 per horizon</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Clusters with treated: 22 to 35 | with controls: 38 to 40 per horizon</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the clean controls change with the horizon</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Wild cluster bootstrap bands</span></span></span>

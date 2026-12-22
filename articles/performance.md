@@ -1,7 +1,7 @@
 # Performance
 
-lpirfs 1.0 is written to be read and extended, mostly in plain R. Its
-speed follows from a few choices in the design:
+lpirfs is written to be read and extended, mostly in plain R. It is fast
+because of a few choices in the design:
 
 - [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) runs in
   the current session and starts no worker processes.
@@ -11,14 +11,14 @@ speed follows from a few choices in the design:
 - Standard errors come from the influence functions of the responses, in
   base R matrix algebra.
 - C++ takes over only where R would be a bottleneck: the bootstraps, the
-  Newey-West sums and the HP filter.
+  Newey-West sums, and the HP filter.
 
 Most of the computing time of a regression goes into linear algebra,
 which R passes on to compiled libraries such as BLAS and LAPACK, so code
 written in R can be very fast as long as it works with whole matrices.
 
 [How the code is
-organized](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized)
+organized](https://adaemmerp.github.io/lpirfs/articles/design.html#how-the-code-is-organized)
 shows the steps.
 
 This article reports run times of
@@ -48,7 +48,7 @@ point estimates agree.
 | Panel, 1,000 units and 40 periods, two-way fixed effects, Driscoll-Kraay, horizons 0-20 | 14.4 s | 0.26 s | 55 |
 
 The time-series functions of 0.2.6 start worker processes in every call,
-which dominates for small data sets; its panel functions use plm.
+which dominates for small data sets. Its panel functions use plm.
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) runs in the
 current session.
 
@@ -56,7 +56,7 @@ current session.
 
 A panel local projection, horizons 0 to 20, the shock and two lags of a
 control, two-way fixed effects, Driscoll-Kraay standard errors, 40
-periods. The estimates agree; the standard errors differ by the
+periods. The estimates agree, and the standard errors differ by the
 small-sample correction of `feols()`.
 
 | Units | fixest threads | [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) | `feols()`, all horizons in one call | `feols()`, one call per horizon |
@@ -90,8 +90,8 @@ The example of Jordà ([2005](#ref-jorda2005)) with all three shocks and
 
 ## Bootstrap
 
-`inference = "bootstrap"` runs in C++; `lp_options(threads = )` sets the
-threads. The example of Jordà ([2005](#ref-jorda2005)) with 1,000
+`inference = "bootstrap"` runs in C++, and `lp_options(threads = )` sets
+the threads. The example of Jordà ([2005](#ref-jorda2005)) with 1,000
 samples:
 
 | Threads  | 1      | 2      | 4      |
@@ -106,7 +106,7 @@ s for 5,000 with one thread. With 1,000 samples and one thread:
 | `bands = "supt"`               | 0.62 s   |
 | `estimator = "bias_corrected"` | 1.0 s    |
 
-8 variables with 12 lags, T = 1,000, horizons 0-24 and all shocks take
+8 variables with 12 lags, T = 1,000, horizons 0-24, and all shocks take
 3.7 minutes with one thread and 79 s with four (single runs).
 
 ## Threads

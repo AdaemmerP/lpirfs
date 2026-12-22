@@ -19,10 +19,17 @@
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul></li>
@@ -114,7 +121,9 @@ regressions serve all shocks).</p></li>
 their bands for any level, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> their joint covariance across
 horizons, outcomes and shocks, and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> the number of observations
 per horizon.</p></li>
-<li><p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints the responses to each shock with standard errors.</p></li>
+<li><p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints the responses to each shock with standard errors.
+Like <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, it shows the equation of one response; see
+<a href="lp_equation.html">formula()</a> for the others.</p></li>
 <li><p><code>x$irf</code>, <code>x$diagnostics</code>, <code>x$coefficients</code>, <code>x$nobs</code> and
 <code>x$shock_matrix</code> give the same results as <code>tidy(x)</code>, <code>glance(x)</code>,
 <code>coef(x)</code> and <code>nobs(x)</code>, and the shock matrix of
@@ -141,6 +150,11 @@ from the stored bootstrap t statistics.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF; shock: FF</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 189 (h = 0) to 181 (h = 8)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   f(GDP_gap, 0:8) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     l(FF, 1:4)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    outcome shock state h    estimate  std.error     conf.low   conf.high</span>
@@ -450,6 +464,10 @@ from the stored bootstrap t statistics.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF; shock: FF</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 189 (h = 0) to 181 (h = 8)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   f(GDP_gap, 0:8) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     l(FF, 1:4)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Responses to a shock in FF (standard errors):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              GDP_gap           Infl            FF</span>

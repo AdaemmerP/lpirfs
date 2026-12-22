@@ -121,6 +121,10 @@ lp(
 #> Identification: observed shock FF
 #> Lags: 4 (shock 0) | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> 
+#> Equation for GDP_gap and FF (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:12) ~ FF + l(GDP_gap, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Two lags of a control, a contemporaneous control only in t
@@ -141,5 +145,10 @@ lp(
 #> Identification: observed shock Gov_shock_mean
 #> Lags: 4 (controls 2, contemporaneous 0) | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 234 (h = 0) to 222 (h = 12)
+#> 
+#> Equation for GDP and Gov_shock_mean (fixest syntax, see formula()):
+#>   f(GDP, 0:12) ~ Gov_shock_mean + GDP_MA + l(GDP, 1:4) +
+#>     l(Gov_shock_mean, 1:4) + l(Tax, 1:2)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

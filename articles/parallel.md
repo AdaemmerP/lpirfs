@@ -12,9 +12,9 @@ as long as a typical call, so you decide how to use the cores.
 
 | Part | Threads |
 |----|----|
-| Linear algebra | those of R’s BLAS library: one for the reference BLAS, several for OpenBLAS, Intel MKL or Apple’s Accelerate |
-| Fixed effects in panels ([`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html)) | half of the cores by default; set with [`fixest::setFixest_nthreads()`](https://lrberge.github.io/fixest/reference/setFixest_nthreads.html) |
-| `inference = "bootstrap"` | one by default; set with `lp_options(threads = )` |
+| Linear algebra | those of R’s BLAS library: one for the reference BLAS, several for OpenBLAS, Intel MKL, or Apple’s Accelerate |
+| Fixed effects in panels ([`fixest::demean()`](https://lrberge.github.io/fixest/reference/demean.html)) | half of the cores by default, set with [`fixest::setFixest_nthreads()`](https://lrberge.github.io/fixest/reference/setFixest_nthreads.html) |
+| `inference = "bootstrap"` | one by default, set with `lp_options(threads = )` |
 
 The QR decompositions of the regressions run in one thread. The
 bootstrap gains the most from threads, since its replications are

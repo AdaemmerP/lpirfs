@@ -90,7 +90,11 @@ horizon.
   observations per horizon.
 
 - [`summary()`](https://rdrr.io/r/base/summary.html) prints the
-  responses to each shock with standard errors.
+  responses to each shock with standard errors. Like
+  [`print()`](https://rdrr.io/r/base/print.html), it shows the equation
+  of one response; see
+  [formula()](https://adaemmerp.github.io/lpirfs/reference/lp_equation.md)
+  for the others.
 
 - `x$irf`, `x$diagnostics`, `x$coefficients`, `x$nobs` and
   `x$shock_matrix` give the same results as `tidy(x)`, `glance(x)`,
@@ -122,6 +126,11 @@ fit
 #> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF; shock: FF
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 181 (h = 8)
+#> 
+#> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:8) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 tidy(fit)
 #>    outcome shock state h    estimate  std.error     conf.low   conf.high
@@ -431,6 +440,10 @@ summary(fit)
 #> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF; shock: FF
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 181 (h = 8)
+#> 
+#> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:8) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
 #> 
 #> Responses to a shock in FF (standard errors):
 #>              GDP_gap           Infl            FF

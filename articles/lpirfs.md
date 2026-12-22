@@ -34,11 +34,16 @@ fit
 #> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF; shock: FF
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> 
+#> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```
 
-The printout shows the identification, the lags, the standard errors and
-the levels of the bands.
+The printout shows the identification, the lags, the standard errors,
+the levels of the bands, and the equation of one response.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the responses with 68% and 90% bands:
 
@@ -50,7 +55,7 @@ autoplot(fit)
 ![](lpirfs_files/figure-html/unnamed-chunk-4-1.png)
 
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns one
-row per outcome, shock and horizon:
+row per outcome, shock, and horizon:
 
 ``` r
 
@@ -74,13 +79,64 @@ head(tidy(fit))
 [`glance()`](https://generics.r-lib.org/reference/glance.html) returns
 the diagnostics of each regression.
 
+## See and check the regression
+
+The equation in the printout is the regression that
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) runs for
+the output gap. `f(GDP_gap, 0:12)` is the output gap 0 to 12 quarters
+ahead, and `l(FF, 1:4)` are four lags of the funds rate. The coefficient
+of `FF` is the response. `GDP_gap` and `Infl` enter without a lag
+because they come before `FF` in the ordering.
+
+[`model.frame()`](https://rdrr.io/r/stats/model.frame.html) returns the
+data of this regression at one horizon, so
+[`lm()`](https://rdrr.io/r/stats/lm.html) can estimate it:
+
+``` r
+
+d <- model.frame(fit, h = 4)
+coef(lm(GDP_gap_h4 ~ ., data = d))["FF"]
+#>         FF 
+#> -0.4322042
+coef(fit)["GDP_gap:FF:h4"]
+#> GDP_gap:FF:h4 
+#>    -0.4322042
+```
+
+[`formula()`](https://rdrr.io/r/stats/formula.html) returns the equation
+of any other response. [Check the
+results](https://adaemmerp.github.io/lpirfs/articles/verify.html)
+estimates all horizons with fixest and covers instruments and panels.
+
+## Which call do I need?
+
+Every call names the data, the `outcome`, and the `lags`. The question
+decides what to add:
+
+| Question | Add to the call |
+|----|----|
+| How does the outcome respond to a shock that I observe? | `shock = x` |
+| How does it respond to a shock identified by the order of the variables? | `identify = recursive()` |
+| What if `x` is endogenous and I have an instrument `z`? | `shock = x, identify = iv(z)` |
+| Does the response differ between recessions and expansions? | `state = state(recession)` |
+| Do positive and negative shocks have different effects? | `asymmetry = asymmetry()` |
+| What is the response across many countries or firms? | `panel = panel(id, year)` |
+| What is the effect of a policy that units adopt at different times? | `shock = policy, identify = diff_in_diff(pre = 4), panel = panel(id, year, fe = "time")` |
+| What is the cumulative response? | `transform = "cumulative"` |
+| Which bands cover the whole response, not each horizon alone? | `bands = "supt"` |
+| What if my sample is short? | `estimator = "bias_corrected", inference = "bootstrap"` |
+
+Many of these combine, for example an instrument with a panel. Where
+they do not,
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) says so.
+
 ## The arguments of `lp()`
 
 - **`outcome`** and **`shock`** are columns of `data`, named without
-  quotes; tidyselect helpers such as `starts_with("GDP")` work as well.
-- **`lags`** has no default: typically 2 for annual, 4 for quarterly and
-  12 for monthly data. `select_lags("BIC", max = 8)` chooses it from the
-  data, `lag_lengths(4, shock = 0)` sets it per group of variables.
+  quotes. Tidyselect helpers such as `starts_with("GDP")` work as well.
+- **`lags`** has no default: typically 2 for annual, 4 for quarterly,
+  and 12 for monthly data. `select_lags("BIC", max = 8)` chooses it from
+  the data, `lag_lengths(4, shock = 0)` sets it per group of variables.
 - **`horizons`** is the largest horizon, 20 by default.
 - **`controls`** enter with their lags, **`contemporaneous`** controls
   also in `t`.
@@ -88,7 +144,7 @@ the diagnostics of each regression.
   [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
   [`iv()`](https://adaemmerp.github.io/lpirfs/reference/iv.md) or
   [`diff_in_diff()`](https://adaemmerp.github.io/lpirfs/reference/diff_in_diff.md).
-- **`vcov`** sets the standard errors; the default depends on the model.
+- **`vcov`** sets the standard errors. The default depends on the model.
 - **`level`** sets the levels of the bands.
 
 Adding an outcome never changes the responses of the others.
@@ -129,7 +185,7 @@ fit_all <- lp(
 autoplot(fit_all)
 ```
 
-![](lpirfs_files/figure-html/unnamed-chunk-7-1.png)
+![](lpirfs_files/figure-html/unnamed-chunk-8-1.png)
 
 `recursive(method = "jorda")` uses the shock matrix of a VAR, as in
 Jordà ([2005](#ref-jorda2005)).
@@ -193,10 +249,10 @@ fit_state <- lp(
 autoplot(fit_state)
 ```
 
-![](lpirfs_files/figure-html/unnamed-chunk-9-1.png)
+![](lpirfs_files/figure-html/unnamed-chunk-10-1.png)
 
 A logical condition such as `state(Infl > 4.75)` splits the sample with
-a dummy; `difference = TRUE` adds the difference between the regimes.
+a dummy. `difference = TRUE` adds the difference between the regimes.
 
 `asymmetry = asymmetry()` lets the response differ between positive and
 negative shocks instead ([Gonçalves et al. 2021](#ref-goncalves2021)).
@@ -204,7 +260,7 @@ negative shocks instead ([Gonçalves et al. 2021](#ref-goncalves2021)).
 ## Panel data
 
 [`panel()`](https://adaemmerp.github.io/lpirfs/reference/panel.md) names
-the unit and time variables and the fixed effects; the data are in long
+the unit and time variables and the fixed effects. The data are in long
 format. In the simulated `sim_panel`, the true response is 0.5^h:
 
 ``` r
@@ -223,11 +279,15 @@ fit_panel
 #> Panel: 20 units, 1961 to 2020 | Fixed effects: unit and time
 #> Lags: 2 | Standard errors: cluster (id) | Bands: 68%, 90%
 #> Observations: 1160 (h = 0) to 1000 (h = 8)
+#> 
+#> Equation for y and x (fixest syntax, see formula()):
+#>   f(y, 0:8) ~ x + l(y, 1:2) + l(x, 1:2) | id + year
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```
 
-Standard errors are clustered by unit; `vcov = "DK"` gives
-Driscoll-Kraay, `vcov = "twoway"` clusters by unit and period. For
+Standard errors are clustered by unit. `vcov = "DK"` gives
+Driscoll-Kraay, and `vcov = "twoway"` clusters by unit and period. For
 staggered treatments, `identify = diff_in_diff()` estimates LP-DiD
 ([Dube et al. 2025](#ref-dube2025)).
 
@@ -237,8 +297,8 @@ staggered treatments, `identify = diff_in_diff()` estimates LP-DiD
 `estimator = "bias_corrected"` corrects the small-sample bias, and
 `inference = "bootstrap"` computes the bands from a VAR bootstrap.
 Montiel Olea et al. ([2026](#ref-montielolea2026)) recommend the last
-two. Call [`set.seed()`](https://rdrr.io/r/base/Random.html) first; 200
-samples keep this example short, the default is 1000:
+two. Call [`set.seed()`](https://rdrr.io/r/base/Random.html) first. 200
+samples keep this example short, and the default is 1000:
 
 ``` r
 
@@ -257,25 +317,31 @@ fit_boot <- lp(
 autoplot(fit_boot, significance = TRUE)
 ```
 
-![](lpirfs_files/figure-html/unnamed-chunk-11-1.png)
+![](lpirfs_files/figure-html/unnamed-chunk-12-1.png)
 
 `significance = TRUE` adds significance bands around zero ([Inoue et al.
-2026](#ref-inoue2026)); `estimator = "smooth"` smooths the response
+2026](#ref-inoue2026)). `estimator = "smooth"` smooths the response
 across horizons ([Barnichon and Brownlees 2019](#ref-barnichon2019)).
 
 ## Where to go next
 
-- [`vignette("migration", package = "lpirfs")`](https://adaemmerp.github.io/lpirfs/articles/migration.md)
-  writes the functions of lpirfs 0.2.6 with
-  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
+- [Check the
+  results](https://adaemmerp.github.io/lpirfs/articles/verify.html) runs
+  the regressions of
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) with
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and fixest.
 - [Methods](https://adaemmerp.github.io/lpirfs/articles/methods.html)
   explains each option and its limits.
 - [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html)
   reproduces published results with
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
-- [Why lpirfs
-  1.0?](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html)
-  describes the design and how the code is organized.
+- [Design](https://adaemmerp.github.io/lpirfs/articles/design.html)
+  explains the choices behind
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) and how
+  the code is organized.
+- [`vignette("migration", package = "lpirfs")`](https://adaemmerp.github.io/lpirfs/articles/migration.md)
+  writes the functions of lpirfs 0.2.6 with
+  [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 - [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html)
   reports run times, and [Parallel
   computing](https://adaemmerp.github.io/lpirfs/articles/parallel.html)

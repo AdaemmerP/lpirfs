@@ -1,6 +1,7 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://adaemmerp.github.io/lpirfs/404.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/README_docs.html</loc></url>
+<url><loc>https://adaemmerp.github.io/lpirfs/articles/design.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/articles/index.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/articles/lpirfs.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/articles/methods.html</loc></url>
@@ -8,7 +9,7 @@
 <url><loc>https://adaemmerp.github.io/lpirfs/articles/parallel.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/articles/performance.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/articles/replications.html</loc></url>
-<url><loc>https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html</loc></url>
+<url><loc>https://adaemmerp.github.io/lpirfs/articles/verify.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/authors.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/index.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/news/index.html</loc></url>
@@ -23,6 +24,7 @@
 <url><loc>https://adaemmerp.github.io/lpirfs/reference/iv.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/reference/lag_lengths.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/reference/lp.html</loc></url>
+<url><loc>https://adaemmerp.github.io/lpirfs/reference/lp_equation.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/reference/lp_methods.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/reference/lp_options.html</loc></url>
 <url><loc>https://adaemmerp.github.io/lpirfs/reference/lp_plot.html</loc></url>

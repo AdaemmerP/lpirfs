@@ -347,9 +347,10 @@ random numbers. Combinations that are not available stop with a message.
 ## Coefficients and binary outcomes
 
 The result holds the responses, not the coefficients of the lags and
-controls; estimate one horizon with
-[lm()](https://rdrr.io/r/stats/lm.html) to see them, as in the examples.
-A binary outcome gives a linear probability model.
+controls. To see them, estimate one horizon with
+[lm()](https://rdrr.io/r/stats/lm.html) and the data from
+[model.frame()](https://adaemmerp.github.io/lpirfs/reference/lp_equation.md),
+as in the examples. A binary outcome gives a linear probability model.
 
 ## Functions with the same name
 
@@ -463,6 +464,11 @@ fit
 #> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> 
+#> Equation for GDP_gap and FF, 1 of 9 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 tidy(fit)
 #>     outcome   shock state  h     estimate  std.error     conf.low    conf.high
@@ -729,6 +735,7 @@ lp(
 #> Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 178 (h = 12)
+#> Equation: not shown, since the responses combine coefficients with the shock matrix
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Observed shock with two states, after Ramey and Zubairy (2018)
@@ -752,6 +759,7 @@ lp(
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> States: recession / expansion; weight of expansion = 1 / (1 + exp(-3 x)), x = GDP_MA - 0.8, lagged 1 period
 #> Observations: 234 (h = 0) to 214 (h = 20)
+#> Equation: not shown, since the regime weights are not a column of the data (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Responses to positive and negative spending shocks of one standard
@@ -771,6 +779,7 @@ lp(
 #> Asymmetry: unconditional responses to shocks of +1 sd and -1 sd | sum of both
 #> Shock size: one standard deviation
 #> Observations: 234 (h = 0) to 222 (h = 12)
+#> Equation: not shown, since the responses average over the distribution of the shock (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Smooth local projection of output growth on a monetary policy shock
@@ -792,6 +801,7 @@ fit
 #> Estimator: smooth local projections, order 2 | lambda 0.01 (5-fold cross-validation over 35 values)
 #> Bands and standard errors: ordinary local projections
 #> Observations: 190 (h = 0) to 170 (h = 20)
+#> Equation: not shown, since the responses are smoothed across horizons (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 autoplot(fit)
 
@@ -814,6 +824,12 @@ fit
 #> Estimator: bias-corrected local projections (Herbst and Johannsen 2024)
 #> Bands and standard errors: ordinary local projections
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> 
+#> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
+#>   Gives the response before the bias correction.
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 head(glance(fit)[c("outcome", "h", "ols.estimate")])
 #>   outcome h ols.estimate
@@ -847,6 +863,12 @@ fit
 #> Bands and standard errors: ordinary local projections
 #> Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> 
+#> Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
+#>   Gives the response before the bias correction.
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 autoplot(fit)
 
@@ -863,6 +885,11 @@ lp(
 #> Identification: instrumental variables, Gov instrumented by Gov_shock_mean
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 234 (h = 0) to 214 (h = 20)
+#> 
+#> Equation for GDP and Gov (fixest syntax, see formula()):
+#>   f(GDP, 0:20) ~ l(GDP, 1:4) + l(Gov, 1:4) + l(Gov_shock_mean, 1:4) |
+#>     Gov ~ Gov_shock_mean
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Panel with unit and time fixed effects and Driscoll-Kraay standard
@@ -880,6 +907,10 @@ lp(
 #> Panel: 20 units, 1961 to 2020 | Fixed effects: unit and time
 #> Lags: 2 | Standard errors: Driscoll-Kraay (bandwidth h) | Bands: 68%, 90%
 #> Observations: 1160 (h = 0) to 760 (h = 20)
+#> 
+#> Equation for y and x (fixest syntax, see formula()):
+#>   f(y, 0:20) ~ x + l(y, 1:2) + l(x, 1:2) | id + year
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # The coefficients of all regressors at horizon 4, with lm(); the
@@ -894,17 +925,8 @@ fit <- lp(
 coef(fit)
 #> GDP_gap:FF:h0 GDP_gap:FF:h1 GDP_gap:FF:h2 GDP_gap:FF:h3 GDP_gap:FF:h4 
 #>    0.25357579    0.32915699    0.07826812   -0.01877374   -0.14794003 
-ir <- interest_rules_var_data
-t <- 3:(nrow(ir) - 4)
-reg <- data.frame(
-  GDP_gap_h4 = ir$GDP_gap[t + 4],
-  FF = ir$FF[t],
-  GDP_gap_1 = ir$GDP_gap[t - 1],
-  FF_1 = ir$FF[t - 1],
-  GDP_gap_2 = ir$GDP_gap[t - 2],
-  FF_2 = ir$FF[t - 2]
-)
-coef(lm(GDP_gap_h4 ~ ., data = reg))
-#> (Intercept)          FF   GDP_gap_1        FF_1   GDP_gap_2        FF_2 
+d <- model.frame(fit, h = 4)
+coef(lm(GDP_gap_h4 ~ ., data = d))
+#> (Intercept)          FF  GDP_gap_l1       FF_l1  GDP_gap_l2       FF_l2 
 #>   1.9062237  -0.1479400   0.8311968  -0.3410575  -0.4285430   0.1426014 
 ```

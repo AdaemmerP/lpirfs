@@ -25,10 +25,17 @@ local projections."><meta property="og:image" content="https://adaemmerp.github.
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul></li>
@@ -123,6 +130,10 @@ seed.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Panel: 20 units, 1961 to 2020 | Fixed effects: unit and time</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 2 | Standard errors: cluster (id) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 1160 (h = 0) to 1060 (h = 5)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation for y and x (fixest syntax, see formula()):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   f(y, 0:5) ~ x + l(y, 1:2) + l(x, 1:2) | id + year</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 </code></pre></div>
     </div>

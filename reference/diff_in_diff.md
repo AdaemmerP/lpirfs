@@ -231,6 +231,7 @@ fit
 #> Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%
 #> Treated: 32 | Clean controls: 416 to 616 per horizon
 #> Clusters with treated: 32 | with controls: 40 per horizon
+#> Equation: not shown, since the clean controls change with the horizon
 #> Use summary(), tidy() or autoplot() to inspect the results.
 autoplot(fit)
 
@@ -298,6 +299,7 @@ lp(
 #> Lags: 0 | Standard errors: cluster (unit) | Bands: 68%, 90%
 #> Treated: 22 to 47 | Clean controls: 354 to 763 per horizon
 #> Clusters with treated: 22 to 35 | with controls: 38 to 40 per horizon
+#> Equation: not shown, since the clean controls change with the horizon
 #> Use summary(), tidy() or autoplot() to inspect the results.
 
 # Wild cluster bootstrap bands

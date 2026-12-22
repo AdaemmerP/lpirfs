@@ -86,5 +86,6 @@ lp(
 #> Bands and standard errors: ordinary local projections
 #> Shock size: one standard deviation
 #> Observations: 190 (h = 0) to 170 (h = 20)
+#> Equation: not shown, since the responses are smoothed across horizons (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

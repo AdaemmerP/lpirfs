@@ -40,10 +40,17 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul>
@@ -77,10 +84,96 @@
     
     
 <p>This article describes what <code><a href="../reference/lp.html">lp()</a></code> estimates and how it
-computes standard errors and bands, with the limits of each option.</p>
+computes standard errors and bands, with the limits of each option.
+Where one regression gives the response, the equation in the text is
+followed by the regression that <code><a href="../reference/lp.html">lp()</a></code> runs.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://adaemmerp.github.io/lpirfs/">lpirfs</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").</span></span></code></pre></div>
+<div class="section level2">
+<h2 id="where-the-defaults-come-from">Where the defaults come from<a class="anchor" aria-label="anchor" href="#where-the-defaults-come-from"></a>
+</h2>
+<p>Since the first version of lpirfs in 2018, the literature has
+answered many questions that applied work faces. <code><a href="../reference/lp.html">lp()</a></code>
+builds on these results:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Question</th>
+<th>Result</th>
+<th>In <code><a href="../reference/lp.html">lp()</a></code>
+</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>How to identify a recursive shock?</td>
+<td>Local projections and VARs estimate the same responses in
+population, and the shock can be identified within the projection <span class="citation">(<a href="#ref-plagborgmoller2021">Plagborg-Møller and
+Wolf 2021</a>)</span>.</td>
+<td>
+<code><a href="../reference/recursive.html">recursive()</a></code> controls for the variables ordered before
+the shock.</td>
+</tr>
+<tr class="even">
+<td>Which standard errors?</td>
+<td>With enough lags, heteroskedasticity-robust standard errors are
+valid at all horizons, even with persistent data <span class="citation">(<a href="#ref-montielolea2021">Montiel Olea and
+Plagborg-Møller 2021</a>)</span>.</td>
+<td>
+<code>"HC1"</code> is the default where this result applies.</td>
+</tr>
+<tr class="odd">
+<td>When are external instruments valid?</td>
+<td>
+<span class="citation">Stock and Watson (<a href="#ref-stock2018">2018</a>)</span> state the conditions.</td>
+<td>
+<code><a href="../reference/iv.html">iv()</a></code>, with the first-stage F statistic in
+<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>What do nonlinear responses measure?</td>
+<td>If the state reacts to the shock, the responses are those to small
+shocks <span class="citation">(<a href="#ref-goncalves2024">Gonçalves et
+al. 2024</a>)</span>. Responses to positive and negative shocks need
+their own estimator <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>)</span>.</td>
+<td>
+<code><a href="../reference/state.html">state()</a></code> and <code><a href="../reference/asymmetry.html">asymmetry()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>How large is the small-sample bias?</td>
+<td>
+<span class="citation">Herbst and Johannsen (<a href="#ref-herbst2024">2024</a>)</span> derive and correct it. <span class="citation">Li et al. (<a href="#ref-li2024">2024</a>)</span> study
+how it trades off against variance.</td>
+<td><code>estimator = "bias_corrected"</code></td>
+</tr>
+<tr class="even">
+<td>Which bands for the whole response?</td>
+<td>Sup-t bands cover all horizons together <span class="citation">(<a href="#ref-montielolea2019">Montiel Olea and Plagborg-Møller
+2019</a>)</span>. Significance bands test whether the shock has an
+effect at any horizon <span class="citation">(<a href="#ref-inoue2026">Inoue et al. 2026</a>)</span>.</td>
+<td>
+<code>bands = "supt"</code> and
+<code>significance = TRUE</code>
+</td>
+</tr>
+<tr class="odd">
+<td>How to treat staggered treatments?</td>
+<td>Clean controls avoid the bias of two-way fixed effects <span class="citation">(<a href="#ref-dube2025">Dube et al.
+2025</a>)</span>.</td>
+<td><code><a href="../reference/diff_in_diff.html">diff_in_diff()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p><span class="citation">Jordà and Taylor (<a href="#ref-jorda2025">2025</a>)</span> survey the methods. <span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>)</span> compare local projections
+with VARs, and <a href="#recommendations-for-applied-work">Recommendations for applied
+work</a> translates their advice into calls of <code><a href="../reference/lp.html">lp()</a></code>.</p>
+</div>
 <div class="section level2">
 <h2 id="one-regression-per-horizon">One regression per horizon<a class="anchor" aria-label="anchor" href="#one-regression-per-horizon"></a>
 </h2>
@@ -94,14 +187,12 @@ e_{h,t+h}
 </span></p>
 <p>and reports <span class="math inline">\beta_h</span> as the response
 <span class="citation">(<a href="#ref-jorda2005">Jordà 2005</a>)</span>.
-Each horizon uses all observations available to it;
-<code>lp_options(sample = "fixed")</code> uses those of the largest
-horizon throughout.</p>
-<p>The equation of an outcome contains its own lags, the lags of the
-shock (with <code><a href="../reference/recursive.html">recursive()</a></code>: of all variables of the ordering)
-and those of <code>controls</code> and <code>contemporaneous</code>, but
-not the lags of the other outcomes. A response therefore does not depend
-on which other outcomes are in the call:</p>
+Each horizon uses all observations available to it. With
+<code>lp_options(sample = "fixed")</code>, all horizons use those of the
+largest one.</p>
+<p><code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> returns the regression in the notation of
+fixest, where <code>f(y, 0:8)</code> is <span class="math inline">y_{t+h}</span> for <span class="math inline">h = 0,
+\dots, 8</span> and <code>l(y, 1:4)</code> are four lags:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alone</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
@@ -110,7 +201,17 @@ on which other outcomes are in the call:</p>
 <span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  horizons <span class="op">=</span> <span class="fl">8</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">together</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">alone</span><span class="op">)</span></span>
+<span><span class="co">#&gt; f(GDP_gap, 0:8) ~ FF + l(GDP_gap, 1:4) + l(FF, 1:4)</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows it as well, and <a href="verify.html">Check the results</a> runs it with other
+packages.</p>
+<p>The equation of an outcome contains its own lags, the lags of the
+shock (with <code><a href="../reference/recursive.html">recursive()</a></code>: of all variables of the ordering),
+and those of <code>controls</code> and <code>contemporaneous</code>, but
+not the lags of the other outcomes. A response therefore does not depend
+on which other outcomes are in the call:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">together</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span><span class="op">)</span>,</span>
 <span>  shock <span class="op">=</span> <span class="va">FF</span>,</span>
@@ -133,11 +234,11 @@ lag order of the data. Heteroskedasticity-robust standard errors are
 then valid at all horizons, without a correction for serial correlation.
 <code><a href="../reference/lp.html">lp()</a></code> adds no lag beyond <code>lags</code>, so choose it
 generously. <code><a href="../reference/select_lags.html">select_lags()</a></code> chooses it from a VAR by an
-information criterion; inference does not account for that choice.</p>
+information criterion, a choice that inference does not account for.</p>
 <p><code><a href="../reference/lag_lengths.html">lag_lengths()</a></code> sets the number per group: outcome, shock,
-controls and contemporaneous controls. A common case is a high-frequency
-shock entered without its lags:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+controls, and contemporaneous controls. A common case is a
+high-frequency shock entered without its lags:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
@@ -149,6 +250,10 @@ shock entered without its lags:</p>
 <span><span class="co">#&gt; Identification: observed shock FF</span></span>
 <span><span class="co">#&gt; Lags: 4 (shock 0) | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%</span></span>
 <span><span class="co">#&gt; Observations: 189 (h = 0) to 181 (h = 8)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Equation for GDP_gap and FF (fixest syntax, see formula()):</span></span>
+<span><span class="co">#&gt;   f(GDP_gap, 0:8) ~ FF + l(GDP_gap, 1:4)</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
 <p>Without lags of the shock, the regression is not lag-augmented, so
 Newey-West is the default. With <code><a href="../reference/recursive.html">recursive()</a></code>, the variables
@@ -171,14 +276,11 @@ x_{j,t}
   + \text{lags} + e_{h,t+h}
 </span></p>
 <p><span class="math inline">\beta_h</span> is the response to a shock
-that moves <span class="math inline">x_s</span> by one unit on impact;
-in population it equals that of a VAR with the same ordering <span class="citation">(<a href="#ref-plagborgmoller2021">Plagborg-Møller and
-Wolf 2021</a>)</span>. With <code>method = "jorda"</code>, the responses
-are the coefficients on the first lags times the Cholesky shock matrix
-of a VAR with the same lags <span class="citation">(<a href="#ref-jorda2005">Jordà 2005</a>)</span>; the uncertainty of the
-shock matrix is not in the standard errors. In a sample the two methods
-differ little relative to the standard errors:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+that moves <span class="math inline">x_s</span> by one unit on impact.
+In population it equals that of a VAR with the same ordering <span class="citation">(<a href="#ref-plagborgmoller2021">Plagborg-Møller and
+Wolf 2021</a>)</span>. For the third variable of an ordering, the
+regression includes the first two in <span class="math inline">t</span>:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">controls</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
@@ -186,7 +288,16 @@ differ little relative to the standard errors:</p>
 <span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
 <span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">jorda</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">controls</span>, outcome <span class="op">=</span> <span class="va">GDP_gap</span>, shock <span class="op">=</span> <span class="va">FF</span><span class="op">)</span></span>
+<span><span class="co">#&gt; f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, </span></span>
+<span><span class="co">#&gt;     1:4) + l(FF, 1:4)</span></span></code></pre></div>
+<p>With <code>method = "jorda"</code>, the responses are the
+coefficients on the first lags times the Cholesky shock matrix of a VAR
+with the same lags <span class="citation">(<a href="#ref-jorda2005">Jordà 2005</a>)</span>. The uncertainty of the
+shock matrix is not in the standard errors. In a sample the two methods
+differ little relative to the standard errors:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">jorda</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
 <span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
@@ -202,15 +313,29 @@ differ little relative to the standard errors:</p>
 <span><span class="co">#&gt; 0.0008363 0.0360200 0.1127307 0.1344389 0.1805742 0.4182922</span></span></code></pre></div>
 <p><strong>Instrumental variables.</strong> <code><a href="../reference/iv.html">iv()</a></code>
 instruments <code>shock</code> by two-stage least squares <span class="citation">(<a href="#ref-stock2018">Stock and Watson
-2018</a>)</span>. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports the first-stage F
-statistic for each horizon; a small value signals weak instruments.</p>
+2018</a>)</span>. The regression has a second part for the first
+stage:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">ag_data</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="va">GDP</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">Gov</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
+<span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/iv.html">iv</a></span><span class="op">(</span><span class="va">Gov_shock_mean</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; f(GDP, 0:12) ~ l(GDP, 1:4) + l(Gov, 1:4) + l(Gov_shock_mean, </span></span>
+<span><span class="co">#&gt;     1:4) | Gov ~ Gov_shock_mean</span></span></code></pre></div>
+<p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports the first-stage F statistic for each
+horizon. A small value signals weak instruments.</p>
 </div>
 <div class="section level2">
 <h2 id="transformations-of-the-outcome">Transformations of the outcome<a class="anchor" aria-label="anchor" href="#transformations-of-the-outcome"></a>
 </h2>
 <p><code>transform</code> sets the left-hand side: <code>"level"</code>
 is <span class="math inline">y_{t+h}</span>, <code>"long_diff"</code> is
-<span class="math inline">y_{t+h} - y_{t-1}</span> and
+<span class="math inline">y_{t+h} - y_{t-1}</span>, and
 <code>"cumulative"</code> is <span class="math inline">y_t + \dots +
 y_{t+h}</span>.</p>
 <p><code>"long_diff"</code> is the long-difference local projection of
@@ -220,9 +345,9 @@ first differences, <span class="math inline">\Delta y_{t-1}, \dots,
 In panels the differences are taken within units. With
 <code>"level"</code>, <span class="math inline">y_{t-1}</span> is a
 regressor, so its response is that of the long difference with lags in
-levels; the two differ in the conditioning set, not in what they
+levels. The two differ in the conditioning set, not in what they
 estimate.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
@@ -239,7 +364,7 @@ control, and <code>"long_diff"</code> is not available with
 <h2 id="standard-errors">Standard errors<a class="anchor" aria-label="anchor" href="#standard-errors"></a>
 </h2>
 <p>With <code>vcov = NULL</code>, <code><a href="../reference/lp.html">lp()</a></code> chooses the standard
-errors from the model; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows which:</p>
+errors from the model, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows which:</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -273,14 +398,14 @@ with <code>recursive(method = "jorda")</code>
 </tr>
 </tbody>
 </table>
-<p>The first row is the lag-augmented local projection; for
+<p>The first row is the lag-augmented local projection. For
 <code><a href="../reference/iv.html">iv()</a></code> it also needs instruments that the lags cannot
 predict. With <code><a href="../reference/state.html">state()</a></code>, the effect of the shock can depend
 on future states, so Newey-West is the default.
 <code>lp_options(nw_lag = ...)</code> fixes the bandwidth.</p>
 <p>Panels also offer <code>"twoway"</code>, by unit and period <span class="citation">(<a href="#ref-cameron2011">Cameron et al.
-2011</a>)</span>, <code>"DK"</code> <span class="citation">(<a href="#ref-driscoll1998">Driscoll and Kraay 1998</a>)</span> and
-<code>"NW"</code> within units; <code>lp_options(cluster = ...)</code>
+2011</a>)</span>, <code>"DK"</code> <span class="citation">(<a href="#ref-driscoll1998">Driscoll and Kraay 1998</a>)</span>, and
+<code>"NW"</code> within units. <code>lp_options(cluster = ...)</code>
 clusters by another variable. Small-sample corrections follow
 <code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code>. With <code>shock_size = "sd"</code>, the
 estimated standard deviation is treated as known.</p>
@@ -293,16 +418,31 @@ Without <code>transition</code>, its expression is the weight <span class="math 
 logical condition. With <code>transition = "logistic"</code>, the weight
 is <span class="math inline">F_t = 1 / (1 + \exp(-\gamma x_t))</span>,
 so high values of <code>x</code> belong to the second regime,
-<code>labels[2]</code>; <code>x</code> is not standardized. The weight
+<code>labels[2]</code>. <code>x</code> is not standardized. The weight
 is lagged by one period by default. The shock and all regressors except
 the constant are interacted with <span class="math inline">1 -
-F_t</span> and <span class="math inline">F_t</span>;
-<code>difference = TRUE</code> adds the difference between the
+F_t</span> and <span class="math inline">F_t</span>, so the regression
+has each regressor once per regime:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">ag_data</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="va">GDP</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">Gov_shock_mean</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">8</span>,</span>
+<span>  state <span class="op">=</span> <span class="fu"><a href="../reference/state.html">state</a></span><span class="op">(</span><span class="va">GDP_MA</span> <span class="op">&gt;</span> <span class="fl">0.8</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame</a></span><span class="op">(</span><span class="va">fit</span>, h <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "GDP_h4"                  "Gov_shock_mean[low]"    </span></span>
+<span><span class="co">#&gt; [3] "Gov_shock_mean[high]"    "GDP_l1[low]"            </span></span>
+<span><span class="co">#&gt; [5] "GDP_l1[high]"            "Gov_shock_mean_l1[low]" </span></span>
+<span><span class="co">#&gt; [7] "Gov_shock_mean_l1[high]"</span></span></code></pre></div>
+<p><code>difference = TRUE</code> adds the difference between the
 regimes.</p>
 <p>If the state itself responds to the shock, the responses are those to
 small shocks only <span class="citation">(<a href="#ref-goncalves2024">Gonçalves et al. 2024</a>)</span>. The filters
-<code><a href="../reference/hp_cycle.html">hp_cycle()</a></code>, <code><a href="../reference/hp_cycle.html">hp_cycle_onesided()</a></code> and
-<code><a href="../reference/hamilton_cycle.html">hamilton_cycle()</a></code> build state variables; the last two use
+<code><a href="../reference/hp_cycle.html">hp_cycle()</a></code>, <code><a href="../reference/hp_cycle.html">hp_cycle_onesided()</a></code>, and
+<code><a href="../reference/hamilton_cycle.html">hamilton_cycle()</a></code> build state variables. The last two use
 only past values.</p>
 </div>
 <div class="section level2">
@@ -310,20 +450,33 @@ only past values.</p>
 </h2>
 <p><code><a href="../reference/asymmetry.html">asymmetry()</a></code> lets the response to an observed shock <span class="math inline">x</span> differ between positive and negative
 shocks. Each regression has <span class="math inline">x_t</span>, its
-positive part <span class="math inline">\max(x_t, 0)</span> and the lags
-of both <span class="citation">(<a href="#ref-goncalves2021">Gonçalves
-et al. 2021</a>, Proposition 5.1)</span>:</p>
+positive part <span class="math inline">\max(x_t, 0)</span>, and the
+lags of both <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>, Proposition
+5.1)</span>:</p>
 <p><span class="math display">
 y_{t+h} = a_h + p_h x_t + q_h \max(x_t, 0) + \text{lags} + u_{t+h}.
 </span></p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
+<span>  <span class="va">ag_data</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="va">GDP</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">Gov_shock_mean</span>,</span>
+<span>  lags <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fl">8</span>,</span>
+<span>  asymmetry <span class="op">=</span> <span class="fu"><a href="../reference/asymmetry.html">asymmetry</a></span><span class="op">(</span>response <span class="op">=</span> <span class="st">"conditional"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; f(GDP, 0:8) ~ Gov_shock_mean + pmax(Gov_shock_mean, 0) + l(GDP, </span></span>
+<span><span class="co">#&gt;     1:2) + l(Gov_shock_mean, 1:2) + l(pmax(Gov_shock_mean, 0), </span></span>
+<span><span class="co">#&gt;     1:2)</span></span></code></pre></div>
 <p>The same regression with the positive and the negative part of the
 shock gives two coefficients, <span class="math inline">p_h + q_h</span>
-and <span class="math inline">p_h</span>. <span class="citation">Tenreyro and Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span> report these;
-<code>response = "conditional"</code> does the same. With an i.i.d.
-shock they are the responses to an increase of 1 given that the shock is
-positive or negative <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>, Remark 2)</span>,
-not the effect of a positive or a negative shock averaged over the
-history.</p>
+and <span class="math inline">p_h</span>. <span class="citation">Tenreyro and Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span> report these, and so does
+<code>response = "conditional"</code>. With an i.i.d. shock they are the
+responses to an increase of 1 given that the shock is positive or
+negative <span class="citation">(<a href="#ref-goncalves2021">Gonçalves
+et al. 2021</a>, Remark 2)</span>, not the effect of a positive or a
+negative shock averaged over the history.</p>
 <p>The default, <code>response = "unconditional"</code>, is that average
 effect of a shock of size <span class="math inline">\delta</span>, <span class="math inline">p_h \delta + q_h A(\delta)</span>, with <span class="math inline">A(\delta)</span> the mean of <span class="math inline">\max(x_t + \delta, 0) - \max(x_t, 0)</span> over the
 dates of the regression at <span class="math inline">h = 0</span> <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021,
@@ -332,17 +485,14 @@ and, with <code>difference = TRUE</code>, their sum, which is zero if
 the response is symmetric <span class="citation">(<a href="#ref-kilian2011">Kilian and Vigfusson 2011</a>)</span>. Unlike a
 linear response, it depends on the size of the shock, so <span class="math inline">\delta</span> should lie within the range of the
 data.</p>
-<p>The standard errors include the estimation of <span class="math inline">A(\delta)</span>. Its influence function adds <span class="math inline">q_h (a_t - A) / n</span> at each date of the sample
-of <span class="math inline">A</span>, with <span class="math inline">a_t = \max(x_t + \delta, 0) - \max(x_t, 0)</span>;
-without it, the standard errors at short horizons are too small when the
-positive part has a large effect. The error of the regression at horizon
-<span class="math inline">h</span> and the terms <span class="math inline">a_s</span> of the following <span class="math inline">h</span> periods depend on the same shocks. But the
-shock net of the other regressors is a function of <span class="math inline">x_t</span> alone with mean zero, so the scores of
-the regression are uncorrelated with each other and with the terms <span class="math inline">a_s</span>. The default heteroskedasticity-robust
-standard errors therefore remain valid, as with lag augmentation. In
-5000 samples of the first design of <span class="citation">Gonçalves et
-al. (<a href="#ref-goncalves2021">2021, sec. 6.1</a>)</span>, they cover
-more often than Newey-West with bandwidth <span class="math inline">h</span>, whose coverage falls at long horizons (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_asymmetry.R" class="external-link">data-raw/sim_asymmetry.R</a>):</p>
+<p>The standard errors include the estimation of <span class="math inline">A(\delta)</span>. Without it, they would be too
+small at short horizons when the positive part has a large effect.
+Heteroskedasticity-robust standard errors remain valid, as with lag
+augmentation: the shock net of the other regressors depends on <span class="math inline">x_t</span> alone and has mean zero, so the scores of
+the regression are uncorrelated over time. In 5000 samples of the first
+design of <span class="citation">Gonçalves et al. (<a href="#ref-goncalves2021">2021, sec. 6.1</a>)</span>, they cover more
+often than Newey-West with bandwidth <span class="math inline">h</span>,
+whose coverage falls at long horizons (<a href="https://github.com/adaemmerp/lpirfs/blob/master/data-raw/sim_asymmetry.R" class="external-link">data-raw/sim_asymmetry.R</a>):</p>
 <table class="table">
 <caption>Coverage of 90% bands, mean over horizons 0 to 12 and the three
 responses</caption>
@@ -370,12 +520,12 @@ responses</caption>
 </tbody>
 </table>
 <p>The unconditional response is consistent only for an i.i.d. shock
-with the right lag order; for a serially correlated shock no local
+with the right lag order. For a serially correlated shock, no local
 projection recovers it <span class="citation">(<a href="#ref-goncalves2021">Gonçalves et al. 2021, sec. 5</a>)</span>.
 <code><a href="../reference/lp.html">lp()</a></code> warns when the first-order autocorrelation of the
 shock lies outside <span class="math inline">\pm 2/\sqrt{T}</span>, a
 test at about 5%. <code><a href="../reference/asymmetry.html">asymmetry()</a></code> is available for time series
-with an observed shock and least squares; <a href="replications.html">Replications</a> compares it with the code of
+with an observed shock and least squares. <a href="replications.html">Replications</a> compares it with the code of
 <span class="citation">Tenreyro and Thwaites (<a href="#ref-tenreyro2016">2016</a>)</span>.</p>
 </div>
 <div class="section level2">
@@ -385,7 +535,7 @@ with an observed shock and least squares; <a href="replications.html">Replicatio
 unit and period, and leads and lags are formed on the time variable
 within units. Each unit needs a row for every period between its first
 and last, with <code>NA</code> for missing values.</p>
-<p>The fixed effects are partialed out of the outcome, the regressors
+<p>The fixed effects are partialed out of the outcome, the regressors,
 and the instruments, with group means for one dimension and
 <code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code> <span class="citation">(<a href="#ref-berge2018">Bergé 2018</a>)</span> for two, so the responses
 equal those of a regression with dummies. As in fixest, rows alone in
@@ -395,7 +545,7 @@ coefficients but would count in the small-sample factors.</p>
 separated from time fixed effects. Use <code>fe = "individual"</code>,
 possibly with Driscoll-Kraay standard errors, which allow for
 correlation across units:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim_panel</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">y</span>,</span>
@@ -404,7 +554,9 @@ correlation across units:</p>
 <span>  horizons <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  panel <span class="op">=</span> <span class="fu"><a href="../reference/panel.html">panel</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">year</span>, fe <span class="op">=</span> <span class="st">"individual"</span><span class="op">)</span>,</span>
 <span>  vcov <span class="op">=</span> <span class="st">"DK"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; f(y, 0:8) ~ a + l(y, 1:2) + l(a, 1:2) | id</span></span></code></pre></div>
 <p>With few periods, unit fixed effects and lags of the outcome bias the
 estimates <span class="citation">(<a href="#ref-nickell1981">Nickell
 1981</a>)</span>.</p>
@@ -426,7 +578,7 @@ whose outcome from <span class="math inline">t - 1</span> to <span class="math i
 earlier never serve as controls, which avoids the negative weights of
 two-way fixed effects under staggered treatment <span class="citation">(<a href="#ref-dube2025">Dube et al. 2025, sec.
 2</a>)</span>.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim_did</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">y</span>,</span>
@@ -435,9 +587,9 @@ two-way fixed effects under staggered treatment <span class="citation">(<a href=
 <span>  panel <span class="op">=</span> <span class="fu"><a href="../reference/panel.html">panel</a></span><span class="op">(</span><span class="va">unit</span>, <span class="va">time</span>, fe <span class="op">=</span> <span class="st">"time"</span><span class="op">)</span>,</span>
 <span>  identify <span class="op">=</span> <span class="fu"><a href="../reference/diff_in_diff.html">diff_in_diff</a></span><span class="op">(</span>pre <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 <p>The horizons <span class="math inline">-\text{pre}, \dots, -2</span>
 are consistent with parallel trends if they are near zero, but do not
 prove them. The estimates are causal under no anticipation and parallel
@@ -448,28 +600,28 @@ gives a weighted average of the effects of the treatment cohorts with
 positive weights (eq. 10). <code>weights = "equal"</code> gives the
 average effect on the treated, by regression adjustment on the clean
 controls (Sections 3.3 and 4.1.1). The two agree when all cohorts have
-the same effect; otherwise equal weights cost precision.</p>
+the same effect. Otherwise equal weights cost precision.</p>
 <p><strong>Baseline.</strong> <code>baseline = 1</code> compares with
-<span class="math inline">y_{t-1}</span>; <code>baseline = k</code> or
-<code>"all"</code> with the mean of the last <code>k</code> or all
+<span class="math inline">y_{t-1}</span>, and <code>baseline = k</code>
+or <code>"all"</code> with the mean of the last <code>k</code> or all
 earlier periods (Section 3.4). This can be more precise with a less
 persistent outcome but needs parallel trends over a longer period.
 Choose it before looking at the estimates.</p>
-<p><strong>Controls.</strong> <code>lags</code>, <code>controls</code>
-and <code>contemporaneous</code> work as in other models; controls must
+<p><strong>Controls.</strong> <code>lags</code>, <code>controls</code>,
+and <code>contemporaneous</code> work as in other models. Controls must
 not respond to the treatment.</p>
 <p><strong>Treatment that switches on and off.</strong> With
 <code>stable_after = L</code>, the effect of a change is assumed
 constant after <span class="math inline">L</span> periods. A unit is
 clean if its treatment did not change in the <span class="math inline">L</span> periods before <span class="math inline">t</span> and, by default, does not change up to
-<span class="math inline">t + h</span>; <code>future</code> and
+<span class="math inline">t + h</span>. <code>future</code> and
 <code>control</code> relax these conditions (see <a href="../reference/diff_in_diff.html"><code>?diff_in_diff</code></a>).
 <span class="citation">Acemoglu et al. (<a href="#ref-acemoglu2019">2019</a>)</span> argue that conditioning on
 treatment after <span class="math inline">t</span> can bias the estimate
 when units select into treatment, and <span class="citation">Dube et al.
 (<a href="#ref-dube2025">2025, fig. 4</a>)</span> show both
 versions.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim_did</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">z</span>,</span>
@@ -481,20 +633,20 @@ versions.</p>
 <span>    stable_after <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><strong>Standard errors.</strong> They cluster by unit; with equal
+<p><strong>Standard errors.</strong> They cluster by unit. With equal
 weights they come from the influence function of the regression
 adjustment. <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code>bands = "supt"</code> work as
 for other models, and <code>pooled = TRUE</code> adds the average
 effects before and after the treatment (Section 3.5).</p>
 <p><strong>Few treated clusters.</strong> Clustered standard errors rest
-on the clusters with treated units and those with controls; when either
-is small, they can be far too small <span class="citation">(<a href="#ref-mackinnon2017">MacKinnon and Webb 2017</a>, <a href="#ref-mackinnon2018">2018</a>)</span>. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> shows
+on the clusters with treated units and those with controls. When either
+number is small, they can be far too small <span class="citation">(<a href="#ref-mackinnon2017">MacKinnon and Webb 2017</a>, <a href="#ref-mackinnon2018">2018</a>)</span>. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> shows
 both counts per horizon, and <code><a href="../reference/lp.html">lp()</a></code> notes horizons below 4.
 With <code>weights = "variance"</code>,
 <code>inference = "bootstrap"</code> uses the wild cluster bootstrap
 (see below). Here only three units of <code>sim_did</code> are
 treated:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">treated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">sim_did</span><span class="op">$</span><span class="va">treat</span>, <span class="va">sim_did</span><span class="op">$</span><span class="va">unit</span>, <span class="va">max</span><span class="op">)</span></span>
 <span><span class="va">few</span> <span class="op">&lt;-</span> <span class="va">sim_did</span><span class="op">[</span><span class="va">sim_did</span><span class="op">$</span><span class="va">unit</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">treated</span><span class="op">)</span><span class="op">[</span><span class="va">treated</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">analytic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
@@ -543,7 +695,7 @@ equally weighted estimate equals <span class="citation">Callaway and
 Sant’Anna (<a href="#ref-callaway2021">2021</a>)</span> with
 not-yet-treated controls, aggregated by event time, and the
 variance-weighted one a stacked regression as in <span class="citation">Cengiz et al. (<a href="#ref-cengiz2019">2019</a>)</span>, as <span class="citation">Dube
-et al. (<a href="#ref-dube2025">2025, sec. 3.7</a>)</span> show; the
+et al. (<a href="#ref-dube2025">2025, sec. 3.7</a>)</span> show. The
 tests of lpirfs check both.</p>
 </div>
 <div class="section level2">
@@ -607,7 +759,7 @@ and estimates their covariance with Newey-West and bandwidth
 <code>horizons</code> <span class="citation">(<a href="#ref-inoue2026">Inoue et al. 2026, sec. 5.1</a>)</span>.
 <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> returns it, scaled so that its diagonal is
 <code>std.error^2</code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
@@ -631,7 +783,7 @@ horizons, from 10,000 normal draws with this correlation and a fixed
 seed of their own, so they are reproducible and leave the session’s
 random numbers alone. The critical value lies between the pointwise one
 and Bonferroni’s.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">GDP_gap</span>, <span class="va">Infl</span>, <span class="va">FF</span><span class="op">)</span>,</span>
@@ -642,17 +794,17 @@ and Bonferroni’s.</p>
 <span>  bands <span class="op">=</span> <span class="st">"supt"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p><strong>Significance bands</strong> <span class="citation">(<a href="#ref-inoue2026">Inoue et al. 2026, sec. 6</a>)</span> ask whether
 the shock could have had no effect at any horizon. They are drawn around
-zero; if the response leaves its band at any horizon, this hypothesis is
+zero. If the response leaves its band at any horizon, this hypothesis is
 rejected at level <span class="math inline">1 -</span>
 <code>level</code>. Their standard error is that under the hypothesis,
 with Newey-West and bandwidth <code>horizons</code>, and the critical
 value is Bonferroni’s over the horizons.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, significance <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>In short samples the test rejects too often: about 10% at a nominal
 5% with 100 observations in the authors’ simulations (Section 6.3). The
 bands are available for time series with an observed shock,
@@ -668,14 +820,14 @@ persistent effects. <span class="citation">Herbst and Johannsen (<a href="#ref-h
 on the responses at earlier horizons and the autocovariances of the
 controls. Their correction (eq. 11) removes it horizon by horizon,
 leaving the impact response as it is.
-<code>estimator = "bias_corrected"</code> applies it; with
+<code>estimator = "bias_corrected"</code> applies it. With
 <code><a href="../reference/recursive.html">recursive()</a></code> the controls include the variables ordered
 before the shock, as in the code of <span class="citation">Montiel Olea
 et al. (<a href="#ref-montielolea2026">2026</a>)</span>. Standard
-errors, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and all bands stay those of the ordinary
+errors, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, and all bands stay those of the ordinary
 local projection, and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> keeps the uncorrected
 responses:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
@@ -700,9 +852,9 @@ responses:</p>
 <ul>
 <li>Bias from a misspecified model, such as too few lags, remains <span class="citation">(<a href="#ref-montielolea2026">Montiel Olea et al.
 2026, sec. IV.B</a>)</span>.</li>
-<li>It adds variance; neither estimate has the lower mean squared error
-throughout <span class="citation">(<a href="#ref-herbst2024">Herbst and
-Johannsen 2024, sec. 3.3</a>)</span>.</li>
+<li>It adds variance, and neither estimate has the lower mean squared
+error throughout <span class="citation">(<a href="#ref-herbst2024">Herbst and Johannsen 2024, sec.
+3.3</a>)</span>.</li>
 <li>It needs <code>lags &gt;= 1</code> and
 <code>deterministic = "constant"</code>, and is available for time
 series with an observed shock or
@@ -738,10 +890,10 @@ be symmetric and corrects part of the small-sample bias.</li>
 until the bands contain the t statistics of a response at all horizons
 together in a share <code>level</code> of the samples <span class="citation">(<a href="#ref-montielolea2019">Montiel Olea and
 Plagborg-Møller 2019</a>, Algorithm 2)</span>. Estimates, standard
-errors and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> stay analytic. Call
-<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first; <code>threads</code> runs the samples in
+errors, and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> stay analytic. Call
+<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> first. <code>threads</code> runs the samples in
 parallel without changing the result:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
@@ -757,7 +909,7 @@ parallel without changing the result:</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-22-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Limits:</p>
 <ul>
 <li>The lag length is taken as fixed, also with
@@ -771,7 +923,7 @@ volatility the bands can be too narrow <span class="citation">(<a href="#ref-gon
 <li>It needs an observed shock or <code><a href="../reference/recursive.html">recursive()</a></code>, the same
 number of lags (at least one) for all variables,
 <code>deterministic = "constant"</code>, no gaps, and no
-<code><a href="../reference/state.html">state()</a></code>, <code><a href="../reference/iv.html">iv()</a></code> or
+<code><a href="../reference/state.html">state()</a></code>, <code><a href="../reference/iv.html">iv()</a></code>, or
 <code>estimator = "smooth"</code>.</li>
 </ul>
 <p>In the simulations of <span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026, sec. VI.D</a>)</span>, bootstrap bands
@@ -803,7 +955,7 @@ eq. 19)</span>.</li>
 </ol>
 <p>The band is the set of values not rejected, found by search and
 bisection as in boottest <span class="citation">(<a href="#ref-roodman2019">Roodman et al. 2019, sec. 3.5</a>)</span>. The
-same signs serve all horizons, outcomes and pooled windows.</p>
+same signs serve all horizons, outcomes, and pooled windows.</p>
 <ul>
 <li>With <span class="math inline">G</span> clusters and <span class="math inline">2^G</span> at most <code>boot_reps</code>,
 <code><a href="../reference/lp.html">lp()</a></code> uses all sign vectors, so the bands do not depend on
@@ -816,9 +968,9 @@ samples <span class="citation">(<a href="#ref-webb2023">Webb
 <li>With few treated clusters the bootstrap is cautious: reliable with
 at least 7 treated and 7 control clusters, too wide below that and
 misleading below 4 <span class="citation">(<a href="#ref-mackinnon2017">MacKinnon and Webb 2017, 248</a>)</span>.
-Bands can be infinite; <code><a href="../reference/lp.html">lp()</a></code> says so. With one treated
+Bands can be infinite, and <code><a href="../reference/lp.html">lp()</a></code> says so. With one treated
 cluster no method is reliable.</li>
-<li>Estimates, standard errors and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> stay analytic;
+<li>Estimates, standard errors, and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> stay analytic.
 <code>bands = "supt"</code> is not available.</li>
 <li>It needs an observed shock or
 <code>diff_in_diff(weights = "variance")</code>,
@@ -837,12 +989,12 @@ of cubic B-splines in the horizon, estimated by generalized ridge
 regression <span class="citation">(<a href="#ref-barnichon2019">Barnichon and Brownlees 2019</a>)</span>. The
 penalty on differences of order <code>smooth_order</code> (default 3)
 pulls the response towards a polynomial of degree
-<code>smooth_order</code> <span class="math inline">- 1</span>;
+<code>smooth_order</code> <span class="math inline">- 1</span>.
 <code>lambda = 0</code> gives the ordinary local projection. Only the
 response is smoothed, not the controls. Cross-validation over blocks of
-shock dates chooses <code>lambda</code>; <code><a href="../reference/lp_options.html">lp_options()</a></code> sets
-the grid, the blocks and the order.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+shock dates chooses <code>lambda</code>, and <code><a href="../reference/lp_options.html">lp_options()</a></code>
+sets the grid, the blocks, and the order.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">us_macro</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="va">yg</span>,</span>
@@ -859,9 +1011,10 @@ the grid, the blocks and the order.</p>
 <span><span class="co">#&gt; Estimator: smooth local projections, order 3 | lambda 0.0178 (5-fold cross-validation over 35 values)</span></span>
 <span><span class="co">#&gt; Bands and standard errors: ordinary local projections</span></span>
 <span><span class="co">#&gt; Observations: 190 (h = 0) to 170 (h = 20)</span></span>
+<span><span class="co">#&gt; Equation: not shown, since the responses are smoothed across horizons (see model.frame())</span></span>
 <span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="methods_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<p><img src="methods_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 <p>Smoothing trades variance for bias. It can lower the mean squared
 error considerably when the true response is smooth <span class="citation">(<a href="#ref-barnichon2019">Barnichon and Brownlees
 2019, sec. III</a>)</span>, but bands around a shrunk estimate have no
@@ -879,9 +1032,9 @@ or with significance bands.</p>
 <h2 id="recommendations-for-applied-work">Recommendations for applied work<a class="anchor" aria-label="anchor" href="#recommendations-for-applied-work"></a>
 </h2>
 <p><span class="citation">Montiel Olea et al. (<a href="#ref-montielolea2026">2026, sec. VII</a>)</span> close with
-recommendations; in terms of <code><a href="../reference/lp.html">lp()</a></code>:</p>
+recommendations. In terms of <code><a href="../reference/lp.html">lp()</a></code>:</p>
 <ul>
-<li>Local projections have low bias and high variance; VARs with few
+<li>Local projections have low bias and high variance, VARs with few
 lags the opposite. Only local projections, or VARs with very many lags,
 give intervals with accurate coverage across many data generating
 processes (recommendations b and d).</li>
@@ -900,7 +1053,7 @@ or better bootstrap bands (recommendation h):
 <code>inference = "bootstrap"</code>.</li>
 </ul>
 <p>The last recommendation as a call:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">interest_rules_var_data</span>,</span>
@@ -921,19 +1074,25 @@ or better bootstrap bands (recommendation h):
 <span><span class="co">#&gt; Bands and standard errors: ordinary local projections</span></span>
 <span><span class="co">#&gt; Bootstrap: 200 replications, VAR(4) with Pope correction, residuals drawn i.i.d.</span></span>
 <span><span class="co">#&gt; Observations: 189 (h = 0) to 177 (h = 12)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Equation for GDP_gap and FF, 1 of 3 (fixest syntax, see formula()):</span></span>
+<span><span class="co">#&gt;   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +</span></span>
+<span><span class="co">#&gt;     l(FF, 1:4)</span></span>
+<span><span class="co">#&gt;   Gives the response before the bias correction.</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
 <p>The bias correction and the bootstrap are not the default: for time
 series, they cover only observed shocks and recursive identification,
 the correction adds variance, and the bootstrap takes longer and depends
-on random numbers. (The default is 1000 samples; 200 keep this article
+on random numbers. (The default is 1000 samples. 200 keep this article
 quick.)</p>
 </div>
 <div class="section level2">
 <h2 id="what-lp-does-not-return">What <code>lp()</code> does not return<a class="anchor" aria-label="anchor" href="#what-lp-does-not-return"></a>
 </h2>
 <p>The result holds the responses, not the coefficients of the lags and
-controls; estimate one horizon with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> to see them
-(<code><a href="../reference/lp.html">?lp</a></code> has an example). With a binary outcome,
+controls. To see them, estimate one horizon with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and
+the data from <code><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame()</a></code>, as in <a href="verify.html">Check the results</a>. With a binary outcome,
 <code><a href="../reference/lp.html">lp()</a></code> estimates a linear probability model.</p>
 </div>
 <div class="section level2">
@@ -1031,6 +1190,12 @@ Response Functions.”</span> <em>Review of Economics and Statistics</em>
 Kilian, L., and R. J. Vigfusson. 2011. <span>“Are the Responses of the
 <span>U.S.</span> Economy Asymmetric in Energy Price Increases and
 Decreases?”</span> <em>Quantitative Economics</em> 2 (3): 419–53. <a href="https://doi.org/10.3982/QE99" class="external-link">https://doi.org/10.3982/QE99</a>.
+</div>
+<div id="ref-li2024" class="csl-entry">
+Li, D., M. Plagborg-Møller, and C. K. Wolf. 2024. <span>“Local
+Projections Vs. <span>VARs</span>: Lessons from Thousands of
+<span>DGPs</span>.”</span> <em>Journal of Econometrics</em> 244 (2):
+105722.
 </div>
 <div id="ref-mackinnon2023" class="csl-entry">
 MacKinnon, J. G., M. Ø. Nielsen, and M. D. Webb. 2023.

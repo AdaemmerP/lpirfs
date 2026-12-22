@@ -64,5 +64,10 @@ lp(
 #> Identification: recursive (contemporaneous controls), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 177 (h = 12)
+#> 
+#> Equation for GDP_gap and FF, 1 of 9 (fixest syntax, see formula()):
+#>   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +
+#>     l(FF, 1:4)
+#> 
 #> Use summary(), tidy() or autoplot() to inspect the results.
 ```

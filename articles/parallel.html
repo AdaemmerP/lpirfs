@@ -40,10 +40,17 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul>
@@ -98,17 +105,17 @@ you decide how to use the cores.</p>
 <tr class="odd">
 <td>Linear algebra</td>
 <td>those of R’s BLAS library: one for the reference BLAS, several for
-OpenBLAS, Intel MKL or Apple’s Accelerate</td>
+OpenBLAS, Intel MKL, or Apple’s Accelerate</td>
 </tr>
 <tr class="even">
 <td>Fixed effects in panels (<code><a href="https://lrberge.github.io/fixest/reference/demean.html" class="external-link">fixest::demean()</a></code>)</td>
-<td>half of the cores by default; set with
+<td>half of the cores by default, set with
 <code><a href="https://lrberge.github.io/fixest/reference/setFixest_nthreads.html" class="external-link">fixest::setFixest_nthreads()</a></code>
 </td>
 </tr>
 <tr class="odd">
 <td><code>inference = "bootstrap"</code></td>
-<td>one by default; set with <code>lp_options(threads = )</code>
+<td>one by default, set with <code>lp_options(threads = )</code>
 </td>
 </tr>
 </tbody>

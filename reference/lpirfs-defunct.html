@@ -37,10 +37,17 @@ series: pak::pak(&quot;lpirfs@0.2.6&quot;)."><meta property="og:image" content="
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="../articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="../articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="../articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="../articles/parallel.html">Parallel computing</a></li>
   </ul></li>
@@ -119,6 +126,7 @@ series: <code>pak::pak("lpirfs@0.2.6")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Identification: recursive (Jorda 2005), GDP_gap -&gt; Infl -&gt; FF</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 189 (h = 0) to 178 (h = 12)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the responses combine coefficients with the shock matrix</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Instead of lp_lin_iv()</span></span></span>
@@ -133,6 +141,10 @@ series: <code>pak::pak("lpirfs@0.2.6")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Identification: observed shock Gov_shock_mean</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 234 (h = 0) to 214 (h = 20)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation for Gov and Gov_shock_mean, 1 of 3 (fixest syntax, see formula()):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   f(Gov, 0:20) ~ Gov_shock_mean + l(Gov, 1:4) + l(Gov_shock_mean, 1:4)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Instead of lp_nl()</span></span></span>
@@ -153,6 +165,7 @@ series: <code>pak::pak("lpirfs@0.2.6")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = as.numeric(scale(hp_cycle(Infl, lambda = 1600))), lagged 1 period</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 189 (h = 0) to 178 (h = 12)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the responses combine coefficients with the shock matrix</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Instead of lp_nl_iv()</span></span></span>
@@ -174,6 +187,7 @@ series: <code>pak::pak("lpirfs@0.2.6")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = GDP_MA - 0.8, lagged 1 period</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 234 (h = 0) to 214 (h = 20)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the regime weights are not a column of the data (see model.frame())</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Instead of lp_lin_panel()</span></span></span>
@@ -190,6 +204,10 @@ series: <code>pak::pak("lpirfs@0.2.6")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Panel: 20 units, 1961 to 2020 | Fixed effects: unit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 2 | Standard errors: Driscoll-Kraay (bandwidth h) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 1160 (h = 0) to 760 (h = 20)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation for y and x (fixest syntax, see formula()):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   f(y, 0:20) ~ x + l(y, 1:2) + l(x, 1:2) | id</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Instead of lp_nl_panel()</span></span></span>
@@ -212,6 +230,7 @@ series: <code>pak::pak("lpirfs@0.2.6")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lags: 2 | Standard errors: Driscoll-Kraay (bandwidth h) | Bands: 68%, 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = w, lagged 1 period</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 1160 (h = 0) to 760 (h = 20)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Equation: not shown, since the regime weights are not a column of the data (see model.frame())</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use summary(), tidy() or autoplot() to inspect the results.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Instead of plot_lin()</span></span></span>

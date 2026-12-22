@@ -43,10 +43,17 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a></li>
-    <li><a class="dropdown-item" href="articles/migration.html">Migrating to lpirfs 1.0</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Learn</h6></li>
+    <li><a class="dropdown-item" href="articles/verify.html">Check the results</a></li>
+    <li><a class="dropdown-item" href="articles/design.html">Design</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods and evidence</h6></li>
     <li><a class="dropdown-item" href="articles/methods.html">Methods</a></li>
     <li><a class="dropdown-item" href="articles/replications.html">Replications with lpirfs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Practical use</h6></li>
+    <li><a class="dropdown-item" href="articles/migration.html">Migrating to lpirfs 1.0</a></li>
     <li><a class="dropdown-item" href="articles/performance.html">Performance</a></li>
     <li><a class="dropdown-item" href="articles/parallel.html">Parallel computing</a></li>
   </ul>
@@ -73,29 +80,14 @@
 </div>
 <!-- badges: start -->
 
+<p>lpirfs estimates impulse responses by local projections (<a href="#ref-jorda2005">Jordà 2005</a>) for time series and panels. One function, <code><a href="reference/lp.html">lp()</a></code>, covers observed shocks, recursive identification, instrumental variables, and difference in differences. For most models, it also prints the regression behind a response, so that you can check the result with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or fixest.</p>
 <blockquote>
-<p><strong>lpirfs 1.0 is not yet on CRAN.</strong> It replaces <code><a href="reference/lpirfs-defunct.html">lp_lin()</a></code>, <code><a href="reference/lpirfs-defunct.html">lp_nl()</a></code> and the other estimation functions with one function, <code><a href="reference/lp.html">lp()</a></code>. The new lean design makes lpirfs <a href="https://adaemmerp.github.io/lpirfs/articles/performance.html">vastly faster</a>, although most of it is still written in R. Calling an old function stops with an error that shows the corresponding <code><a href="reference/lp.html">lp()</a></code> call. The <a href="https://adaemmerp.github.io/lpirfs/articles/migration.html">migration guide</a> writes each old model with <code><a href="reference/lp.html">lp()</a></code>.</p>
+<p><strong>Version 1.0 is not yet on CRAN.</strong> Install it from GitHub, as shown <a href="#installation">below</a>. It replaces <code><a href="reference/lpirfs-defunct.html">lp_lin()</a></code>, <code><a href="reference/lpirfs-defunct.html">lp_nl()</a></code>, and the other functions of 0.2.6 with <code><a href="reference/lp.html">lp()</a></code>. The <a href="https://adaemmerp.github.io/lpirfs/articles/migration.html">migration guide</a> shows how to rewrite each of them.</p>
 </blockquote>
-<p>lpirfs estimates impulse responses by local projections (<a href="#ref-jorda2005">Jordà 2005</a>). One function, <code><a href="reference/lp.html">lp()</a></code>, covers</p>
-<ul>
-<li>time series and panels with fixed effects,</li>
-<li>observed shocks, recursive identification and instrumental variables,</li>
-<li>responses that differ between two states, or between positive and negative shocks (<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>),</li>
-<li>difference in differences for staggered treatments (<a href="#ref-dube2025">Dube et al. 2025</a>),</li>
-</ul>
-<p>with inference from the recent literature:</p>
-<ul>
-<li>robust standard errors for local projections with lag augmentation (<a href="#ref-montielolea2021">Montiel Olea and Plagborg-Møller 2021</a>), Newey-West, clustered and Driscoll-Kraay standard errors, and the wild cluster bootstrap for panels,</li>
-<li>the covariance of the responses across horizons (<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>), sup-t bands (<a href="#ref-montielolea2019">Montiel Olea and Plagborg-Møller 2019</a>) and significance bands (<a href="#ref-inoue2026">Inoue, Jordà, and Kuersteiner 2026</a>),</li>
-<li>the bias correction of Herbst and Johannsen (<a href="#ref-herbst2024">2024</a>) and bootstrap bands, as recommended by Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>),</li>
-<li>smooth local projections (<a href="#ref-barnichon2019">Barnichon and Brownlees 2019</a>).</li>
-</ul>
-<p>Each method is checked against the authors’ code, published results or independent computations.</p>
-<p><strong>Code you can check.</strong> About 90% of the code is written in R. You can read the specification, the regressions and the standard errors, run them step by step and compare them with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. C++ is used only where R would be a bottleneck, which is the case for the bootstraps, the Newey-West sums and the HP filter. All models share the same steps, so a new method becomes a new argument of <code><a href="reference/lp.html">lp()</a></code>.</p>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<p>The responses of the output gap, inflation and the federal funds rate to the shocks of a recursive ordering, with the data of Jordà (<a href="#ref-jorda2005">2005</a>):</p>
+<p>How do the output gap, inflation, and the federal funds rate respond to each other’s shocks? With the data of Jordà (<a href="#ref-jorda2005">2005</a>) and a recursive ordering:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://adaemmerp.github.io/lpirfs/">lpirfs</a></span><span class="op">)</span></span>
 <span></span>
@@ -105,26 +97,78 @@
 <span>  lags <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  horizons <span class="op">=</span> <span class="fl">12</span>,</span>
 <span>  identify <span class="op">=</span> <span class="fu"><a href="reference/recursive.html">recursive</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span><span class="va">fit</span></span>
+<span><span class="co">#&gt; Local projections: 3 outcomes x 3 shocks, horizons 0-12</span></span>
+<span><span class="co">#&gt; Identification: recursive (contemporaneous controls), GDP_gap -&gt; Infl -&gt; FF</span></span>
+<span><span class="co">#&gt; Lags: 4 | Standard errors: HC1 | Bands: 68%, 90%</span></span>
+<span><span class="co">#&gt; Observations: 189 (h = 0) to 177 (h = 12)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Equation for GDP_gap and FF, 1 of 9 (fixest syntax, see formula()):</span></span>
+<span><span class="co">#&gt;   f(GDP_gap, 0:12) ~ FF + GDP_gap + Infl + l(GDP_gap, 1:4) + l(Infl, 1:4) +</span></span>
+<span><span class="co">#&gt;     l(FF, 1:4)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Use summary(), tidy() or autoplot() to inspect the results.</span></span></code></pre></div>
+<p>The equation is the regression for one of the nine responses. <code>f(GDP_gap, 0:12)</code> is the output gap 0 to 12 quarters ahead, <code>l(FF, 1:4)</code> are four lags of the funds rate, and the coefficient of <code>FF</code> is the response.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;"></p>
+<p><img src="reference/figures/README-plot-1.svg" alt="Impulse responses of the output gap, inflation, and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;"></p>
+<p><code><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame()</a></code> returns the data of this regression at one horizon. <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> gives the same response after four quarters:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="va">GDP_gap</span>,</span>
+<span>  shock <span class="op">=</span> <span class="va">FF</span>,</span>
+<span>  h <span class="op">=</span> <span class="fl">4</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">GDP_gap_h4</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="st">"FF"</span><span class="op">]</span></span>
+<span><span class="co">#&gt;         FF </span></span>
+<span><span class="co">#&gt; -0.4322042</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[</span><span class="st">"GDP_gap:FF:h4"</span><span class="op">]</span></span>
+<span><span class="co">#&gt; GDP_gap:FF:h4 </span></span>
+<span><span class="co">#&gt;    -0.4322042</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="design">Design<a class="anchor" aria-label="anchor" href="#design"></a>
+</h2>
+<p><strong>One function.</strong> Identification, states, panels, and inference are arguments of <code><a href="reference/lp.html">lp()</a></code>, and they combine. A new method becomes a new argument, so the package can grow while the way to use it stays the same.</p>
+<p><strong>Results you can check.</strong> For most models, <code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> returns the equation of a response for fixest, and <code><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame()</a></code> its data for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. <a href="https://adaemmerp.github.io/lpirfs/articles/verify.html">Check the results</a> shows how, also for instruments and panels. About 90% of the code is written in R, so you can read each step.</p>
+<p><strong>Fast through a lean design.</strong> lpirfs is fast, although most of it is written in R. The regressors are built once for all horizons, one matrix decomposition per horizon serves all shocks, and C++ takes over only where R would be a bottleneck, as in the bootstrap. The example above takes less than 10 milliseconds on a laptop. <a href="https://adaemmerp.github.io/lpirfs/articles/performance.html">Performance</a> reports the run times.</p>
+<p><strong>Methods with evidence.</strong> The defaults follow the recent literature. Each method is compared with the authors’ code, published results, or independent computations, and the <a href="https://adaemmerp.github.io/lpirfs/articles/replications.html">replications</a> show the comparisons.</p>
+</div>
+<div class="section level2">
+<h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a>
+</h2>
+<p>Models:</p>
+<ul>
+<li>time series, and panels with fixed effects</li>
+<li>observed shocks, recursive identification, and instrumental variables</li>
+<li>responses that depend on the state, or on the sign of the shock (<a href="#ref-goncalves2021">Gonçalves et al. 2021</a>)</li>
+<li>difference in differences for staggered treatments (<a href="#ref-dube2025">Dube et al. 2025</a>)</li>
+</ul>
+<p>Inference and estimators:</p>
+<ul>
+<li>robust standard errors for lag-augmented local projections (<a href="#ref-montielolea2021">Montiel Olea and Plagborg-Møller 2021</a>), Newey-West, clustered, and Driscoll-Kraay standard errors</li>
+<li>bands for the whole response: sup-t bands (<a href="#ref-montielolea2019">Montiel Olea and Plagborg-Møller 2019</a>) and significance bands (<a href="#ref-inoue2026">Inoue, Jordà, and Kuersteiner 2026</a>)</li>
+<li>bias correction (<a href="#ref-herbst2024">Herbst and Johannsen 2024</a>) with bootstrap bands, as recommended by Montiel Olea et al. (<a href="#ref-montielolea2026">2026</a>), and the wild cluster bootstrap for panels (<a href="#ref-cameron2008">Cameron, Gelbach, and Miller 2008</a>)</li>
+<li>smooth local projections (<a href="#ref-barnichon2019">Barnichon and Brownlees 2019</a>)</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p>lpirfs 1.0 is available from GitHub:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"AdaemmerP/lpirfs"</span><span class="op">)</span></span></code></pre></div>
 <p>This compiles C++ code and needs the compilers for R packages (Rtools on Windows, the Xcode Command Line Tools on macOS). Binaries that need no compilers come from R-universe:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
 <span>  <span class="st">"lpirfs"</span>,</span>
 <span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://adaemmerp.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The version on CRAN is lpirfs 0.2.6, with the old functions:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>The version on CRAN is still lpirfs 0.2.6, with the old functions:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"lpirfs"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -135,13 +179,15 @@
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/lpirfs.html">Get started</a>: <code><a href="reference/lp.html">lp()</a></code> in ten minutes.</li>
 <li>
-<a href="https://adaemmerp.github.io/lpirfs/articles/migration.html">Migrating to lpirfs 1.0</a>: the functions of 0.2.6 written with <code><a href="reference/lp.html">lp()</a></code>.</li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/verify.html">Check the results</a>: the regressions of <code><a href="reference/lp.html">lp()</a></code> with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and fixest.</li>
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/methods.html">Methods</a>: what <code><a href="reference/lp.html">lp()</a></code> estimates and how it computes bands.</li>
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/replications.html">Replications</a>: published results reproduced with <code><a href="reference/lp.html">lp()</a></code>.</li>
 <li>
-<a href="https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html">Why lpirfs 1.0?</a>: what has changed in the literature, and <a href="https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized">how the code is organized</a>.</li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/design.html">Design</a>: the choices behind <code><a href="reference/lp.html">lp()</a></code>, and <a href="https://adaemmerp.github.io/lpirfs/articles/design.html#how-the-code-is-organized">how the code is organized</a>.</li>
+<li>
+<a href="https://adaemmerp.github.io/lpirfs/articles/migration.html">Migrating to lpirfs 1.0</a>: the functions of 0.2.6 written with <code><a href="reference/lp.html">lp()</a></code>.</li>
 <li>
 <a href="https://adaemmerp.github.io/lpirfs/articles/performance.html">Performance</a>: run times, and where they come from.</li>
 <li>
@@ -159,6 +205,9 @@
 <div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
 <div id="ref-barnichon2019" class="csl-entry">
 Barnichon, R., and C. Brownlees. 2019. “Impulse Response Estimation by Smooth Local Projections.” <em>Review of Economics and Statistics</em> 101 (3): 522–30. <a href="https://doi.org/10.1162/rest_a_00778" class="external-link uri">https://doi.org/10.1162/rest_a_00778</a>.
+</div>
+<div id="ref-cameron2008" class="csl-entry">
+Cameron, A. C., J. B. Gelbach, and D. L. Miller. 2008. “Bootstrap-Based Improvements for Inference with Clustered Errors.” <em>Review of Economics and Statistics</em> 90 (3): 414–27. <a href="https://doi.org/10.1162/rest.90.3.414" class="external-link uri">https://doi.org/10.1162/rest.90.3.414</a>.
 </div>
 <div id="ref-dube2025" class="csl-entry">
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local Projections Approach to Difference-in-Differences.” <em>Journal of Applied Econometrics</em> 40 (7): 741–58. <a href="https://doi.org/10.1002/jae.70000" class="external-link uri">https://doi.org/10.1002/jae.70000</a>.

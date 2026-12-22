@@ -132,6 +132,7 @@ fit
 #> Asymmetry: unconditional responses to shocks of +1 sd and -1 sd | sum of both
 #> Shock size: one standard deviation
 #> Observations: 234 (h = 0) to 222 (h = 12)
+#> Equation: not shown, since the responses average over the distribution of the shock (see model.frame())
 #> Use summary(), tidy() or autoplot() to inspect the results.
 autoplot(fit, asymmetry = c(positive, negative))
 ```
