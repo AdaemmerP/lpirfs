@@ -27,7 +27,7 @@
       Equation: not shown, since the regime weights are not a column of the data (see model.frame())
       Use summary(), tidy() or autoplot() to inspect the results.
 
-# autoplot() draws each regime in its own colour
+# autoplot() draws each regime in its own color
 
     Code
       autoplot(fit, state = boom)

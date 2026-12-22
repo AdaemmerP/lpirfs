@@ -19,6 +19,15 @@ sim_big_panel <- function(N, Tt = 40) {
   d
 }
 
+# Numbers of threads or daemons to time: 1, 2, 4 and 8, up to the number of
+# cores in BENCH_CORES. On a processor with performance and efficiency
+# cores, set it to the performance cores and pin R to them, e.g.
+#   BENCH_CORES=4 taskset -c 0-3 Rscript bench/compare_1.0.R
+core_counts <- c(1, 2, 4, 8)
+core_counts <- core_counts[
+  core_counts <= as.numeric(Sys.getenv("BENCH_CORES", "8"))
+]
+
 # Median run time of fun(), in seconds. Each case is printed when it finishes
 # and, if BENCH_LOG names a file, appended to it
 time_case <- function(case, fun, iterations) {

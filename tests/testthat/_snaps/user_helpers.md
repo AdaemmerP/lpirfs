@@ -23,7 +23,7 @@
       Error in `state()`:
       ! `gamma` is missing, with no default.
       x The logistic transition needs a slope.
-      i For a standardised state variable, values between 1.5 and 5 are common; Auerbach and Gorodnichenko (2012) use 1.5.
+      i For a standardized state variable, values between 1.5 and 5 are common; Auerbach and Gorodnichenko (2012) use 1.5.
     Code
       state(x, transition = "logistic", gamma = -1)
     Condition

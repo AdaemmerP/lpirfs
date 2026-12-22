@@ -199,7 +199,7 @@ estimated standard deviation is treated as known.
 `transition`, its expression is the weight $F_t$ of the second regime, for
 example a logical condition. With `transition = "logistic"`, the weight is
 $F_t = 1 / (1 + \exp(-\gamma x_t))$, so high values of `x` belong to the
-second regime, `labels[2]`; `x` is not standardised. The weight is lagged by
+second regime, `labels[2]`; `x` is not standardized. The weight is lagged by
 one period by default. The shock and all regressors except the constant
 are interacted with $1 - F_t$ and $F_t$; `difference = TRUE` adds the
 difference between the regimes.
@@ -276,7 +276,7 @@ and leads and lags are formed on the time variable within units. Each unit
 needs a row for every period between its first and last, with `NA` for
 missing values.
 
-The fixed effects are partialled out of the outcome, the regressors and the
+The fixed effects are partialed out of the outcome, the regressors and the
 instruments, with group means for one dimension and `fixest::demean()`
 [@berge2018] for two, so the responses equal those of a regression with
 dummies. As in fixest, rows alone in their fixed-effect group are left out:
@@ -306,7 +306,8 @@ estimates [@nickell1981].
 ## Difference-in-differences
 
 For a binary treatment that units adopt at different times,
-`identify = diff_in_diff()` estimates the dynamic effect by LP-DiD [@dube2025]. The regression at horizon `h` is
+`identify = diff_in_diff()` estimates the dynamic effect by LP-DiD
+[@dube2025]. The regression at horizon $h$ is
 
 $$
 y_{i,t+h} - y_{i,t-1} = \delta^h_t + \beta^h \Delta D_{it} + e^h_{it},
@@ -435,31 +436,8 @@ check both.
 `tidy()` and `autoplot()` add significance bands with
 `significance = TRUE`.
 
-For time series, @montielolea2026 [Section VII, recommendation h]
-recommend the bias-corrected local
-projection with heteroskedasticity-robust standard errors, or better with
-bootstrap bands:
-
-```{r}
-set.seed(1)
-fit <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  shock = FF,
-  lags = 4,
-  horizons = 12,
-  identify = recursive(),
-  estimator = "bias_corrected",
-  inference = "bootstrap",
-  options = lp_options(boot_reps = 200)
-)
-fit
-```
-
-They are not the default: they cover only observed shocks and recursive
-identification, the correction adds variance, and the bootstrap takes
-longer and depends on random numbers. (The default is 1000 samples; 200
-keep this article quick.)
+[Recommendations for applied work](#recommendations-for-applied-work) says
+when to change the defaults.
 
 
 ## Bands across horizons
@@ -666,7 +644,7 @@ horizons, outcomes and pooled windows.
 
 Each horizon has its own regression, so responses can look jagged. With
 `estimator = "smooth"`, each response is a combination of cubic B-splines
-in the horizon, estimated by generalised ridge regression [@barnichon2019]. The penalty on differences of order `smooth_order`
+in the horizon, estimated by generalized ridge regression [@barnichon2019]. The penalty on differences of order `smooth_order`
 (default 3) pulls the response towards a polynomial of degree
 `smooth_order` $- 1$; `lambda = 0` gives the ordinary local projection. Only
 the response is smoothed, not the controls. Cross-validation over blocks
@@ -719,6 +697,29 @@ recommendations; in terms of `lp()`:
 * Correct for bias and use heteroskedasticity-robust standard errors, or
   better bootstrap bands (recommendation h): `estimator = "bias_corrected"`
   and `inference = "bootstrap"`.
+
+The last recommendation as a call:
+
+```{r}
+set.seed(1)
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  shock = FF,
+  lags = 4,
+  horizons = 12,
+  identify = recursive(),
+  estimator = "bias_corrected",
+  inference = "bootstrap",
+  options = lp_options(boot_reps = 200)
+)
+fit
+```
+
+The bias correction and the bootstrap are not the default: for time series,
+they cover only observed shocks and recursive identification, the correction adds variance, and the bootstrap takes
+longer and depends on random numbers. (The default is 1000 samples; 200
+keep this article quick.)
 
 
 ## What `lp()` does not return

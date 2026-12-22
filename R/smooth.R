@@ -9,7 +9,7 @@
 #
 #   theta = (sum_h S_h b_h b_h' + lambda s TS P)^{-1} sum_h g_h b_h,
 #
-# with TS = sum_h n_h and s = sum_h S_h / TS. This is the generalised ridge
+# with TS = sum_h n_h and s = sum_h S_h / TS. This is the generalized ridge
 # estimator of the authors (their eq. 5) in which only the response is
 # smoothed and the controls keep a free coefficient at each horizon (their
 # Section III and R code), computed from the fits of the horizons instead of

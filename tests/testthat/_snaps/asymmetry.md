@@ -150,7 +150,7 @@
       Error in `lp()`:
       ! `asymmetry()` needs positive and negative values of the shock.
       x `x` has no negative values.
-      i Use a shock that is centred, such as a surprise or an innovation.
+      i Use a shock that is centered, such as a surprise or an innovation.
 
 ---
 

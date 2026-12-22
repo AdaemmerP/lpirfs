@@ -70,7 +70,7 @@ wild_draws <- function(G, B, weights) {
 # orthonormal basis of X, and CT cross-tabulations of a or u by cluster and
 # fixed-effect group, needed when that group cuts across the clusters. Q is
 # the inverse of the group sizes, or with two-way fixed effects the
-# generalised inverse of D_T' M_U D_T; the unit effects drop out because
+# generalized inverse of D_T' M_U D_T; the unit effects drop out because
 # they lie within the clusters.
 #
 # Returns NULL when the shock has no variation net of the other regressors.

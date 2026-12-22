@@ -1,6 +1,6 @@
 # Fixed effects in panel designs.
 #
-# The fixed effects are partialled out of the outcomes, regressors and
+# The fixed effects are partialed out of the outcomes, regressors and
 # instruments with fixest::demean(), the alternating projections of Gaure
 # (2013) with the acceleration of Berge (2018). By the Frisch-Waugh-Lovell
 # theorem, OLS and 2SLS on the demeaned data give the coefficients and

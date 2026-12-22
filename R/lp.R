@@ -20,7 +20,7 @@
 #'
 #' @section Identification:
 #' * `identify = NULL`: an observed shock.
-#' * [recursive()]: the orthogonalised innovation of a variable in a
+#' * [recursive()]: the orthogonalized innovation of a variable in a
 #'   recursive ordering. The projection controls for the variables ordered
 #'   before it in `t` (Plagborg-Moller and Wolf 2021). With
 #'   `method = "jorda"`, the responses are the coefficients on the first lags
@@ -55,7 +55,7 @@
 #'
 #' @section Panels:
 #' With [panel()], the data are in long format, one row per unit and period.
-#' Lags and leads stay within units, and the fixed effects are partialled
+#' Lags and leads stay within units, and the fixed effects are partialed
 #' out, which gives the responses of a regression with dummies. Each unit
 #' needs a row for every period between its first and last; use `NA` for
 #' missing values. As in fixest, rows alone in their fixed-effect group are
@@ -101,7 +101,7 @@
 #'   For time series with an observed shock or
 #'   `recursive(method = "controls")`, `lags >= 1` and no `state`.
 #' * `estimator = "smooth"` smooths each response across horizons with
-#'   penalised B-splines, the penalty chosen by cross-validation (Barnichon
+#'   penalized B-splines, the penalty chosen by cross-validation (Barnichon
 #'   and Brownlees 2019); see [lp_options()]. It is a tool for point
 #'   estimates: bands around the smooth estimate have no guarantee of
 #'   coverage (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026), so by
@@ -181,7 +181,7 @@
 #'   \eqn{y_t + \dots + y_{t+h}}{y[t] + ... + y[t + h]}; see the section on transformations.
 #' @param shock_size `"unit"` for a shock that moves the shock variable by
 #'   one unit, `"sd"` for a shock of one standard deviation: of the shock
-#'   variable for an observed shock, of the orthogonalised innovation with
+#'   variable for an observed shock, of the orthogonalized innovation with
 #'   [recursive()].
 #' @param vcov `NULL` for the default described below, or one of `"HC0"`,
 #'   `"HC1"`, `"NW"` (Newey-West) and `"iid"`; for panels also `"cluster"`,
@@ -471,6 +471,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   A <- if (unconditional_asymmetry(spec)) {
     asymmetry_mean(spec, p, rows, frames, size)
   }
+  for (g in seq_along(frames)) {
+    frames[[g]]$loadings <- design_loadings(frames[[g]], spec, d, A)
+  }
   significance <- significance_available(spec)
   # Estimators that combine the horizons afterwards keep the fits.
   keep <- keeps_fits(spec@estimator)
@@ -484,6 +487,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   stored_bytes <- 0
   wild <- is_panel && spec@inference == "bootstrap"
   wild_regs <- list()
+  estimator <- spec@estimator
+  vcov <- spec@vcov
+  unit_scale <- type == "recursive_jorda" || !is.null(A)
 
   for (h in 0:spec@horizons) {
     if (type == "recursive_jorda" && h == 0) {
@@ -503,23 +509,22 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
       if (is_panel) {
         des <- absorb_fixed_effects(des, spec, cache, key = as.character(g))
       }
-      fit <- lp_estimate(spec@estimator, des)
+      fit <- lp_estimate(estimator, des)
       if (!is.null(A)) {
         aug <- add_asymmetry_influence(fit, des, A, spec@shock_positive)
         fit <- aug$fit
         des <- aug$des
       }
-      V   <- lp_variance(spec@vcov, fit, des, h)
+      V   <- lp_variance(vcov, fit, des, h)
 
       tg <- des$targets
-      scale <- if (type == "recursive_jorda" || !is.null(A)) {
+      scale <- if (unit_scale) {
         rep(1, nrow(tg))
       } else {
         unname(size[tg$shock])
       }
       est <- fit$estimate * scale
-      se  <- sqrt(apply(V, 3, diag)) * scale
-      se  <- matrix(se, nrow(est), ncol(est))
+      se  <- se_targets(V) * scale
 
       irf[[length(irf) + 1]] <- list(
         outcome   = rep(colnames(est), each = nrow(est)),
@@ -542,15 +547,16 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
         )
       }
       # psi is n x targets x outcomes; scale runs along the targets.
-      psi <- fit$psi * rep(scale, each = dim(fit$psi)[1])
+      psi <- fit$psi
+      if (any(scale != 1)) psi <- psi * rep(scale, each = dim(psi)[1])
       if (is_panel) {
-        infl <- panel_influence(psi, des, spec@vcov)
+        infl <- panel_influence(psi, des, vcov)
         if (infl$level == "observation") stored_bytes <- stored_bytes + 8 * length(psi)
       } else {
         infl <- list(time = des$time, psi = psi)
       }
       infl_h[[length(infl_h) + 1]] <- infl
-      if (keep && keeps_fits(spec@estimator, h)) {
+      if (keep && keeps_fits(estimator, h)) {
         kept[[h + 1]][[g]] <- list(des = des, fit = fit, scale = scale)
       }
     }
@@ -558,7 +564,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   }
   if (stored_bytes > influence_max_bytes) influence <- drop_influence(influence)
 
-  irf <- bind_columns(irf)
+  irf <- bind_columns(irf, frame = FALSE)
   # The bandwidth of the significance bands is the largest horizon, as in the
   # replication code of Inoue, Jorda and Kuersteiner (2026), whatever `vcov`.
   sig <- null_se(null_pieces, spec@horizons)
@@ -570,9 +576,9 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   if (isTRUE(attr(frames, "merged"))) diag <- sort_diagnostics(diag, spec, p)
 
   attr(d, "nobs") <- NULL
-  critical <- data.frame(outcome = character(0), shock = character(0),
-                         state = character(0), level = numeric(0),
-                         critical = numeric(0))
+  critical <- list2DF(list(outcome = character(0), shock = character(0),
+                           state = character(0), level = numeric(0),
+                           critical = numeric(0)))
   fit <- lp_result(irf = irf, influence = influence, diagnostics = diag,
                    shock_matrix = d, critical = critical,
                    lags = p, bootstrap = NULL, spec = spec,
@@ -622,6 +628,7 @@ add_asymmetry_influence <- function(fit, des, A, positive) {
              sum      = rowSums(A$a) - sum(A$mean))
   dev <- w[, target, drop = FALSE] / length(A$time)
   pf <- fit$coef[match(positive, rownames(fit$coef)), ]
+  fit$vcov_iid <- iid_variance(fit)
 
   time <- sort(union(des$time, A$time))
   d <- dim(fit$psi)
@@ -733,7 +740,7 @@ diagnostic_rows <- function(fit, des, type, h, spec) {
 }
 
 # F statistic of the excluded instruments in the first stage of each
-# endogenous regressor, with the exogenous regressors partialled out. In a
+# endogenous regressor, with the exogenous regressors partialed out. In a
 # panel the parameters absorbed by the fixed effects count in the degrees of
 # freedom. The sums of squared residuals come from the fit when it has them.
 first_stage_f <- function(des, fit = NULL) {
@@ -817,11 +824,9 @@ bind_columns <- function(pieces, frame = TRUE) {
   out <- lapply(stats::setNames(cols, cols), function(col) {
     unlist(lapply(pieces, `[[`, col), use.names = FALSE)
   })
-  if (!frame) return(out)
-  out <- list2DF(out)
   if ("h" %in% cols) out$h <- as.integer(out$h)
   if ("nobs" %in% cols) out$nobs <- as.integer(out$nobs)
-  out
+  if (frame) list2DF(out) else out
 }
 
 # Diagnostics of each horizon in the order of the groups of outcomes before
@@ -842,7 +847,5 @@ sort_irf <- function(irf, spec) {
   o <- base::order(match(irf$outcome, spec@outcome),
                    match(irf$shock, spec@shock),
                    match(irf$state, states), irf$h)
-  irf <- irf[o, , drop = FALSE]
-  rownames(irf) <- NULL
-  irf
+  list2DF(lapply(irf, `[`, o))
 }

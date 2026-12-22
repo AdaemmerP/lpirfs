@@ -17,9 +17,12 @@ Downloads](https://cranlogs.r-pkg.org/badges/grand-total/lpirfs?color=orange)](h
 <!-- badges: end -->
 
 > **lpirfs 1.0 is not yet on CRAN.** It replaces `lp_lin()`, `lp_nl()`
-> and the other estimation functions with one function, `lp()`; calling
-> an old function stops with an error that shows the corresponding
-> `lp()` call. The [migration
+> and the other estimation functions with one function, `lp()`. The new
+> lean design makes lpirfs [vastly
+> faster](https://adaemmerp.github.io/lpirfs/articles/performance.html),
+> although most of it is still written in R. Calling an old function
+> stops with an error that shows the corresponding `lp()` call. The
+> [migration
 > guide](https://adaemmerp.github.io/lpirfs/articles/migration.html)
 > writes each old model with `lp()`.
 
@@ -30,15 +33,15 @@ lpirfs estimates impulse responses by local projections ([Jordà
 - observed shocks, recursive identification and instrumental variables,
 - responses that differ between two states, or between positive and
   negative shocks ([Gonçalves et al. 2021](#ref-goncalves2021)),
-- difference-in-differences for staggered treatments ([Dube et al.
+- difference in differences for staggered treatments ([Dube et al.
   2025](#ref-dube2025)),
 
 with inference from the recent literature:
 
-- heteroskedasticity-robust standard errors for lag-augmented local
-  projections ([Montiel Olea and Plagborg-Møller
-  2021](#ref-montielolea2021)), Newey-West, clustered and Driscoll-Kraay
-  standard errors, and the wild cluster bootstrap for panels,
+- robust standard errors for local projections with lag augmentation
+  ([Montiel Olea and Plagborg-Møller 2021](#ref-montielolea2021)),
+  Newey-West, clustered and Driscoll-Kraay standard errors, and the wild
+  cluster bootstrap for panels,
 - the covariance of the responses across horizons (`vcov()`), sup-t
   bands ([Montiel Olea and Plagborg-Møller 2019](#ref-montielolea2019))
   and significance bands ([Inoue, Jordà, and Kuersteiner
@@ -49,7 +52,39 @@ with inference from the recent literature:
 - smooth local projections ([Barnichon and Brownlees
   2019](#ref-barnichon2019)).
 
-Each method is checked against the authors’ code or published results.
+Each method is checked against the authors’ code, published results or
+independent computations.
+
+**Code you can check.** About 90% of the code is written in R. You can
+read the specification, the regressions and the standard errors, run
+them step by step and compare them with `lm()`. C++ is used only where R
+would be a bottleneck, which is the case for the bootstraps, the
+Newey-West sums and the HP filter. All models share the same steps, so a
+new method becomes a new argument of `lp()`.
+
+## Example
+
+The responses of the output gap, inflation and the federal funds rate to
+the shocks of a recursive ordering, with the data of Jordà
+([2005](#ref-jorda2005)):
+
+``` r
+library(lpirfs)
+
+fit <- lp(
+  interest_rules_var_data,
+  outcome = c(GDP_gap, Infl, FF),
+  lags = 4,
+  horizons = 12,
+  identify = recursive()
+)
+```
+
+``` r
+autoplot(fit)
+```
+
+<img src="man/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;" />
 
 ## Installation
 
@@ -62,7 +97,7 @@ pak::pak("AdaemmerP/lpirfs")
 
 This compiles C++ code and needs the compilers for R packages (Rtools on
 Windows, the Xcode Command Line Tools on macOS). Binaries that need no
-compilers come from r-universe:
+compilers come from R-universe:
 
 ``` r
 install.packages(
@@ -91,38 +126,22 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
   what `lp()` estimates and how it computes bands.
 - [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
   published results reproduced with `lp()`.
-- [How the code is organised](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organised):
-  a map of the steps of `lp()` and their files.
+- [Why lpirfs
+  1.0?](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html):
+  what has changed in the literature, and [how the code is
+  organized](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized).
+- [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html):
+  run times, and where they come from.
+- [Parallel
+  computing](https://adaemmerp.github.io/lpirfs/articles/parallel.html):
+  many calls of `lp()` on several cores.
 
 ## Citation
 
 If you use lpirfs, please cite [Adämmer
 (2019)](https://journal.r-project.org/articles/RJ-2019-052/), *The R
-Journal* 11(2), 421-438; `citation("lpirfs")` gives the BibTeX entry.
-
-## Example
-
-The responses of the output gap, inflation and the federal funds rate to
-the shocks of a recursive ordering, with the data of Jordà
-([2005](#ref-jorda2005)):
-
-``` r
-library(lpirfs)
-
-fit <- lp(
-  interest_rules_var_data,
-  outcome = c(GDP_gap, Infl, FF),
-  lags = 4,
-  horizons = 12,
-  identify = recursive()
-)
-```
-
-``` r
-autoplot(fit)
-```
-
-<img src="man/figures/README-plot-1.png" alt="Impulse responses of the output gap, inflation and the federal funds rate to the three shocks of a recursive ordering, with 68% and 90% bands." width="100%" style="display: block; margin: auto;" />
+Journal* 11(2), 421-438. The BibTeX entry is available with
+`citation("lpirfs")`.
 
 ## References
 
@@ -205,6 +224,17 @@ Macroeconomists.” *NBER Macroeconomics Annual* 40: 111–52.
 </div>
 
 </div>
+
+## Development
+
+lpirfs has been developed and maintained since 2018. The ideas behind
+version 1.0 took shape over several months: which methods the literature
+now supports, which defaults follow from it, and how one function can
+hold them all. Each part was checked against independent computations,
+authors’ code or published results before the next one built on it.
+
+The code was written with the help of Claude (Anthropic). The choice of
+methods, the design and the responsibility for the results are mine.
 
 ## Author
 

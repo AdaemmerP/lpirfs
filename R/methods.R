@@ -433,7 +433,7 @@ boot_label <- function(x) {
 
 # The smoothing of estimator = "smooth": order, lambda and how it was
 # chosen, and the origin of the bands, which with smooth_bands = "ols" are
-# not centred on the smooth estimates.
+# not centered on the smooth estimates.
 smooth_label <- function(est, info) {
   lambda <- range(info$families$lambda)
   lambda <- if (lambda[1] == lambda[2]) format(lambda[1], digits = 3) else

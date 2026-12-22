@@ -4,7 +4,7 @@
 # of the residual covariance of the VAR(p) in the ordered variables, with the
 # same regressors as the projections. Column s is the impact response to
 # shock s: A[, s] / A[s, s] for a unit shock, A[, s] for a shock of one
-# standard deviation of the orthogonalised innovation. Its sampling
+# standard deviation of the orthogonalized innovation. Its sampling
 # uncertainty is not part of the standard errors.
 shock_matrix <- function(spec, p, call = rlang::caller_env()) {
   order <- spec@order
@@ -41,7 +41,7 @@ shock_matrix <- function(spec, p, call = rlang::caller_env()) {
 # Size of one shock for each identified shock, in units of the shock variable.
 #   observed, unit or iv   1
 #   observed, sd           standard deviation of the shock variable
-#   recursive controls, sd standard deviation of the orthogonalised
+#   recursive controls, sd standard deviation of the orthogonalized
 #                          innovation, |R_jj| / sqrt(n - j + 1) from the
 #                          nested regression at h = 0 without the outcomes'
 #                          own lags, so that it is the same for all outcomes

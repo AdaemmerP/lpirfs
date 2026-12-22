@@ -30,13 +30,13 @@ A ggplot object, which can be changed further with ggplot2.
 \description{
 \code{autoplot()} draws the responses with one panel per outcome (rows) and
 shock (columns) and a band for each confidence level, the narrower bands
-darker. With \code{\link[=state]{state()}}, each regime has its own colour, named by the
+darker. With \code{\link[=state]{state()}}, each regime has its own color, named by the
 \code{labels} of \code{\link[=state]{state()}}: blue for the regime of low values of the state
-variable, orange for high values and grey for the difference. With
+variable, orange for high values and gray for the difference. With
 \code{\link[=asymmetry]{asymmetry()}}, the responses to positive and negative shocks are blue and
-orange, their sum or difference grey. The colours
+orange, their sum or difference gray. The colors
 carry no meaning such as good or bad times and remain distinguishable with
-colour vision deficiencies (Okabe and Ito 2008); they can be changed with
+color vision deficiencies (Okabe and Ito 2008); they can be changed with
 \code{\link[ggplot2:scale_manual]{ggplot2::scale_colour_manual()}} as in the examples. The bands are
 pointwise or simultaneous (sup-t) and analytic or from the bootstrap, as
 chosen in \code{\link[=lp]{lp()}}; the caption says which. \code{plot()} draws the same figure.
@@ -70,7 +70,7 @@ fit <- lp(
 autoplot(fit)
 autoplot(fit, outcome = GDP, state = recession)
 
-# Own colours for the regimes, for lines and bands
+# Own colors for the regimes, for lines and bands
 autoplot(fit) +
   ggplot2::scale_colour_manual(
     values = c(recession = "firebrick", expansion = "steelblue"),

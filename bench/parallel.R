@@ -1,6 +1,6 @@
 # Run times of the Monte Carlo study in the article "Parallel computing":
-# 400 calls of lp() on 1, 2, 4 and 8 mirai daemons, each with one BLAS
-# thread, and the coverage, which must not depend on the number of daemons.
+# 400 calls of lp() on 1, 2, 4 and 8 mirai daemons (up to BENCH_CORES), each
+# with one BLAS thread, and the coverage, which must not depend on the number of daemons.
 #
 #   R CMD INSTALL --preclean .
 #   Rscript bench/parallel.R [results.rds]
@@ -9,6 +9,7 @@ suppressPackageStartupMessages({
   library(lpirfs)
   library(mirai)
 })
+source("bench/bench_data.R")
 
 # VAR(1) with four variables and a recursive structure; the response at
 # horizon h to a one standard deviation shock j is A^h P[, j]
@@ -40,7 +41,7 @@ one_rep <- function(i) {
 Sys.setenv(OPENBLAS_NUM_THREADS = 1, MKL_NUM_THREADS = 1,
            VECLIB_MAXIMUM_THREADS = 1)
 res <- NULL
-for (n in c(1, 2, 4, 8)) {
+for (n in core_counts) {
   daemons(n, seed = 1)
   everywhere(library(lpirfs))
   t <- system.time(

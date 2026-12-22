@@ -89,7 +89,7 @@ test_that("shorter lags of the controls reproduce lags_exog of lp_lin()", {
 test_that("a shock of one standard deviation is a column of the Cholesky factor", {
   # The reference scales column s by the standard deviation of the
   # reduced-form residual of variable s, sqrt(sum_j A[s, j]^2); lp() scales
-  # by A[s, s], the standard deviation of the orthogonalised innovation, as
+  # by A[s, s], the standard deviation of the orthogonalized innovation, as
   # with recursive(method = "controls").
   case <- golden_case("lin_sd_shock")
   fit  <- lp_jorda(case)

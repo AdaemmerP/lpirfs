@@ -65,7 +65,7 @@ test_that("shock_size = \"sd\" scales by the standard deviation of the shock", {
   expect_equal(sd@irf$estimate, unit@irf$estimate * stats::sd(ir$FF))
   expect_equal(sd@irf$std.error, unit@irf$std.error * stats::sd(ir$FF))
 
-  # Recursive: the standard deviation of the orthogonalised innovation, the
+  # Recursive: the standard deviation of the orthogonalized innovation, the
   # residual of FF on the variables ordered before it and the lags.
   unit <- ir_fit(shock = FF, identify = recursive())
   sd   <- ir_fit(shock = FF, identify = recursive(), shock_size = "sd")

@@ -266,3 +266,34 @@ test_that("resolve_spec() checks the sample size", {
   expect_no_error(make_spec(d[1:20, ], c(y1, y2), s, lags = 2L,
                             horizons = 4L, controls = c(z, w)))
 })
+
+test_that("plain column names select the same columns as tidyselect", {
+  d <- data.frame(y = 1, x = 2, z = 3)
+  by_tidyselect <- function(quo) {
+    names(tidyselect::eval_select(quo, d, allow_rename = FALSE))
+  }
+  x <- "z"   # a variable of the caller never replaces a column
+  for (quo in list(rlang::quo(x), rlang::quo(c(z, y)), rlang::quo(c(y, y)))) {
+    expect_identical(plain_columns(quo, names(d)), by_tidyselect(quo))
+  }
+  # Everything else is left to tidyselect
+  for (quo in list(rlang::quo(y:z), rlang::quo(-y), rlang::quo("y"),
+                   rlang::quo(c(new = y)), rlang::quo(starts_with("y")),
+                   rlang::quo(c(y, unknown)))) {
+    expect_null(plain_columns(quo, names(d)))
+  }
+})
+
+test_that("check_choice() agrees with rlang::arg_match()", {
+  choices <- c("one", "two")
+  f <- function(x = c("one", "two")) check_choice(x, choices)
+  g <- function(x = c("one", "two")) rlang::arg_match(x, choices)
+  expect_identical(f(), g())
+  for (x in list("two", c("two", "one"))) expect_identical(f(x), g(x))
+  for (x in list("three", c("one", "three"), 1, NA_character_)) {
+    expect_identical(
+      conditionMessage(expect_error(f(x))),
+      conditionMessage(expect_error(g(x)))
+    )
+  }
+})

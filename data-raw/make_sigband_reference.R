@@ -30,7 +30,7 @@
 #     error, the standard error under the null of no effect and the bands
 #     at 95% with and without the Bonferroni adjustment. Variants:
 #       authors           as Figure4.do: no lags of the shock, the shock is
-#                         partialled out on its own sample and the second
+#                         partialed out on its own sample and the second
 #                         moment of the shock comes from that sample
 #       horizon           as lp(): partialling out and the second moment on
 #                         the sample of each horizon, no lags of the shock

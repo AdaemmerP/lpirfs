@@ -125,7 +125,7 @@
   `inference = "analytic"`. `?lp` and the methods article describe the
   limits of each option and the recommendations of Montiel Olea,
   Plagborg-Møller, Qian and Wolf (2026).
-* Panel models with fixed effects, partialled out with `fixest::demean()`,
+* Panel models with fixed effects, partialed out with `fixest::demean()`,
   and clustered, two-way clustered and Driscoll-Kraay standard errors.
 * `transform = "long_diff"` estimates the long-difference local projection
   of Jordà and Taylor (2025), with lags of the first difference of the
