@@ -175,9 +175,9 @@ The documentation is at <https://adaemmerp.github.io/lpirfs/>:
   what `lp()` estimates and how it computes bands.
 * [Replications](https://adaemmerp.github.io/lpirfs/articles/replications.html):
   published results reproduced with `lp()`.
-* [Why lpirfs 1.0?](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html):
-  the design, and
-  [how the code is organized](https://adaemmerp.github.io/lpirfs/articles/why-lpirfs-1-0.html#how-the-code-is-organized).
+* [Design](https://adaemmerp.github.io/lpirfs/articles/design.html):
+  the choices behind `lp()`, and
+  [how the code is organized](https://adaemmerp.github.io/lpirfs/articles/design.html#how-the-code-is-organized).
 * [Migrating to lpirfs 1.0](https://adaemmerp.github.io/lpirfs/articles/migration.html):
   the functions of 0.2.6 written with `lp()`.
 * [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.html):
