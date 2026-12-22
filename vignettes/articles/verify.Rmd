@@ -113,13 +113,9 @@ right is an economic question that the regression cannot answer.
 
 ## All horizons with fixest
 
-fixest is best known for panel data, but `feols()` also runs ordinary
-regressions like `lm()`. Its formulas can do more: they include leads, lags,
-fixed effects, and instruments. `feols()` therefore takes the printed equation
-as it is and estimates all horizons at once.
-
-It finds leads and lags through a unit and a time variable. A time series has
-only one unit, so we add a constant `id` and the period `t`:
+`fixest::feols()` works like `lm()`, but its formulas also take leads and lags.
+It runs the printed equation for all horizons at once. A time series needs a
+constant `id` and the period `t`:
 
 ```{r}
 ts <- interest_rules_var_data
