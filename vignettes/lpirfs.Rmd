@@ -85,6 +85,28 @@ coef(fit)["GDP_gap:FF:h4"]
 estimates all horizons with fixest and covers instruments and panels.
 
 
+## Which call do I need?
+
+Every call names the data, the `outcome`, and the `lags`. The question decides
+what to add:
+
+| Question | Add to the call |
+|---|---|
+| How does the outcome respond to a shock that I observe? | `shock = x` |
+| How does it respond to a shock identified by the order of the variables? | `identify = recursive()` |
+| What if `x` is endogenous and I have an instrument `z`? | `shock = x, identify = iv(z)` |
+| Does the response differ between recessions and expansions? | `state = state(recession)` |
+| Do positive and negative shocks have different effects? | `asymmetry = asymmetry()` |
+| What is the response across many countries or firms? | `panel = panel(id, year)` |
+| What is the effect of a policy that units adopt at different times? | `shock = policy, identify = diff_in_diff(pre = 4), panel = panel(id, year, fe = "time")` |
+| What is the cumulative response? | `transform = "cumulative"` |
+| Which bands cover the whole response, not each horizon alone? | `bands = "supt"` |
+| What if my sample is short? | `estimator = "bias_corrected", inference = "bootstrap"` |
+
+Many of these combine, for example an instrument with a panel. Where they do
+not, `lp()` says so.
+
+
 ## The arguments of `lp()`
 
 * **`outcome`** and **`shock`** are columns of `data`, named without quotes.
