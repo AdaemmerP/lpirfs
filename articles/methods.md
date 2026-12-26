@@ -523,10 +523,42 @@ fit <- lp(
 ```
 
 **Standard errors.** They cluster by unit. With equal weights they come
-from the influence function of the regression adjustment.
+from the influence function of the regression adjustment, derived below.
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) and `bands = "supt"` work
 as for other models, and `pooled = TRUE` adds the average effects before
 and after the treatment (Section 3.5).
+
+**Regression adjustment.** The estimator with `weights = "equal"` is
+that of Dube et al. ([2025, sec. 3.3](#ref-dube2025) and 4.1.1, pp. 746
+and 748). The form below is derived for lpirfs and is not in the paper.
+Let y_i be the long difference in row i, T the N_T rows of the newly
+treated, and C the rows of the clean controls. The outcome model, period
+effects and controls w_i, is estimated on C and gives the prediction
+\hat y_i. The effect is the mean over T of y_i - \hat y_i. Since \hat
+y_i is linear in the outcomes of the clean controls, so is the effect,
+
+\hat\tau_h = \frac{1}{N_T} \sum\_{i \in T} y_i - \sum\_{i \in C}
+\lambda_i y_i, \qquad \lambda_i = \frac{\pi\_{t(i)}}{N\_{C,t(i)}} +
+d^\prime (\tilde W^\prime \tilde W)^{-1} \tilde w_i,
+
+where t(i) is the period of row i, \pi_t the share of the treated rows
+in period t, and N\_{C,t} the number of clean controls in t. The vector
+\tilde w_i holds the controls minus their mean over the clean controls
+of the period, \bar w\_{C,t}, and \tilde W stacks these vectors. The
+vector d = \bar w_T - \sum_t \pi_t \bar w\_{C,t} is the difference in
+the controls between the treated and the clean controls of the same
+periods. Without controls, only the first term of \lambda_i remains.
+Treated rows in periods without clean controls are left out.
+
+The influence function is
+
+\psi_i = \frac{y_i - \hat y_i - \hat\tau_h}{N_T} \quad (i \in T), \qquad
+\psi_i = -\lambda_i \hat e_i \quad (i \in C),
+
+with \hat e_i the residuals of the outcome model. The second part
+accounts for the estimation of that model. The clustered variance is the
+sum over clusters of the squared sums of \psi_i, times G/(G-1) with G
+clusters.
 
 **Few treated clusters.** Clustered standard errors rest on the clusters
 with treated units and those with controls. When either number is small,
@@ -886,6 +918,36 @@ controls. Cross-validation over blocks of shock dates chooses `lambda`,
 and
 [`lp_options()`](https://adaemmerp.github.io/lpirfs/reference/lp_options.md)
 sets the grid, the blocks, and the order.
+
+The estimator is the generalized ridge regression of Barnichon and
+Brownlees ([2019](#ref-barnichon2019), eqs. 2, 5 and 6). They stack all
+horizons in one regression.
+[`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) uses a form
+that is derived for lpirfs and is not in the paper. Write the response
+as \beta_h = b_h^\prime \vartheta, with b_h the B-spline basis at
+horizon h. The controls have free coefficients at each horizon, so they
+can be partialed out horizon by horizon (Frisch-Waugh-Lovell). Let
+\tilde s\_{h,t} and \tilde y\_{h,t} be the shock and the outcome h
+periods later, net of the controls. The problem is then
+
+\min\_\vartheta \\ \sum_h \sum_t \left(\tilde y\_{h,t} - \tilde s\_{h,t}
+\\ b_h^\prime \vartheta\right)^2 + \lambda \kappa \\ \vartheta^\prime P
+\vartheta,
+
+and its solution needs only two numbers per horizon, S_h = \sum_t \tilde
+s\_{h,t}^2 and g_h = \sum_t \tilde s\_{h,t} \tilde y\_{h,t}:
+
+\hat\vartheta = \Big( \sum_h S_h b_h b_h^\prime + \lambda \kappa P
+\Big)^{-1} \sum_h g_h b_h .
+
+Here P = D_r^\prime D_r penalizes the differences of order r of the
+spline coefficients. The ordinary response is g_h / S_h, so everything
+follows from the fits of the horizons. The factor \kappa = \sum_h S_h
+makes \lambda independent of the units of the shock. The penalty
+parameter of the paper is \lambda \kappa, and the argument `lambda` of
+the R code of the authors is \lambda \kappa / \sum_h n_h, with n_h the
+observations at horizon h. With two regimes, each regime has its own
+spline coefficients.
 
 ``` r
 

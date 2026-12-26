@@ -635,9 +635,46 @@ versions.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><strong>Standard errors.</strong> They cluster by unit. With equal
 weights they come from the influence function of the regression
-adjustment. <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code>bands = "supt"</code> work as
-for other models, and <code>pooled = TRUE</code> adds the average
-effects before and after the treatment (Section 3.5).</p>
+adjustment, derived below. <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and
+<code>bands = "supt"</code> work as for other models, and
+<code>pooled = TRUE</code> adds the average effects before and after the
+treatment (Section 3.5).</p>
+<p><strong>Regression adjustment.</strong> The estimator with
+<code>weights = "equal"</code> is that of <span class="citation">Dube et
+al. (<a href="#ref-dube2025">2025, sec. 3.3</a> and 4.1.1, pp. 746 and
+748)</span>. The form below is derived for lpirfs and is not in the
+paper. Let <span class="math inline">y_i</span> be the long difference
+in row <span class="math inline">i</span>, <span class="math inline">T</span> the <span class="math inline">N_T</span>
+rows of the newly treated, and <span class="math inline">C</span> the
+rows of the clean controls. The outcome model, period effects and
+controls <span class="math inline">w_i</span>, is estimated on <span class="math inline">C</span> and gives the prediction <span class="math inline">\hat y_i</span>. The effect is the mean over <span class="math inline">T</span> of <span class="math inline">y_i - \hat
+y_i</span>. Since <span class="math inline">\hat y_i</span> is linear in
+the outcomes of the clean controls, so is the effect,</p>
+<p><span class="math display">
+\hat\tau_h = \frac{1}{N_T} \sum_{i \in T} y_i - \sum_{i \in C} \lambda_i
+y_i,
+\qquad
+\lambda_i = \frac{\pi_{t(i)}}{N_{C,t(i)}}
+  + d^\prime (\tilde W^\prime \tilde W)^{-1} \tilde w_i,
+</span></p>
+<p>where <span class="math inline">t(i)</span> is the period of row
+<span class="math inline">i</span>, <span class="math inline">\pi_t</span> the share of the treated rows in period
+<span class="math inline">t</span>, and <span class="math inline">N_{C,t}</span> the number of clean controls in <span class="math inline">t</span>. The vector <span class="math inline">\tilde w_i</span> holds the controls minus their
+mean over the clean controls of the period, <span class="math inline">\bar w_{C,t}</span>, and <span class="math inline">\tilde W</span> stacks these vectors. The vector
+<span class="math inline">d = \bar w_T - \sum_t \pi_t \bar
+w_{C,t}</span> is the difference in the controls between the treated and
+the clean controls of the same periods. Without controls, only the first
+term of <span class="math inline">\lambda_i</span> remains. Treated rows
+in periods without clean controls are left out.</p>
+<p>The influence function is</p>
+<p><span class="math display">
+\psi_i = \frac{y_i - \hat y_i - \hat\tau_h}{N_T} \quad (i \in T), \qquad
+\psi_i = -\lambda_i \hat e_i \quad (i \in C),
+</span></p>
+<p>with <span class="math inline">\hat e_i</span> the residuals of the
+outcome model. The second part accounts for the estimation of that
+model. The clustered variance is the sum over clusters of the squared
+sums of <span class="math inline">\psi_i</span>, times <span class="math inline">G/(G-1)</span> with <span class="math inline">G</span> clusters.</p>
 <p><strong>Few treated clusters.</strong> Clustered standard errors rest
 on the clusters with treated units and those with controls. When either
 number is small, they can be far too small <span class="citation">(<a href="#ref-mackinnon2017">MacKinnon and Webb 2017</a>, <a href="#ref-mackinnon2018">2018</a>)</span>. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> shows
@@ -994,6 +1031,35 @@ pulls the response towards a polynomial of degree
 response is smoothed, not the controls. Cross-validation over blocks of
 shock dates chooses <code>lambda</code>, and <code><a href="../reference/lp_options.html">lp_options()</a></code>
 sets the grid, the blocks, and the order.</p>
+<p>The estimator is the generalized ridge regression of <span class="citation">Barnichon and Brownlees (<a href="#ref-barnichon2019">2019</a>, eqs. 2, 5 and 6)</span>. They stack
+all horizons in one regression. <code><a href="../reference/lp.html">lp()</a></code> uses a form that is
+derived for lpirfs and is not in the paper. Write the response as <span class="math inline">\beta_h = b_h^\prime \vartheta</span>, with <span class="math inline">b_h</span> the B-spline basis at horizon <span class="math inline">h</span>. The controls have free coefficients at
+each horizon, so they can be partialed out horizon by horizon
+(Frisch-Waugh-Lovell). Let <span class="math inline">\tilde
+s_{h,t}</span> and <span class="math inline">\tilde y_{h,t}</span> be
+the shock and the outcome <span class="math inline">h</span> periods
+later, net of the controls. The problem is then</p>
+<p><span class="math display">
+\min_\vartheta \; \sum_h \sum_t
+  \left(\tilde y_{h,t} - \tilde s_{h,t} \, b_h^\prime \vartheta\right)^2
+  + \lambda \kappa \, \vartheta^\prime P \vartheta,
+</span></p>
+<p>and its solution needs only two numbers per horizon, <span class="math inline">S_h = \sum_t \tilde s_{h,t}^2</span> and <span class="math inline">g_h = \sum_t \tilde s_{h,t} \tilde
+y_{h,t}</span>:</p>
+<p><span class="math display">
+\hat\vartheta = \Big( \sum_h S_h b_h b_h^\prime + \lambda \kappa P
+\Big)^{-1}
+  \sum_h g_h b_h .
+</span></p>
+<p>Here <span class="math inline">P = D_r^\prime D_r</span> penalizes
+the differences of order <span class="math inline">r</span> of the
+spline coefficients. The ordinary response is <span class="math inline">g_h / S_h</span>, so everything follows from the
+fits of the horizons. The factor <span class="math inline">\kappa =
+\sum_h S_h</span> makes <span class="math inline">\lambda</span>
+independent of the units of the shock. The penalty parameter of the
+paper is <span class="math inline">\lambda \kappa</span>, and the
+argument <code>lambda</code> of the R code of the authors is <span class="math inline">\lambda \kappa / \sum_h n_h</span>, with <span class="math inline">n_h</span> the observations at horizon <span class="math inline">h</span>. With two regimes, each regime has its own
+spline coefficients.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lp.html">lp</a></span><span class="op">(</span></span>
 <span>  <span class="va">us_macro</span>,</span>
