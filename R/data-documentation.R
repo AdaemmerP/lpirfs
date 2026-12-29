@@ -14,19 +14,19 @@
 #'   \item{GDP_MA}{7-quarter moving average growth rate of GDP.}
 #'   \item{Gov_shock_mean}{Identified government spending shock. For details see Supplementary Appendix of Ramey and Zubairy (2018).}
 #' }
-#' Sample: 1948:IV - 2008:IV
+#' Sample: 1947:I - 2008:IV
 #' @references
+#' Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output
+#' Responses to Fiscal Policy. *American Economic Journal: Economic Policy*
+#' 4(2), 1-27. \doi{10.1257/pol.4.2.1}
 #'
-#' Auerbach, A. J., and  Gorodnichenko Y. (2012). "Measuring the Output Responses to Fiscal Policy."
-#' \emph{American Economic Journal: Economic Policy}, 4 (2): 1-27.
+#' Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+#' Projections. *American Economic Review* 95(1), 161-182.
+#' \doi{10.1257/0002828053828518}
 #'
-#' Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local Projections."
-#' \emph{American Economic Review}, 95 (1): 161-182.
-#'
-#' Ramey, V.A., Zubairy, S. (2018). "Government Spending Multipliers in Good Times
-#' and in Bad: Evidence from US Historical Data." \emph{Journal of Political Economy},
-#' 126(2): 850 - 901.
-#'
+#' Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
+#' Good Times and in Bad: Evidence from US Historical Data. *Journal of
+#' Political Economy* 126(2), 850-901. \doi{10.1086/696277}
 #' @source \doi{10.1086/696277}
 #' @examples
 #' head(ag_data)
@@ -54,10 +54,9 @@
 #' }
 #' Sample: 1955:I - 2003:I
 #' @references
-#'
-#' Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local Projections."
-#' \emph{American Economic Review}, 95 (1): 161-182.
-#'
+#' Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+#' Projections. *American Economic Review* 95(1), 161-182.
+#' \doi{10.1257/0002828053828518}
 #' @source \url{https://www.aeaweb.org/articles?id=10.1257/0002828053828518}
 #' @examples
 #' head(interest_rules_var_data)
@@ -90,10 +89,9 @@
 #' Sample: 1960:01 - 2001:02.
 #'
 #' @references
-#'
-#' Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local Projections."
-#' \emph{American Economic Review}, 95 (1): 161-182.
-#'
+#' Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+#' Projections. *American Economic Review* 95(1), 161-182.
+#' \doi{10.1257/0002828053828518}
 #' @source \url{https://www.aeaweb.org/articles?id=10.1257/0002828053828518}
 #' @examples
 #' head(monetary_var_data)
@@ -185,7 +183,7 @@
 #'   \eqn{g}, with \eqn{s_g = 1 + (20 - g)/12}. Its average over the
 #'   treated units, the equally weighted ATT, is \eqn{-1.5 \min(h + 1, 4)/4}
 #'   at horizon \eqn{h}. The design follows the simulation of Dube,
-#'   Girardi, Jorda and Taylor (2025, Section 5.1) on a smaller scale.
+#'   Girardi, Jordà and Taylor (2025, Section 5.1) on a smaller scale.
 #'
 #'   `z` responds to the current and the two previous values of `policy`,
 #'   each with weight 1/3, so the effect of a change is stable after two
@@ -197,10 +195,9 @@
 #'   sources with a fixed seed.
 #'
 #' @references
-#' Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+#' Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 #' Projections Approach to Difference-in-Differences. *Journal of Applied
 #' Econometrics* 40(7), 741-758. \doi{10.1002/jae.70000}
-#'
 #' @examples
 #' head(sim_did)
 #'
@@ -245,11 +242,10 @@
 #' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 #' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
 #' 522-530. \doi{10.1162/rest_a_00778}
-#'
 #' @source File `us_macro.tab` of Barnichon, R. and Brownlees, C.,
 #'   "Replication Data for: Impulse Response Estimation by Smooth Local
 #'   Projections", Harvard Dataverse, version 1.2, \doi{10.7910/DVN/8KQJBJ}.
-#'   Licence CC0 1.0 (public domain dedication).
+#'   License CC0 1.0 (public domain dedication).
 #' @examples
 #' head(us_macro)
 #'

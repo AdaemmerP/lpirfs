@@ -42,7 +42,7 @@
       transform = "cumulative")
     Output
       Local projections: 3 outcomes x 1 shock, horizons 0-6
-      Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF; shock: FF
+      Identification: recursive (Jordà 2005), GDP_gap -> Infl -> FF; shock: FF
       Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
       Outcome: y(t) + ... + y(t+h) | Shock size: one standard deviation
       Observations: 189 (h = 0) to 184 (h = 6)

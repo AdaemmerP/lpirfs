@@ -82,11 +82,11 @@ lp(
 )
 }
 \references{
-Auerbach, A. J., and Gorodnichenko, Y. (2012). "Measuring the Output
-Responses to Fiscal Policy." \emph{American Economic Journal: Economic Policy},
-4(2), 1-27.
+Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output
+Responses to Fiscal Policy. \emph{American Economic Journal: Economic Policy}
+4(2), 1-27. \doi{10.1257/pol.4.2.1}
 
-Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2024).
-"State-Dependent Local Projections." \emph{Journal of Econometrics}, 244(2),
-105702.
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
+State-Dependent Local Projections. \emph{Journal of Econometrics} 244(2),
+105702. \doi{10.1016/j.jeconom.2024.105702}
 }

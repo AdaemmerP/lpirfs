@@ -38,7 +38,7 @@ adopters: \eqn{-s_g \min(t - g + 1, 4) / 4} for adoption in period
 \eqn{g}, with \eqn{s_g = 1 + (20 - g)/12}. Its average over the
 treated units, the equally weighted ATT, is \eqn{-1.5 \min(h + 1, 4)/4}
 at horizon \eqn{h}. The design follows the simulation of Dube,
-Girardi, Jorda and Taylor (2025, Section 5.1) on a smaller scale.
+Girardi, Jordà and Taylor (2025, Section 5.1) on a smaller scale.
 
 \code{z} responds to the current and the two previous values of \code{policy},
 each with weight 1/3, so the effect of a change is stable after two
@@ -66,7 +66,7 @@ lp(
 )
 }
 \references{
-Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. \emph{Journal of Applied
 Econometrics} 40(7), 741-758. \doi{10.1002/jae.70000}
 }

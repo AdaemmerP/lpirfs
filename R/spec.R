@@ -1018,7 +1018,7 @@ check_recursive_lags <- function(type, p, contemporaneous, call) {
     cli_abort(c(
       "{.arg contemporaneous} is not available with
        {.code recursive(method = \"jorda\")}.",
-      "i" = "The regressions of Jorda (2005) are dated one period after the
+      "i" = "The regressions of Jord\u00e0 (2005) are dated one period after the
              shock, so the contemporaneous controls would enter after it.",
       "i" = "Use {.code recursive(method = \"controls\")}, or name the
              variables in {.arg controls}."

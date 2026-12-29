@@ -363,7 +363,7 @@ identification_label <- function(sp) {
     return(sprintf("instrumental variables, %s instrumented by %s", sp@shock,
                    paste(sp@instruments, collapse = ", ")))
   }
-  method <- if (type == "recursive_jorda") "Jorda 2005" else
+  method <- if (type == "recursive_jorda") "Jord\u00e0 2005" else
     "contemporaneous controls"
   out <- sprintf("recursive (%s), %s", method,
                  paste(sp@order, collapse = " -> "))

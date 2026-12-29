@@ -22,11 +22,13 @@
 #' @return An object describing the identification, for `lp()`.
 #'
 #' @references
-#' Jordà, Ò. (2005). "Estimation and Inference of Impulse Responses by Local
-#' Projections." *American Economic Review*, 95(1), 161-182.
+#' Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+#' Projections. *American Economic Review* 95(1), 161-182.
+#' \doi{10.1257/0002828053828518}
 #'
-#' Plagborg-Møller, M., and Wolf, C. K. (2021). "Local Projections and VARs
-#' Estimate the Same Impulse Responses." *Econometrica*, 89(2), 955-980.
+#' Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
+#' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+#' \doi{10.3982/ECTA17813}
 #' @export
 #' @examples
 #' recursive()
@@ -60,9 +62,9 @@ recursive <- function(order = NULL, method = c("controls", "jorda")) {
 #' @return An object describing the identification, for `lp()`.
 #'
 #' @references
-#' Stock, J. H., and Watson, M. W. (2018). "Identification and Estimation of
-#' Dynamic Causal Effects in Macroeconomics Using External Instruments."
-#' *Economic Journal*, 128(610), 917-948.
+#' Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
+#' Dynamic Causal Effects in Macroeconomics Using External Instruments.
+#' *Economic Journal* 128(610), 917-948. \doi{10.1111/ecoj.12593}
 #' @export
 #' @examples
 #' iv(Gov_shock_mean)
@@ -114,13 +116,13 @@ iv <- function(instruments) {
 #' @return An object describing the state dependence, for `lp()`.
 #'
 #' @references
-#' Auerbach, A. J., and Gorodnichenko, Y. (2012). "Measuring the Output
-#' Responses to Fiscal Policy." *American Economic Journal: Economic Policy*,
-#' 4(2), 1-27.
+#' Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output
+#' Responses to Fiscal Policy. *American Economic Journal: Economic Policy*
+#' 4(2), 1-27. \doi{10.1257/pol.4.2.1}
 #'
-#' Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2024).
-#' "State-Dependent Local Projections." *Journal of Econometrics*, 244(2),
-#' 105702.
+#' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
+#' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
+#' 105702. \doi{10.1016/j.jeconom.2024.105702}
 #' @export
 #' @examples
 #' state(
@@ -250,21 +252,22 @@ state <- function(x, transition = c("none", "logistic"), gamma = NULL,
 #' @return An object describing the asymmetry, for `lp()`.
 #'
 #' @references
-#' Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2021).
-#' "Impulse Response Analysis for Structural Dynamic Models with Nonlinear
-#' Regressors." *Journal of Econometrics*, 225(1), 107-130.
+#' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2021).
+#' Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+#' Regressors. *Journal of Econometrics* 225(1), 107-130.
+#' \doi{10.1016/j.jeconom.2021.06.009}
 #'
-#' Kilian, L., and Vigfusson, R. J. (2011). "Are the Responses of the U.S.
-#' Economy Asymmetric in Energy Price Increases and Decreases?"
-#' *Quantitative Economics*, 2(3), 419-453.
+#' Kilian, L. and Vigfusson, R. J. (2011). Are the Responses of the U.S.
+#' Economy Asymmetric in Energy Price Increases and Decreases? *Quantitative
+#' Economics* 2(3), 419-453. \doi{10.3982/QE99}
 #'
-#' Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
-#' Inference Is Simpler and More Robust Than You Think." *Econometrica*,
-#' 89(4), 1789-1823.
+#' Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
+#' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
+#' 1789-1823. \doi{10.3982/ECTA18756}
 #'
-#' Tenreyro, S., and Thwaites, G. (2016). "Pushing on a String: US Monetary
-#' Policy Is Less Powerful in Recessions." *American Economic Journal:
-#' Macroeconomics*, 8(4), 43-74.
+#' Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
+#' Policy Is Less Powerful in Recessions. *American Economic Journal:
+#' Macroeconomics* 8(4), 43-74. \doi{10.1257/mac.20150016}
 #' @export
 #' @examples
 #' asymmetry()
@@ -362,12 +365,13 @@ panel <- function(id, time, fe = c("individual", "time", "twoways", "none")) {
 #' @return An object describing the lag selection, for `lp()`.
 #'
 #' @references
-#' Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and Time Series Model
-#' Selection in Small Samples." *Biometrika*, 76(2), 297-307.
+#' Hurvich, C. M. and Tsai, C.-L. (1989). Regression and Time Series Model
+#' Selection in Small Samples. *Biometrika* 76(2), 297-307.
+#' \doi{10.1093/biomet/76.2.297}
 #'
-#' Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
-#' Inference Is Simpler and More Robust Than You Think." *Econometrica*,
-#' 89(4), 1789-1823. \doi{10.3982/ECTA18756}
+#' Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
+#' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
+#' 1789-1823. \doi{10.3982/ECTA18756}
 #' @export
 #' @examples
 #' select_lags("BIC", max = 8)
@@ -408,21 +412,21 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'   first in the order outcome, shock, controls, contemporaneous.
 #'
 #'   Heteroskedasticity-robust standard errors are valid with the same
-#'   number of lags of all variables (Montiel Olea and Plagborg-Moller 2021),
-#'   and Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII)
+#'   number of lags of all variables (Montiel Olea and Plagborg-Møller 2021),
+#'   and Montiel Olea, Plagborg-Møller, Qian and Wolf (2026, Section VII)
 #'   advise several lags of the outcome and the shock. Shorter lags of the
 #'   controls save degrees of freedom.
 #'
 #'   With [recursive()], the variables of the ordering share `default`, on
 #'   which the equivalence of local projections and VARs rests
-#'   (Plagborg-Moller and Wolf 2021); only `controls` and `contemporaneous`
+#'   (Plagborg-Møller and Wolf 2021); only `controls` and `contemporaneous`
 #'   may differ. `inference = "bootstrap"` needs equal lengths. To combine
 #'   with [select_lags()], choose `p` first, then write
 #'   `lag_lengths(p, ...)`.
 #'
 #' @section Lags of the shock:
 #' `shock = 0` leaves out the lags of the shock, as is common with
-#' high-frequency shocks (Inoue, Jorda and Kuersteiner 2026, Section 6.2).
+#' high-frequency shocks (Inoue, Jordà and Kuersteiner 2026, Section 6.2).
 #' This is reasonable when the other lags cannot predict the shock. The
 #' regression is then no longer lag-augmented, so `lp()` uses Newey-West
 #' standard errors by default in time series and warns for `"HC0"`, `"HC1"`
@@ -432,21 +436,21 @@ select_lags <- function(criterion = c("AIC", "BIC", "AICc"), max) {
 #'   `lp()`.
 #'
 #' @references
-#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 #' Projections. *Econometrics Journal* 29(1), 2-26.
 #' \doi{10.1093/ectj/utaf004}
 #'
-#' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+#' Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 #' 1789-1823. \doi{10.3982/ECTA18756}
 #'
-#' Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
-#' Local Projections or Vector Autoregressions? A Primer for
-#' Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
-#' \doi{10.1086/738945}
+#' Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+#' Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+#' *NBER Macroeconomics Annual* 40, 111-152. \doi{10.1086/738945}
 #'
-#' Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
+#' Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 #' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+#' \doi{10.3982/ECTA17813}
 #' @export
 #' @examples
 #' lag_lengths(4, controls = 2)
@@ -559,20 +563,19 @@ lag_lengths <- function(default, outcome = default, shock = default,
 #'
 #' @references
 #' Almon, S. (1965). The Distributed Lag Between Capital Appropriations and
-#' Expenditures. *Econometrica* 33(1), 178-196.
+#' Expenditures. *Econometrica* 33(1), 178-196. \doi{10.2307/1911894}
 #'
 #' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 #' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
 #' 522-530. \doi{10.1162/rest_a_00778}
 #'
-#' MacKinnon, J. G., Nielsen, M. O. and Webb, M. D. (2023). Cluster-Robust
+#' MacKinnon, J. G., Nielsen, M. Ø. and Webb, M. D. (2023). Cluster-Robust
 #' Inference: A Guide to Empirical Practice. *Journal of Econometrics*
 #' 232(2), 272-299. \doi{10.1016/j.jeconom.2022.04.001}
 #'
-#' Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for
-#' Clustered Errors. *Canadian Journal of Economics* 56(3), 839-858.
+#' Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for Clustered
+#' Errors. *Canadian Journal of Economics* 56(3), 839-858.
 #' \doi{10.1111/caje.12661}
-#'
 #' @return An object with the options, for the `options` argument of `lp()`.
 #' @export
 #' @examples

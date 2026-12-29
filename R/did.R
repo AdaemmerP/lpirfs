@@ -2,7 +2,7 @@
 #'
 #' Estimates the dynamic effect of a binary treatment in a panel with the
 #' local projections difference-in-differences estimator (LP-DiD) of Dube,
-#' Girardi, Jorda and Taylor (2025). Use it in the `identify` argument of
+#' Girardi, Jordà and Taylor (2025). Use it in the `identify` argument of
 #' [lp()], with `shock` the treatment indicator and [panel()] with
 #' `fe = "time"`.
 #'
@@ -127,7 +127,7 @@
 #' Minimum Wages on Low-Wage Jobs. *Quarterly Journal of Economics* 134(3),
 #' 1405-1454. \doi{10.1093/qje/qjz014}
 #'
-#' Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+#' Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 #' Projections Approach to Difference-in-Differences. *Journal of Applied
 #' Econometrics* 40(7), 741-758. \doi{10.1002/jae.70000}
 #'
@@ -769,8 +769,9 @@ did_subset <- function(des, keep) {
 
 # One horizon: OLS on the clean sample (variance weights) or regression
 # adjustment (equal weights). With variance weights, singleton fixed-effect
-# groups are dropped as in reghdfe, which lpdid calls. Horizons without treated units or without a
-# period that has both treated and controls give NA.
+# groups are dropped as in reghdfe, which lpdid calls. Horizons without
+# treated units or without a period that has both treated and controls give
+# NA.
 did_fit <- function(spec, des, call) {
   if (spec@identify@weights == "variance") {
     keep <- non_singletons(fe_vectors(spec@panel@fe, des$unit, des$period))

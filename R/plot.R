@@ -23,21 +23,20 @@
 #'   [asymmetry()], the responses to show: `positive`, `negative` and `sum`
 #'   or `difference` if it was estimated; all if `NULL`.
 #' @param significance If `TRUE`, add dashed significance bands around zero
-#'   for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
+#'   for the largest level, as in Inoue, Jordà and Kuersteiner (2026,
 #'   Figure 4); see the section in [lp()].
 #' @param ... Not used.
 #'
 #' @return A ggplot object, which can be changed further with ggplot2.
 #'   `plot()` draws it and returns it invisibly.
 #' @references
-#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 #' Projections. *Econometrics Journal* 29(1), 2-26.
 #' \doi{10.1093/ectj/utaf004}
 #'
 #' Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to Make
 #' Figures and Presentations That Are Friendly to Colorblind People.
 #' <https://jfly.uni-koeln.de/color/>
-#'
 #' @name lp_plot
 #' @examples
 #' fit <- lp(

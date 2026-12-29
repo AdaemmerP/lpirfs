@@ -133,8 +133,6 @@ ols_result <- function(design, X, kept, coef, resid, G) {
   )
 }
 
-# Influence functions psi[t, j, k] = G[t, j] * u[t, k], where G holds
-# c_j' (X'X)^{-1} x_t.
 # Classical variance sigma^2 c' (X'X)^{-1} c, with sum_t g_t g_t' =
 # C'(X'X)^{-1}C. Only vcov = "iid" needs it, so it is computed on request;
 # the nested regressions carry their own.
@@ -149,6 +147,8 @@ iid_variance <- function(fit) {
   V
 }
 
+# Influence functions psi[t, j, k] = G[t, j] * u[t, k], where G holds
+# c_j' (X'X)^{-1} x_t.
 compute_influence <- function(G, resid, target_names = NULL) {
   n <- nrow(G)
   q <- ncol(G)
