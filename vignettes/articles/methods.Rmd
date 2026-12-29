@@ -274,7 +274,8 @@ names(model.frame(fit, h = 4))
 If the state itself responds to the shock, the responses are those to small
 shocks only [@goncalves2024]. The filters
 `hp_cycle()`, `hp_cycle_onesided()`, and `hamilton_cycle()` build state
-variables. The last two use only past values.
+variables. The last two use only current and past
+values.
 
 
 ## Asymmetric responses

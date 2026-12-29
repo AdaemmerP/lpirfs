@@ -65,7 +65,7 @@ An object describing the identification, for \code{lp()}.
 \description{
 Estimates the dynamic effect of a binary treatment in a panel with the
 local projections difference-in-differences estimator (LP-DiD) of Dube,
-Girardi, Jorda and Taylor (2025). Use it in the \code{identify} argument of
+Girardi, Jordà and Taylor (2025). Use it in the \code{identify} argument of
 \code{\link[=lp]{lp()}}, with \code{shock} the treatment indicator and \code{\link[=panel]{panel()}} with
 \code{fe = "time"}.
 }
@@ -226,7 +226,7 @@ Cengiz, D., Dube, A., Lindner, A. and Zipperer, B. (2019). The Effect of
 Minimum Wages on Low-Wage Jobs. \emph{Quarterly Journal of Economics} 134(3),
 1405-1454. \doi{10.1093/qje/qjz014}
 
-Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. \emph{Journal of Applied
 Econometrics} 40(7), 741-758. \doi{10.1002/jae.70000}
 

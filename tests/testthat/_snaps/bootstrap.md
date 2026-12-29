@@ -85,7 +85,7 @@
     Condition
       Error in `lp()`:
       ! `contemporaneous` is not available with `recursive(method = "jorda")`.
-      i The regressions of Jorda (2005) are dated one period after the shock, so the contemporaneous controls would enter after it.
+      i The regressions of Jordà (2005) are dated one period after the shock, so the contemporaneous controls would enter after it.
       i Use `recursive(method = "controls")`, or name the variables in `controls`.
     Code
       lp(ir, outcome = GDP_gap, shock = FF, lags = 0, inference = "bootstrap")

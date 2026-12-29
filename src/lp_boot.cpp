@@ -123,10 +123,32 @@ Group read_group(const Rcpp::List& g) {
 // the cores, so the loop does its linear algebra here, without BLAS or
 // LAPACK. The matrices are small (observations x regressors).
 
+// Four sums at a time, which compilers turn into vector instructions; a
+// single sum would have to keep the order of its additions.
 double dot(const double* x, const double* y, arma::uword n) {
-  double s = 0.0;
-  for (arma::uword i = 0; i < n; ++i) s += x[i] * y[i];
+  double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+  arma::uword i = 0;
+  for (; i + 4 <= n; i += 4) {
+    s0 += x[i] * y[i];
+    s1 += x[i + 1] * y[i + 1];
+    s2 += x[i + 2] * y[i + 2];
+    s3 += x[i + 3] * y[i + 3];
+  }
+  double s = (s0 + s2) + (s1 + s3);
+  for (; i < n; ++i) s += x[i] * y[i];
   return s;
+}
+
+// y += a x
+void axpy(double a, const double* x, double* y, arma::uword n) {
+  arma::uword i = 0;
+  for (; i + 4 <= n; i += 4) {
+    y[i] += a * x[i];
+    y[i + 1] += a * x[i + 1];
+    y[i + 2] += a * x[i + 2];
+    y[i + 3] += a * x[i + 3];
+  }
+  for (; i < n; ++i) y[i] += a * x[i];
 }
 
 // A' B
@@ -150,7 +172,7 @@ arma::mat residuals(const arma::mat& Y, const arma::mat& Q, const arma::mat& B,
     for (arma::uword c = 0; c < m; ++c) {
       const double b = B(c, k);
       const double* q = Q.colptr(c);
-      for (arma::uword i = 0; i < Y.n_rows; ++i) u[i] -= q[i] * b;
+      axpy(-b, q, u, Y.n_rows);
     }
   }
   return U;
@@ -192,7 +214,7 @@ void householder_qr(const arma::mat& X, arma::mat& Q, arma::mat& R) {
       double* x = A.colptr(c);
       const double w = tau[j] * (x[j] + dot(a + j + 1, x + j + 1, n - j - 1));
       x[j] -= w;
-      for (arma::uword i = j + 1; i < n; ++i) x[i] -= w * a[i];
+      axpy(-w, a + j + 1, x + j + 1, n - j - 1);
     }
   }
   R = arma::trimatu(A.head_rows(k));
@@ -206,7 +228,7 @@ void householder_qr(const arma::mat& X, arma::mat& Q, arma::mat& R) {
       double* x = Q.colptr(c);
       const double w = tau[jj] * (x[jj] + dot(v + jj + 1, x + jj + 1, n - jj - 1));
       x[jj] -= w;
-      for (arma::uword i = jj + 1; i < n; ++i) x[i] -= w * v[i];
+      axpy(-w, v + jj + 1, x + jj + 1, n - jj - 1);
     }
   }
 }
@@ -493,11 +515,20 @@ bool replicate(const Group& G, const arma::mat& Y, double* est, double* se,
 
     if (G.type == 0) {
       // Coefficient of the shock in the regression on the columns up to
-      // and including it (fit_nested() in estimate.R).
+      // and including it (fit_nested() in estimate.R). The shocks follow the
+      // order of the columns, so each regression takes the residuals of the
+      // one before and projects out only the columns it adds.
+      arma::mat Uh = Yh;
+      int done = 0;
       for (int s = 0; s < ns; ++s) {
         const int j = G.shock_col[s];
         const double Rjj = R(j, j);
-        arma::mat Uh = residuals(Yh, Q, QtY, j + 1);
+        for (int k = 0; k < nk; ++k) {
+          for (int c = done; c <= j; ++c) {
+            axpy(-QtY(c, k), Q.colptr(c), Uh.colptr(k), Uh.n_rows);
+          }
+        }
+        done = j + 1;
         arma::vec w = Q.col(j) / Rjj;
         for (int k = 0; k < nk; ++k) {
           const arma::uword i = at(h, s, k);

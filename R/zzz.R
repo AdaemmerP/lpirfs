@@ -10,7 +10,7 @@
 # 0.2.x learn about lp() before they run old code.
 startup_message <- function() {
   packageStartupMessage(
-    "lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). ",
+    "lpirfs 1.0 replaces lp_lin() and related functions with lp(). ",
     "See vignette(\"migration\", package = \"lpirfs\")."
   )
 }

@@ -41,14 +41,14 @@ Each value is a whole number of at least 0. The instruments of
 first in the order outcome, shock, controls, contemporaneous.
 
 Heteroskedasticity-robust standard errors are valid with the same
-number of lags of all variables (Montiel Olea and Plagborg-Moller 2021),
-and Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII)
+number of lags of all variables (Montiel Olea and Plagborg-Møller 2021),
+and Montiel Olea, Plagborg-Møller, Qian and Wolf (2026, Section VII)
 advise several lags of the outcome and the shock. Shorter lags of the
 controls save degrees of freedom.
 
 With \code{\link[=recursive]{recursive()}}, the variables of the ordering share \code{default}, on
 which the equivalence of local projections and VARs rests
-(Plagborg-Moller and Wolf 2021); only \code{controls} and \code{contemporaneous}
+(Plagborg-Møller and Wolf 2021); only \code{controls} and \code{contemporaneous}
 may differ. \code{inference = "bootstrap"} needs equal lengths. To combine
 with \code{\link[=select_lags]{select_lags()}}, choose \code{p} first, then write
 \code{lag_lengths(p, ...)}.
@@ -56,7 +56,7 @@ with \code{\link[=select_lags]{select_lags()}}, choose \code{p} first, then writ
 \section{Lags of the shock}{
 
 \code{shock = 0} leaves out the lags of the shock, as is common with
-high-frequency shocks (Inoue, Jorda and Kuersteiner 2026, Section 6.2).
+high-frequency shocks (Inoue, Jordà and Kuersteiner 2026, Section 6.2).
 This is reasonable when the other lags cannot predict the shock. The
 regression is then no longer lag-augmented, so \code{lp()} uses Newey-West
 standard errors by default in time series and warns for \code{"HC0"}, \code{"HC1"}
@@ -91,19 +91,19 @@ lp(
 )
 }
 \references{
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. \emph{Econometrics Journal} 29(1), 2-26.
 \doi{10.1093/ectj/utaf004}
 
-Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. \emph{Econometrica} 89(4),
 1789-1823. \doi{10.3982/ECTA18756}
 
-Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
-Local Projections or Vector Autoregressions? A Primer for
-Macroeconomists. \emph{NBER Macroeconomics Annual} 40, 111-152.
-\doi{10.1086/738945}
+Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+\emph{NBER Macroeconomics Annual} 40, 111-152. \doi{10.1086/738945}
 
-Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
+Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. \emph{Econometrica} 89(2), 955-980.
+\doi{10.3982/ECTA17813}
 }

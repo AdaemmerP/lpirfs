@@ -34,8 +34,9 @@ cycle <- hamilton_cycle(ag_data$GDP, h = 8, p = 4)
 plot(cycle, type = "l")
 }
 \references{
-Hamilton, J. D. (2018). "Why You Should Never Use the Hodrick-Prescott
-Filter." \emph{Review of Economics and Statistics}, 100(5), 831-843.
+Hamilton, J. D. (2018). Why You Should Never Use the Hodrick-Prescott
+Filter. \emph{Review of Economics and Statistics} 100(5), 831-843.
+\doi{10.1162/rest_a_00706}
 }
 \seealso{
 \code{\link[=hp_cycle]{hp_cycle()}}

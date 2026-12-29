@@ -47,9 +47,11 @@ lp(
 )
 }
 \references{
-Jordà, Ò. (2005). "Estimation and Inference of Impulse Responses by Local
-Projections." \emph{American Economic Review}, 95(1), 161-182.
+Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+Projections. \emph{American Economic Review} 95(1), 161-182.
+\doi{10.1257/0002828053828518}
 
-Plagborg-Møller, M., and Wolf, C. K. (2021). "Local Projections and VARs
-Estimate the Same Impulse Responses." \emph{Econometrica}, 89(2), 955-980.
+Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
+Estimate the Same Impulse Responses. \emph{Econometrica} 89(2), 955-980.
+\doi{10.3982/ECTA17813}
 }

@@ -142,7 +142,7 @@ where R would be a bottleneck:
 |---|---|---|
 | Bootstrap for time series | repeats the whole estimation for each sample | `src/lp_boot.cpp` |
 | Wild cluster bootstrap for panels | thousands of test statistics per response | `src/wild_boot.cpp` |
-| Newey-West sums | a loop over the lags, at every horizon | `src/nw_meat.cpp` |
+| Newey-West sums | running sums over the periods, at every horizon | `src/nw_meat.cpp` |
 | HP filter | a loop over the periods | `src/hp_filter.cpp` |
 
 [Performance](performance.html) reports the run times.

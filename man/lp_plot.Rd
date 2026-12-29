@@ -18,7 +18,7 @@ it was estimated; all if \code{NULL}.}
 or \code{difference} if it was estimated; all if \code{NULL}.}
 
 \item{significance}{If \code{TRUE}, add dashed significance bands around zero
-for the largest level, as in Inoue, Jorda and Kuersteiner (2026,
+for the largest level, as in Inoue, Jordà and Kuersteiner (2026,
 Figure 4); see the section in \code{\link[=lp]{lp()}}.}
 
 \item{...}{Not used.}
@@ -78,7 +78,7 @@ autoplot(fit) +
   )
 }
 \references{
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. \emph{Econometrics Journal} 29(1), 2-26.
 \doi{10.1093/ectj/utaf004}
 

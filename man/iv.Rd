@@ -30,7 +30,7 @@ lp(
 )
 }
 \references{
-Stock, J. H., and Watson, M. W. (2018). "Identification and Estimation of
-Dynamic Causal Effects in Macroeconomics Using External Instruments."
-\emph{Economic Journal}, 128(610), 917-948.
+Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
+Dynamic Causal Effects in Macroeconomics Using External Instruments.
+\emph{Economic Journal} 128(610), 917-948. \doi{10.1111/ecoj.12593}
 }

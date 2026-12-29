@@ -112,6 +112,7 @@ test_that("collinear regressors are dropped with a warning", {
   expect_true(all(is.na(fit$estimate["on_copy", ])))
   ref <- fit_design(lag_design(ir_matrix(), p = 2, h = 1))
   expect_equal(fit$estimate[1:3, ], ref$estimate)
+  expect_snapshot(warn_collinear(c("copy", "twin")))
 })
 
 test_that("a shock collinear with earlier variables stops the nested fit", {

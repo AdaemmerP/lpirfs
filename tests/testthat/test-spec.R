@@ -216,6 +216,53 @@ test_that("resolve_spec() explains invalid combinations", {
   })
 })
 
+test_that("infinite values are reported with the name of the column", {
+  d$inf <- replace(d$z, 7, Inf)
+  expect_snapshot(error = TRUE, make_spec(d, y1, s, controls = inf))
+  d$inf <- replace(d$z, 7, NaN)
+  expect_no_error(make_spec(d, y1, s, controls = inf))
+})
+
+test_that("every regressor has a name of its own", {
+  d$const <- d$trend <- d$z
+  d$s_l1 <- d$s_l3 <- d$w
+  expect_snapshot(error = TRUE, {
+    make_spec(d, y1, const)
+    make_spec(d, y1, s, contemporaneous = trend,
+              options = lp_options(deterministic = "trend"))
+    make_spec(d, y1, s, contemporaneous = s_l1)
+    make_spec(d, y1, s, identify = iv(s_l1))
+    make_spec(d, c(y1, const), identify = recursive())
+    make_spec(d, y1, s, contemporaneous = s_l3,
+              lags = select_lags("AIC", max = 3))
+  })
+  # The names are free where no other regressor has them.
+  expect_no_error(make_spec(d, const, s))
+  expect_no_error(make_spec(d, y1, trend))
+  expect_no_error(make_spec(d, y1, s, controls = s_l1))
+  expect_no_error(make_spec(d, y1, s, contemporaneous = s_l3))
+  p <- panel_data()
+  p$const <- p$s
+  expect_no_error(make_spec(p, y, const, panel = panel(id, time)))
+  expect_snapshot(error = TRUE, {
+    make_spec(p, y, const, panel = panel(id, time, fe = "none"))
+  })
+})
+
+test_that("the names of allowed columns do not change the estimates", {
+  d$const <- d$y2
+  # `const` enters only with lags in the regressions of Jorda (2005).
+  run <- function(...) {
+    tidy(lp(d, ..., lags = 2, horizons = 3,
+            identify = recursive(method = "jorda")))$estimate
+  }
+  expect_equal(run(outcome = c(y1, const)), run(outcome = c(y1, y2)))
+  observed <- function(...) {
+    tidy(lp(d, outcome = y1, shock = s, ..., lags = 2, horizons = 3))$estimate
+  }
+  expect_equal(observed(controls = const), observed(controls = y2))
+})
+
 test_that("resolve_spec() checks the panel structure", {
   p <- panel_data()
   dup <- rbind(p, p[p$id == "c" & p$time == 2005, ])
@@ -235,6 +282,25 @@ test_that("resolve_spec() checks the panel structure", {
     make_spec(na_id, y, s, panel = panel(id, time))
     make_spec(chr_time, y, s, panel = panel(id, time))
   })
+})
+
+test_that("a state given as a column or an expression gives the same weights", {
+  p <- panel_data()
+  weights <- function(x, lag = 1) {
+    make_spec(p, y, s, panel = panel(id, time),
+              state = state({{ x }}, lag = lag))@state_weight
+  }
+  p$m <- cbind(p$f, p$s)
+  sorted <- p[base::order(p$id, p$time), ]
+  first <- sorted$time == min(sorted$time)
+  ref <- ifelse(first, NA, c(NA, sorted$f[-nrow(sorted)]))
+  expect_equal(weights(f), ref)
+  expect_equal(weights(f + 0), ref)
+  expect_equal(weights(.data[["f"]]), ref)
+  expect_equal(weights(m[, 1]), ref)
+  # Expressions are evaluated within units
+  expect_equal(weights(f / max(f), lag = 0),
+               sorted$f / ave(sorted$f, sorted$id, FUN = max))
 })
 
 test_that("resolve_spec() checks the state variable", {
