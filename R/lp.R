@@ -565,6 +565,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   if (stored_bytes > influence_max_bytes) influence <- drop_influence(influence)
 
   irf <- bind_columns(irf, frame = FALSE)
+  warn_negative_variance(irf$estimate, irf$std.error, vcov, irf$h)
   # The bandwidth of the significance bands is the largest horizon, as in the
   # replication code of Inoue, Jorda and Kuersteiner (2026), whatever `vcov`.
   sig <- null_se(null_pieces, spec@horizons)

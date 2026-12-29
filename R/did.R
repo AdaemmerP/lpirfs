@@ -536,6 +536,32 @@ did_baseline <- function(y, k, unit) {
   Reduce(`+`, lapply(seq_len(k), function(j) shift(y, j, unit))) / k
 }
 
+# Names of the regressors that did_regressors() builds for outcome `k` over
+# all horizons, with the column of the data behind each.
+did_regressor_columns <- function(spec, k, p) {
+  dd <- spec@identify
+  now <- spec@contemporaneous
+  lags <- function(vars, n) {
+    list2DF(list(name = paste0(rep(vars, each = n), rep("_l", n * length(vars)),
+                               rep(seq_len(n), length(vars))),
+                 column = rep(vars, each = n)))
+  }
+  out <- rbind(lags(k, p[["outcome"]]),
+               lags(setdiff(spec@controls, k), p[["controls"]]),
+               lags(setdiff(now, k), p[["contemporaneous"]]),
+               list2DF(list(name = now, column = now)))
+  if (is.character(dd@other_treatment)) {
+    d <- paste0("d_", dd@other_treatment)
+    name <- c(d, paste0(rep(d, dd@other_lags), rep("_l", dd@other_lags),
+                        seq_len(dd@other_lags)),
+              paste0(d, "_f", seq_len(max(dd@pre, spec@horizons, 1))))
+    out <- rbind(out, list2DF(list(
+      name = name, column = rep(dd@other_treatment, length(name))
+    )))
+  }
+  out
+}
+
 # Regressors besides the treatment indicator for outcome `k` at horizon h:
 # lags of the outcome, the controls and the contemporaneous controls, the
 # contemporaneous controls in t, and the changes of the other treatment
@@ -644,6 +670,7 @@ estimate_did <- function(spec, call, error_call = rlang::caller_env()) {
   note_by_construction(zero_h)
 
   irf <- bind_columns(irf)
+  warn_negative_variance(irf$estimate, irf$std.error, spec@vcov, irf$h)
   irf$sig.se <- NA_real_
   irf <- sort_irf(irf[c("outcome", "shock", "state", "h", "estimate",
                         "std.error", "sig.se", "nobs")], spec)
@@ -782,7 +809,7 @@ did_fit <- function(spec, des, call) {
   fit <- lp_estimate(spec@estimator, des)
   V <- lp_variance(spec@vcov, fit, des, des$h)
   out$estimate <- fit$estimate[1, 1]
-  out$se <- sqrt(V[1, 1, 1])
+  out$se <- se_targets(V)[1]
   out$r2 <- unname(fit$stats[1, "r2"])
   out$adj_r2 <- unname(fit$stats[1, "adj_r2"])
   psi <- fit$psi
@@ -923,7 +950,7 @@ did_fit_ra <- function(spec, des, out, call) {
   des$k_fe <- 0L
   des$k_fe_cluster <- 0L
   V <- lp_variance(spec@vcov, fit, des, des$h)
-  out$se <- sqrt(V[1, 1, 1])
+  out$se <- se_targets(V)[1]
   out$influence <- panel_influence(P, des, spec@vcov)
   out
 }
@@ -969,6 +996,7 @@ did_pooled <- function(spec, p, unit, rule, call) {
     }
   }
   out <- bind_columns(out)
+  warn_negative_variance(out$estimate, out$std.error, spec@vcov)
   attr(out, "wild") <- wild
   out
 }

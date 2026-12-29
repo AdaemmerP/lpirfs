@@ -160,8 +160,11 @@ S7::`method<-`(autoplot, lp_result, value = function(object,
                   collapse = ", ")
   kind <- if (sp@bands == "supt") "Sup-t bands" else "Pointwise bands"
   if (sp@inference == "bootstrap") {
-    kind <- if (sp@bands == "supt") "Bootstrap sup-t bands" else
-      "Bootstrap percentile-t bands"
+    # The wild cluster bootstrap of panels inverts a test, the bootstrap of
+    # time series studentizes the draws.
+    kind <- if (!is.null(sp@panel)) "Wild cluster bootstrap bands" else
+      if (sp@bands == "supt") "Bootstrap sup-t bands" else
+        "Bootstrap percentile-t bands"
   }
   caption <- paste0(kind, ": ", bands)
   is_did <- identification_type(sp@identify) == "did"

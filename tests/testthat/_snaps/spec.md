@@ -238,6 +238,79 @@
       ! `deterministic = "trend"` is only available for time series.
       i Fixed effects take the place of deterministic terms in a panel.
 
+# infinite values are reported with the name of the column
+
+    Code
+      make_spec(d, y1, s, controls = inf)
+    Condition
+      Error in `lp()`:
+      ! The selected variables must be finite.
+      x `inf` has infinite values.
+      i Infinite values come from `log(0)` or a division by zero, for example. Set them to `NA` to leave these rows out.
+
+# every regressor has a name of its own
+
+    Code
+      make_spec(d, y1, const)
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `const` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename the column `const` in `data`.
+    Code
+      make_spec(d, y1, s, contemporaneous = trend, options = lp_options(
+        deterministic = "trend"))
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `trend` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename the column `trend` in `data`.
+    Code
+      make_spec(d, y1, s, contemporaneous = s_l1)
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `s_l1` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename one of the columns `s` or `s_l1` in `data`.
+    Code
+      make_spec(d, y1, s, identify = iv(s_l1))
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `s_l1` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename one of the columns `s` or `s_l1` in `data`.
+    Code
+      make_spec(d, c(y1, const), identify = recursive())
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `const` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename the column `const` in `data`.
+    Code
+      make_spec(d, y1, s, contemporaneous = s_l3, lags = select_lags("AIC", max = 3))
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `s_l3` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename one of the columns `s` or `s_l3` in `data`.
+
+---
+
+    Code
+      make_spec(p, y, const, panel = panel(id, time, fe = "none"))
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `const` would stand for more than one regressor.
+      i In `lp()`, the constant is called `const`, the trends are called `trend` and `trend2`, and lags of a variable `x` are called `x_l1`, `x_l2` and so on.
+      i Rename the column `const` in `data`.
+
 # resolve_spec() checks the panel structure
 
     Code

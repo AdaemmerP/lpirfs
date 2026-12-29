@@ -218,6 +218,10 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     ), call = call)
   }
 
+  # The treatment of diff_in_diff() may be TRUE and FALSE instead of 1 and 0.
+  if (type == "did" && is.logical(data[[shock]])) {
+    data[[shock]] <- as.numeric(data[[shock]])
+  }
   check_numeric_columns(data, unique(c(outcome, shock, controls,
                                        contemporaneous, order, instruments)),
                         call)
@@ -387,6 +391,7 @@ resolve_spec <- function(data, outcome, shock, lags, controls, contemporaneous,
     options         = options
   )
 
+  check_regressor_names(spec, call)
   if (!is_panel) check_sample_size(spec, call)
   spec
 }
@@ -444,6 +449,64 @@ check_numeric_columns <- function(data, cols, call) {
       "x" = "{.var {bad}} {?is/are} not numeric."
     ), call = call)
   }
+  bad <- cols[vapply(data[cols], function(x) any(is.infinite(x)), logical(1))]
+  if (length(bad) > 0) {
+    cli_abort(c(
+      "The selected variables must be finite.",
+      "x" = "{.var {bad}} {?has/have} infinite values.",
+      "i" = "Infinite values come from {.code log(0)} or a division by zero,
+             for example. Set them to {.code NA} to leave these rows out."
+    ), call = call)
+  }
+}
+
+# The estimators look up regressors by their column names: the constant and
+# the trends, the lags `x_l1`, `x_l2`, ... of a variable `x`, and the
+# treatment of diff_in_diff() with the changes of the other treatment. A
+# column of the data with one of these names would be taken for that
+# regressor, so every name must belong to one regressor.
+check_regressor_names <- function(spec, call) {
+  did <- identification_type(spec@identify) == "did"
+  own <- if (did) "treat" else
+    colnames(deterministic_terms(design_deterministic(spec), 1))
+  if (!did) {
+    # Only a column in t can take the name of another regressor, since the
+    # lags of different variables have different names.
+    now <- c(spec@shock, spec@contemporaneous, spec@order, spec@instruments)
+    if (!any(now %in% own) && !any(grepl("_l[0-9]+$", now))) {
+      return(invisible())
+    }
+  }
+  lags <- spec@lags
+  p <- lag_vector(if (S7::S7_inherits(lags, lp_lag_select)) lags@max else lags)
+  for (k in spec@outcome) {
+    regs <- if (did) did_regressor_columns(spec, k, p) else {
+      ls <- lag_spec(spec, k, p)
+      list2DF(list(name   = c(regressor_names(ls), spec@instruments),
+                   column = c(ls$var, spec@instruments)))
+    }
+    regs <- unique(regs)
+    name <- c(own, regs$name)
+    twice <- unique(name[duplicated(name)])
+    if (length(twice) == 0) next
+    rename <- unique(regs$column[regs$name %in% twice])
+    cli_abort(c(
+      "Each regressor needs a name of its own.",
+      "x" = "{.var {twice}} would stand for more than one regressor.",
+      "i" = if (did) {
+        "In {.fn lp}, the treatment indicator is called {.code treat}, lags
+         of a variable {.code x} are called {.code x_l1}, {.code x_l2} and so
+         on, and changes of the other treatment {.code d_x}, {.code d_x_l1}
+         and {.code d_x_f1}."
+      } else {
+        "In {.fn lp}, the constant is called {.code const}, the trends are
+         called {.code trend} and {.code trend2}, and lags of a variable
+         {.code x} are called {.code x_l1}, {.code x_l2} and so on."
+      },
+      "i" = "Rename {cli::qty(length(rename))}{?the column/one of the columns}
+             {.or {.var {rename}}} in {.arg data}."
+    ), call = call)
+  }
 }
 
 check_object <- function(x, class, arg, maker, call) {
@@ -496,10 +559,16 @@ check_panel_call <- function(expr, env, call) {
 # still shows as a gap: whole numbers in steps of their greatest common
 # difference (1 for annual data, 5 for five-year averages), dates in
 # calendar months (monthly to annual data) or days (daily and weekly data),
-# other numbers in steps of their smallest difference.
+# other numbers in steps of their smallest difference. Date-times that all
+# fall on midnight stand for dates, as data frames read from a database or
+# spreadsheet often hold them.
 panel_time_index <- function(time, call) {
   if (anyNA(time)) {
     cli_abort("The time variable has missing values.", call = call)
+  }
+  if (inherits(time, "POSIXt")) {
+    lt <- as.POSIXlt(time)
+    if (all(lt$hour == 0 & lt$min == 0 & lt$sec == 0)) time <- as.Date(lt)
   }
   if (inherits(time, "Date")) {
     days <- sort(unique(as.numeric(time)))

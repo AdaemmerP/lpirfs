@@ -69,15 +69,39 @@ vcov_targets <- function(fit, type = vcov_types, time = NULL, cluster = NULL,
   out
 }
 
-# Standard errors of the targets, a q x k matrix.
+# Standard errors of the targets, a q x k matrix. The two-way clustered
+# variance is a difference of matrices and can be negative in small panels
+# (Cameron, Gelbach and Miller 2011), which gives NA.
 se_targets <- function(V) {
   q <- dim(V)[1]
   k <- dim(V)[3]
   # Positions of the k diagonals in the q x q x k array
   at <- rep((seq_len(k) - 1) * q^2, each = q) +
     rep((seq_len(q) - 1) * (q + 1) + 1, k)
-  matrix(sqrt(V[at]), nrow = q,
+  v <- V[at]
+  v[v < 0] <- NA_real_
+  matrix(sqrt(v), nrow = q,
          dimnames = list(dimnames(V)[[1]], dimnames(V)[[3]]))
+}
+
+# Say which responses have no standard error because their two-way clustered
+# variance is negative. `h` is NULL for the pooled effects of diff_in_diff().
+warn_negative_variance <- function(estimate, se, vcov, h = NULL) {
+  if (!S7::S7_inherits(vcov, lp_vcov_cluster) || vcov@type != "twoway") {
+    return(invisible())
+  }
+  bad <- !is.na(estimate) & is.na(se)
+  if (!any(bad)) return(invisible())
+  at <- as.character(sort(unique(h[bad])))
+  what <- if (is.null(h)) "{sum(bad)} pooled effect{?s}" else
+    "{sum(bad)} response{?s} (horizon{cli::qty(length(at))}{?s} {at})"
+  cli::cli_warn(c(
+    paste("The two-way clustered variance of", what, "is negative."),
+    "x" = "{cli::qty(sum(bad))}The standard error{?s} {?is/are} {.code NA}.",
+    "i" = "The estimator subtracts one variance from the sum of two others,
+           which can turn negative with few units or periods. Cluster by unit
+           with {.code vcov = \"cluster\"} instead."
+  ), call = NULL)
 }
 
 # Sum influence functions within groups (time periods or clusters), sorted by

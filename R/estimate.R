@@ -362,7 +362,7 @@ drop_collinear <- function(X, C, what = "regressor", quiet = NULL) {
 
 warn_collinear <- function(vars, what = "regressor", call = NULL) {
   cli::cli_warn(
-    c("Dropped {length(vars)} collinear {what}{?s}: {.var {vars}}.",
+    c("Dropped {length(vars)} collinear {what}{cli::qty(length(vars))}{?s}: {.var {vars}}.",
       "i" = "{cli::qty(vars)}{?It is a linear combination/They are linear
              combinations} of other columns in the regression."),
     call = call

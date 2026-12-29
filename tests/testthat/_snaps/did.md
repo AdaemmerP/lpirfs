@@ -327,3 +327,30 @@
       x `policy` has 1 other value, such as 3.
       i Missing values are allowed.
 
+# a control never takes the name of another regressor
+
+    Code
+      run(contemporaneous = treat, identify = diff_in_diff(pre = 2))
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `treat` would stand for more than one regressor.
+      i In `lp()`, the treatment indicator is called `treat`, lags of a variable `x` are called `x_l1`, `x_l2` and so on, and changes of the other treatment `d_x`, `d_x_l1` and `d_x_f1`.
+      i Rename the column `treat` in `data`.
+    Code
+      run(controls = d_policy, lags = 1, identify = dd)
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `d_policy_l1` would stand for more than one regressor.
+      i In `lp()`, the treatment indicator is called `treat`, lags of a variable `x` are called `x_l1`, `x_l2` and so on, and changes of the other treatment `d_x`, `d_x_l1` and `d_x_f1`.
+      i Rename one of the columns `d_policy` or `policy` in `data`.
+    Code
+      run(contemporaneous = d_policy, identify = dd)
+    Condition
+      Error in `lp()`:
+      ! Each regressor needs a name of its own.
+      x `d_policy` would stand for more than one regressor.
+      i In `lp()`, the treatment indicator is called `treat`, lags of a variable `x` are called `x_l1`, `x_l2` and so on, and changes of the other treatment `d_x`, `d_x_l1` and `d_x_f1`.
+      i Rename one of the columns `d_policy` or `policy` in `data`.
+

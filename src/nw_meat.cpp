@@ -50,3 +50,10 @@ arma::vec nw_diag(const arma::mat& Psi, int L) {
   }
   return s;
 }
+
+// Native routines are called through their registered symbols only, not by
+// name.
+// [[Rcpp::init]]
+void lpirfs_force_symbols(DllInfo* dll) {
+  R_forceSymbols(dll, TRUE);
+}

@@ -516,6 +516,31 @@ test_that("the treatment must be binary and absorbing without stable_after", {
                                              other_lags = 1)))
 })
 
+test_that("the treatment may be logical", {
+  d <- did_data()
+  d$treat <- d$treat == 1
+  fit <- did_fit(d, identify = diff_in_diff(pre = 2))
+  expect_equal(tidy(fit), tidy(did_fit(identify = diff_in_diff(pre = 2))))
+})
+
+test_that("a control never takes the name of another regressor", {
+  d <- did_data()
+  names(d)[names(d) == "treat"] <- "D"
+  d$treat <- d$d_policy <- d$x
+  run <- function(...) did_fit(d, shock = "D", ...)
+  dd <- diff_in_diff(pre = 2, other_treatment = policy, other_lags = 1)
+  expect_snapshot(error = TRUE, {
+    run(contemporaneous = treat, identify = diff_in_diff(pre = 2))
+    run(controls = d_policy, lags = 1, identify = dd)
+    run(contemporaneous = d_policy, identify = dd)
+  })
+  # As a lagged control, `treat` enters as treat_l1.
+  expect_equal(
+    tidy(run(controls = treat, lags = 1, identify = diff_in_diff(pre = 2))),
+    tidy(run(controls = x, lags = 1, identify = diff_in_diff(pre = 2)))
+  )
+})
+
 test_that("lags of the treatment at their default are accepted", {
   fit <- did_fit(lags = lag_lengths(1, shock = 0),
                  identify = diff_in_diff(pre = 0))
