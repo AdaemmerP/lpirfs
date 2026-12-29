@@ -71,13 +71,14 @@ Herrera, Kilian and Pesavento 2024).
 
 ## References
 
-Auerbach, A. J., and Gorodnichenko, Y. (2012). "Measuring the Output
-Responses to Fiscal Policy." *American Economic Journal: Economic
-Policy*, 4(2), 1-27.
+Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output
+Responses to Fiscal Policy. *American Economic Journal: Economic Policy*
+4(2), 1-27. [doi:10.1257/pol.4.2.1](https://doi.org/10.1257/pol.4.2.1)
 
-Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2024).
-"State-Dependent Local Projections." *Journal of Econometrics*, 244(2),
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
+State-Dependent Local Projections. *Journal of Econometrics* 244(2),
 105702.
+[doi:10.1016/j.jeconom.2024.105702](https://doi.org/10.1016/j.jeconom.2024.105702)
 
 ## Examples
 

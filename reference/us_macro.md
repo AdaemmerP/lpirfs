@@ -44,7 +44,7 @@ Figure 3) uses the sample 1966:I - 2007:IV.
 File `us_macro.tab` of Barnichon, R. and Brownlees, C., "Replication
 Data for: Impulse Response Estimation by Smooth Local Projections",
 Harvard Dataverse, version 1.2,
-[doi:10.7910/DVN/8KQJBJ](https://doi.org/10.7910/DVN/8KQJBJ) . Licence
+[doi:10.7910/DVN/8KQJBJ](https://doi.org/10.7910/DVN/8KQJBJ) . License
 CC0 1.0 (public domain dedication).
 
 ## References

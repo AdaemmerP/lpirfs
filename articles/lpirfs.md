@@ -9,7 +9,7 @@ estimates all of these regressions.
 ``` r
 
 library(lpirfs)
-#> lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+#> lpirfs 1.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
 ```
 
 ## A first local projection

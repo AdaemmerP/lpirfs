@@ -22,7 +22,7 @@ see [the last section](#using-lpirfs-0-2-6).
 ``` r
 
 library(lpirfs)
-#> lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+#> lpirfs 1.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
 ```
 
 ## Overview
@@ -515,7 +515,7 @@ autoplot(fit, outcome = GDP_gap, shock = GDP_gap)
 
 summary(fit)
 #> Local projections: 3 outcomes x 3 shocks, horizons 0-12
-#> Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF
+#> Identification: recursive (Jordà 2005), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 178 (h = 12)
 #> Equation: not shown, since the responses combine coefficients with the shock matrix
@@ -770,11 +770,12 @@ processes do not see
 
 Cameron, A. C., J. B. Gelbach, and D. L. Miller. 2011. “Robust Inference
 with Multiway Clustering.” *Journal of Business & Economic Statistics*
-29 (2): 238–49.
+29 (2): 238–49. <https://doi.org/10.1198/jbes.2010.07136>.
 
 Driscoll, J. C., and A. C. Kraay. 1998. “Consistent Covariance Matrix
 Estimation with Spatially Dependent Panel Data.” *Review of Economics
 and Statistics* 80 (4): 549–60.
+<https://doi.org/10.1162/003465398557825>.
 
 Jordà, Ò. 2005. “Estimation and Inference of Impulse Responses by Local
 Projections.” *American Economic Review* 95 (1): 161–82.
@@ -782,6 +783,7 @@ Projections.” *American Economic Review* 95 (1): 161–82.
 
 Jordà, Ò., and A. M. Taylor. 2025. “Local Projections.” *Journal of
 Economic Literature* 63 (1): 59–110.
+<https://doi.org/10.1257/jel.20241521>.
 
 Montiel Olea, J. L., and M. Plagborg-Møller. 2021. “Local Projection
 Inference Is Simpler and More Robust Than You Think.” *Econometrica* 89
@@ -789,3 +791,4 @@ Inference Is Simpler and More Robust Than You Think.” *Econometrica* 89
 
 Plagborg-Møller, M., and C. K. Wolf. 2021. “Local Projections and VARs
 Estimate the Same Impulse Responses.” *Econometrica* 89 (2): 955–80.
+<https://doi.org/10.3982/ECTA17813>.

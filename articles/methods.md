@@ -10,7 +10,7 @@ text is followed by the regression that
 ``` r
 
 library(lpirfs)
-#> lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+#> lpirfs 1.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
 ```
 
 ## Where the defaults come from
@@ -320,7 +320,7 @@ filters
 [`hp_cycle_onesided()`](https://adaemmerp.github.io/lpirfs/reference/hp_cycle.md),
 and
 [`hamilton_cycle()`](https://adaemmerp.github.io/lpirfs/reference/hamilton_cycle.md)
-build state variables. The last two use only past values.
+build state variables. The last two use only current and past values.
 
 ## Asymmetric responses
 
@@ -1084,7 +1084,7 @@ and Statistics* 90 (3): 414–27. <https://doi.org/10.1162/rest.90.3.414>.
 
 Cameron, A. C., J. B. Gelbach, and D. L. Miller. 2011. “Robust Inference
 with Multiway Clustering.” *Journal of Business & Economic Statistics*
-29 (2): 238–49.
+29 (2): 238–49. <https://doi.org/10.1198/jbes.2010.07136>.
 
 Cengiz, D., A. Dube, A. Lindner, and B. Zipperer. 2019. “The Effect of
 Minimum Wages on Low-Wage Jobs.” *Quarterly Journal of Economics* 134
@@ -1093,6 +1093,7 @@ Minimum Wages on Low-Wage Jobs.” *Quarterly Journal of Economics* 134
 Driscoll, J. C., and A. C. Kraay. 1998. “Consistent Covariance Matrix
 Estimation with Spatially Dependent Panel Data.” *Review of Economics
 and Statistics* 80 (4): 549–60.
+<https://doi.org/10.1162/003465398557825>.
 
 Dube, A., D. Girardi, Ò. Jordà, and A. M. Taylor. 2025. “A Local
 Projections Approach to Difference-in-Differences.” *Journal of Applied
@@ -1105,7 +1106,7 @@ Regressors.” *Journal of Econometrics* 225 (1): 107–30.
 
 Gonçalves, S., A. M. Herrera, L. Kilian, and E. Pesavento. 2024.
 “State-Dependent Local Projections.” *Journal of Econometrics* 244 (2):
-105702.
+105702. <https://doi.org/10.1016/j.jeconom.2024.105702>.
 
 Gonçalves, S., and L. Kilian. 2004. “Bootstrapping Autoregressions with
 Conditional Heteroskedasticity of Unknown Form.” *Journal of
@@ -1126,9 +1127,11 @@ Projections.” *American Economic Review* 95 (1): 161–82.
 
 Jordà, Ò., and A. M. Taylor. 2025. “Local Projections.” *Journal of
 Economic Literature* 63 (1): 59–110.
+<https://doi.org/10.1257/jel.20241521>.
 
 Kilian, L. 1998. “Small-Sample Confidence Intervals for Impulse Response
 Functions.” *Review of Economics and Statistics* 80 (2): 218–30.
+<https://doi.org/10.1162/003465398557465>.
 
 Kilian, L., and R. J. Vigfusson. 2011. “Are the Responses of the U.S.
 Economy Asymmetric in Energy Price Increases and Decreases?”
@@ -1136,7 +1139,7 @@ Economy Asymmetric in Energy Price Increases and Decreases?”
 
 Li, D., M. Plagborg-Møller, and C. K. Wolf. 2024. “Local Projections Vs.
 VARs: Lessons from Thousands of DGPs.” *Journal of Econometrics* 244
-(2): 105722.
+(2): 105722. <https://doi.org/10.1016/j.jeconom.2024.105722>.
 
 MacKinnon, J. G., M. Ø. Nielsen, and M. D. Webb. 2023. “Cluster-Robust
 Inference: A Guide to Empirical Practice.” *Journal of Econometrics* 232
@@ -1165,10 +1168,11 @@ Macroeconomists.” *NBER Macroeconomics Annual* 40: 111–52.
 <https://doi.org/10.1086/738945>.
 
 Nickell, S. 1981. “Biases in Dynamic Models with Fixed Effects.”
-*Econometrica* 49 (6): 1417–26.
+*Econometrica* 49 (6): 1417–26. <https://doi.org/10.2307/1911408>.
 
 Plagborg-Møller, M., and C. K. Wolf. 2021. “Local Projections and VARs
 Estimate the Same Impulse Responses.” *Econometrica* 89 (2): 955–80.
+<https://doi.org/10.3982/ECTA17813>.
 
 Pope, A. L. 1990. “Biases of Estimators in Multivariate Non-Gaussian
 Autoregressions.” *Journal of Time Series Analysis* 11 (3): 249–58.
@@ -1181,6 +1185,7 @@ and Wild: Bootstrap Inference in Stata Using Boottest.” *Stata Journal*
 Stock, J. H., and M. W. Watson. 2018. “Identification and Estimation of
 Dynamic Causal Effects in Macroeconomics Using External Instruments.”
 *Economic Journal* 128 (610): 917–48.
+<https://doi.org/10.1111/ecoj.12593>.
 
 Tenreyro, S., and G. Thwaites. 2016. “Pushing on a String: US Monetary
 Policy Is Less Powerful in Recessions.” *American Economic Journal:

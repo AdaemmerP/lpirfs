@@ -9,7 +9,7 @@ and along the way you see what a response consists of.
 ``` r
 
 library(lpirfs)
-#> lpirfs 1.0.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
+#> lpirfs 1.0 replaces lp_lin() and related functions with lp(). See vignette("migration", package = "lpirfs").
 ```
 
 ## Read the equation

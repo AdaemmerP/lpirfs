@@ -36,13 +36,14 @@ the cycle at `t`; the first two periods are `NA`.
 
 ## References
 
-Hodrick, R.J., and Prescott, E. C. (1997). "Postwar U.S. Business
-Cycles: An Empirical Investigation." *Journal of Money, Credit and
-Banking*, 29(1), 1-16.
+Hodrick, R. J. and Prescott, E. C. (1997). Postwar U.S. Business Cycles:
+An Empirical Investigation. *Journal of Money, Credit and Banking*
+29(1), 1-16. [doi:10.2307/2953682](https://doi.org/10.2307/2953682)
 
-Ravn, M.O., Uhlig, H. (2002). "On Adjusting the Hodrick-Prescott Filter
-for the Frequency of Observations." *Review of Economics and
-Statistics*, 84(2), 371-376.
+Ravn, M. O. and Uhlig, H. (2002). On Adjusting the Hodrick-Prescott
+Filter for the Frequency of Observations. *Review of Economics and
+Statistics* 84(2), 371-376.
+[doi:10.1162/003465302317411604](https://doi.org/10.1162/003465302317411604)
 
 ## See also
 

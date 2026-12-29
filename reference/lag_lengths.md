@@ -55,15 +55,15 @@ Each value is a whole number of at least 0. The instruments of
 order outcome, shock, controls, contemporaneous.
 
 Heteroskedasticity-robust standard errors are valid with the same number
-of lags of all variables (Montiel Olea and Plagborg-Moller 2021), and
-Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII) advise
+of lags of all variables (Montiel Olea and Plagborg-Møller 2021), and
+Montiel Olea, Plagborg-Møller, Qian and Wolf (2026, Section VII) advise
 several lags of the outcome and the shock. Shorter lags of the controls
 save degrees of freedom.
 
 With
 [`recursive()`](https://adaemmerp.github.io/lpirfs/reference/recursive.md),
 the variables of the ordering share `default`, on which the equivalence
-of local projections and VARs rests (Plagborg-Moller and Wolf 2021);
+of local projections and VARs rests (Plagborg-Møller and Wolf 2021);
 only `controls` and `contemporaneous` may differ.
 `inference = "bootstrap"` needs equal lengths. To combine with
 [`select_lags()`](https://adaemmerp.github.io/lpirfs/reference/select_lags.md),
@@ -72,7 +72,7 @@ choose `p` first, then write `lag_lengths(p, ...)`.
 ## Lags of the shock
 
 `shock = 0` leaves out the lags of the shock, as is common with
-high-frequency shocks (Inoue, Jorda and Kuersteiner 2026, Section 6.2).
+high-frequency shocks (Inoue, Jordà and Kuersteiner 2026, Section 6.2).
 This is reasonable when the other lags cannot predict the shock. The
 regression is then no longer lag-augmented, so
 [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md) uses
@@ -81,22 +81,23 @@ Newey-West standard errors by default in time series and warns for
 
 ## References
 
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. *Econometrics Journal* 29(1), 2-26.
 [doi:10.1093/ectj/utaf004](https://doi.org/10.1093/ectj/utaf004)
 
-Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. *Econometrica*
 89(4), 1789-1823.
 [doi:10.3982/ECTA18756](https://doi.org/10.3982/ECTA18756)
 
-Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K.
+Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K.
 (2026). Local Projections or Vector Autoregressions? A Primer for
 Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
 [doi:10.1086/738945](https://doi.org/10.1086/738945)
 
-Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
+Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+[doi:10.3982/ECTA17813](https://doi.org/10.3982/ECTA17813)
 
 ## Examples
 

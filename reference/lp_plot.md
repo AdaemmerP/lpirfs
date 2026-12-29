@@ -54,7 +54,7 @@ figure.
 - significance:
 
   If `TRUE`, add dashed significance bands around zero for the largest
-  level, as in Inoue, Jorda and Kuersteiner (2026, Figure 4); see the
+  level, as in Inoue, Jordà and Kuersteiner (2026, Figure 4); see the
   section in
   [`lp()`](https://adaemmerp.github.io/lpirfs/reference/lp.md).
 
@@ -70,7 +70,7 @@ returns it invisibly.
 
 ## References
 
-Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. *Econometrics Journal* 29(1), 2-26.
 [doi:10.1093/ectj/utaf004](https://doi.org/10.1093/ectj/utaf004)
 

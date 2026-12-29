@@ -47,7 +47,7 @@ A tibble with 248 quarterly observations (rows) and 7 variables
   Identified government spending shock. For details see Supplementary
   Appendix of Ramey and Zubairy (2018).
 
-Sample: 1948:IV - 2008:IV
+Sample: 1947:I - 2008:IV
 
 ## Source
 
@@ -55,16 +55,18 @@ Sample: 1948:IV - 2008:IV
 
 ## References
 
-Auerbach, A. J., and Gorodnichenko Y. (2012). "Measuring the Output
-Responses to Fiscal Policy." *American Economic Journal: Economic
-Policy*, 4 (2): 1-27.
+Auerbach, A. J. and Gorodnichenko, Y. (2012). Measuring the Output
+Responses to Fiscal Policy. *American Economic Journal: Economic Policy*
+4(2), 1-27. [doi:10.1257/pol.4.2.1](https://doi.org/10.1257/pol.4.2.1)
 
-Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local
-Projections." *American Economic Review*, 95 (1): 161-182.
+Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+Projections. *American Economic Review* 95(1), 161-182.
+[doi:10.1257/0002828053828518](https://doi.org/10.1257/0002828053828518)
 
-Ramey, V.A., Zubairy, S. (2018). "Government Spending Multipliers in
-Good Times and in Bad: Evidence from US Historical Data." *Journal of
-Political Economy*, 126(2): 850 - 901.
+Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
+Good Times and in Bad: Evidence from US Historical Data. *Journal of
+Political Economy* 126(2), 850-901.
+[doi:10.1086/696277](https://doi.org/10.1086/696277)
 
 ## Examples
 

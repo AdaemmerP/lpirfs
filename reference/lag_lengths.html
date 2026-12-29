@@ -108,13 +108,13 @@ in any case: <code>0</code> gives only the value in <code>t</code>.</p></dd>
 <code><a href="iv.html">iv()</a></code> take <code>default</code>. A variable in two groups gets the lags of the
 first in the order outcome, shock, controls, contemporaneous.</p>
 <p>Heteroskedasticity-robust standard errors are valid with the same
-number of lags of all variables (Montiel Olea and Plagborg-Moller 2021),
-and Montiel Olea, Plagborg-Moller, Qian and Wolf (2026, Section VII)
+number of lags of all variables (Montiel Olea and Plagborg-Møller 2021),
+and Montiel Olea, Plagborg-Møller, Qian and Wolf (2026, Section VII)
 advise several lags of the outcome and the shock. Shorter lags of the
 controls save degrees of freedom.</p>
 <p>With <code><a href="recursive.html">recursive()</a></code>, the variables of the ordering share <code>default</code>, on
 which the equivalence of local projections and VARs rests
-(Plagborg-Moller and Wolf 2021); only <code>controls</code> and <code>contemporaneous</code>
+(Plagborg-Møller and Wolf 2021); only <code>controls</code> and <code>contemporaneous</code>
 may differ. <code>inference = "bootstrap"</code> needs equal lengths. To combine
 with <code><a href="select_lags.html">select_lags()</a></code>, choose <code>p</code> first, then write
 <code>lag_lengths(p, ...)</code>.</p>
@@ -124,7 +124,7 @@ with <code><a href="select_lags.html">select_lags()</a></code>, choose <code>p</
 
 
 <p><code>shock = 0</code> leaves out the lags of the shock, as is common with
-high-frequency shocks (Inoue, Jorda and Kuersteiner 2026, Section 6.2).
+high-frequency shocks (Inoue, Jordà and Kuersteiner 2026, Section 6.2).
 This is reasonable when the other lags cannot predict the shock. The
 regression is then no longer lag-augmented, so <code><a href="lp.html">lp()</a></code> uses Newey-West
 standard errors by default in time series and warns for <code>"HC0"</code>, <code>"HC1"</code>
@@ -132,18 +132,18 @@ and <code>"iid"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+    <p>Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 Projections. <em>Econometrics Journal</em> 29(1), 2-26.
 <a href="https://doi.org/10.1093/ectj/utaf004" class="external-link">doi:10.1093/ectj/utaf004</a></p>
-<p>Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+<p>Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 Inference Is Simpler and More Robust Than You Think. <em>Econometrica</em> 89(4),
 1789-1823. <a href="https://doi.org/10.3982/ECTA18756" class="external-link">doi:10.3982/ECTA18756</a></p>
-<p>Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
-Local Projections or Vector Autoregressions? A Primer for
-Macroeconomists. <em>NBER Macroeconomics Annual</em> 40, 111-152.
-<a href="https://doi.org/10.1086/738945" class="external-link">doi:10.1086/738945</a></p>
-<p>Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
-Estimate the Same Impulse Responses. <em>Econometrica</em> 89(2), 955-980.</p>
+<p>Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+<em>NBER Macroeconomics Annual</em> 40, 111-152. <a href="https://doi.org/10.1086/738945" class="external-link">doi:10.1086/738945</a></p>
+<p>Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
+Estimate the Same Impulse Responses. <em>Econometrica</em> 89(2), 955-980.
+<a href="https://doi.org/10.3982/ECTA17813" class="external-link">doi:10.3982/ECTA17813</a></p>
     </div>
 
     <div class="section level2">

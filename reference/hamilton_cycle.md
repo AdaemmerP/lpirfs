@@ -40,8 +40,9 @@ first `h + p - 1` values of the cycle are `NA`.
 
 ## References
 
-Hamilton, J. D. (2018). "Why You Should Never Use the Hodrick-Prescott
-Filter." *Review of Economics and Statistics*, 100(5), 831-843.
+Hamilton, J. D. (2018). Why You Should Never Use the Hodrick-Prescott
+Filter. *Review of Economics and Statistics* 100(5), 831-843.
+[doi:10.1162/rest_a_00706](https://doi.org/10.1162/rest_a_00706)
 
 ## See also
 

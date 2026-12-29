@@ -59,7 +59,7 @@ lp(
   identify = recursive(method = "jorda")
 )
 #> Local projections: 3 outcomes x 3 shocks, horizons 0-12
-#> Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF
+#> Identification: recursive (Jordà 2005), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> Observations: 189 (h = 0) to 178 (h = 12)
 #> Equation: not shown, since the responses combine coefficients with the shock matrix
@@ -97,7 +97,7 @@ lp(
   )
 )
 #> Local projections: 3 outcomes x 3 shocks, horizons 0-12
-#> Identification: recursive (Jorda 2005), GDP_gap -> Infl -> FF
+#> Identification: recursive (Jordà 2005), GDP_gap -> Infl -> FF
 #> Lags: 4 | Standard errors: Newey-West (bandwidth h) | Bands: 68%, 90%
 #> States: low / high; weight of high = 1 / (1 + exp(-3 x)), x = as.numeric(scale(hp_cycle(Infl, lambda = 1600))), lagged 1 period
 #> Observations: 189 (h = 0) to 178 (h = 12)

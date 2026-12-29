@@ -36,8 +36,9 @@ Sample: 1955:I - 2003:I
 
 ## References
 
-Jordà, Ò. (2005) "Estimation and Inference of Impulse Responses by Local
-Projections." *American Economic Review*, 95 (1): 161-182.
+Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
+Projections. *American Economic Review* 95(1), 161-182.
+[doi:10.1257/0002828053828518](https://doi.org/10.1257/0002828053828518)
 
 ## Examples
 

@@ -55,7 +55,7 @@ then stays constant; it is larger for earlier adopters: \\-s_g \min(t -
 g + 1, 4) / 4\\ for adoption in period \\g\\, with \\s_g = 1 + (20 -
 g)/12\\. Its average over the treated units, the equally weighted ATT,
 is \\-1.5 \min(h + 1, 4)/4\\ at horizon \\h\\. The design follows the
-simulation of Dube, Girardi, Jorda and Taylor (2025, Section 5.1) on a
+simulation of Dube, Girardi, Jordà and Taylor (2025, Section 5.1) on a
 smaller scale.
 
 `z` responds to the current and the two previous values of `policy`,
@@ -68,7 +68,7 @@ sources with a fixed seed.
 
 ## References
 
-Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 Projections Approach to Difference-in-Differences. *Journal of Applied
 Econometrics* 40(7), 741-758.
 [doi:10.1002/jae.70000](https://doi.org/10.1002/jae.70000)

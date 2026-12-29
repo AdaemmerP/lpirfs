@@ -84,21 +84,25 @@ panels, `estimator = "bias_corrected"` or `"smooth"`, or
 
 ## References
 
-Gonçalves, S., Herrera, A. M., Kilian, L., and Pesavento, E. (2021).
-"Impulse Response Analysis for Structural Dynamic Models with Nonlinear
-Regressors." *Journal of Econometrics*, 225(1), 107-130.
+Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2021).
+Impulse Response Analysis for Structural Dynamic Models with Nonlinear
+Regressors. *Journal of Econometrics* 225(1), 107-130.
+[doi:10.1016/j.jeconom.2021.06.009](https://doi.org/10.1016/j.jeconom.2021.06.009)
 
-Kilian, L., and Vigfusson, R. J. (2011). "Are the Responses of the U.S.
-Economy Asymmetric in Energy Price Increases and Decreases?"
-*Quantitative Economics*, 2(3), 419-453.
+Kilian, L. and Vigfusson, R. J. (2011). Are the Responses of the U.S.
+Economy Asymmetric in Energy Price Increases and Decreases?
+*Quantitative Economics* 2(3), 419-453.
+[doi:10.3982/QE99](https://doi.org/10.3982/QE99)
 
-Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
-Inference Is Simpler and More Robust Than You Think." *Econometrica*,
+Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
+Inference Is Simpler and More Robust Than You Think. *Econometrica*
 89(4), 1789-1823.
+[doi:10.3982/ECTA18756](https://doi.org/10.3982/ECTA18756)
 
-Tenreyro, S., and Thwaites, G. (2016). "Pushing on a String: US Monetary
-Policy Is Less Powerful in Recessions." *American Economic Journal:
-Macroeconomics*, 8(4), 43-74.
+Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
+Policy Is Less Powerful in Recessions. *American Economic Journal:
+Macroeconomics* 8(4), 43-74.
+[doi:10.1257/mac.20150016](https://doi.org/10.1257/mac.20150016)
 
 ## Examples
 

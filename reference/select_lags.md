@@ -41,11 +41,12 @@ with that number.
 
 ## References
 
-Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and Time Series
-Model Selection in Small Samples." *Biometrika*, 76(2), 297-307.
+Hurvich, C. M. and Tsai, C.-L. (1989). Regression and Time Series Model
+Selection in Small Samples. *Biometrika* 76(2), 297-307.
+[doi:10.1093/biomet/76.2.297](https://doi.org/10.1093/biomet/76.2.297)
 
-Montiel Olea, J. L., and Plagborg-Møller, M. (2021). "Local Projection
-Inference Is Simpler and More Robust Than You Think." *Econometrica*,
+Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
+Inference Is Simpler and More Robust Than You Think. *Econometrica*
 89(4), 1789-1823.
 [doi:10.3982/ECTA18756](https://doi.org/10.3982/ECTA18756)
 

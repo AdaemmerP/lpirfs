@@ -159,7 +159,7 @@ worker processes. C++ takes over only where R would be a bottleneck:
 |----|----|----|
 | Bootstrap for time series | repeats the whole estimation for each sample | `src/lp_boot.cpp` |
 | Wild cluster bootstrap for panels | thousands of test statistics per response | `src/wild_boot.cpp` |
-| Newey-West sums | a loop over the lags, at every horizon | `src/nw_meat.cpp` |
+| Newey-West sums | running sums over the periods, at every horizon | `src/nw_meat.cpp` |
 | HP filter | a loop over the periods | `src/hp_filter.cpp` |
 
 [Performance](https://adaemmerp.github.io/lpirfs/articles/performance.md)
@@ -189,3 +189,4 @@ Inference Is Simpler and More Robust Than You Think.” *Econometrica* 89
 
 Plagborg-Møller, M., and C. K. Wolf. 2021. “Local Projections and VARs
 Estimate the Same Impulse Responses.” *Econometrica* 89 (2): 955–80.
+<https://doi.org/10.3982/ECTA17813>.
