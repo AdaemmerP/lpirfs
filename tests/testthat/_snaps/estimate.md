@@ -16,6 +16,15 @@
       Dropped 1 collinear regressor: `copy`.
       i It is a linear combination of other columns in the regression.
 
+---
+
+    Code
+      warn_collinear(c("copy", "twin"))
+    Condition
+      Warning:
+      Dropped 2 collinear regressors: `copy` and `twin`.
+      i They are linear combinations of other columns in the regression.
+
 # a shock collinear with earlier variables stops the nested fit
 
     Code

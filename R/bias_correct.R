@@ -141,10 +141,10 @@ bias_weights <- function(moments, idx) {
     if (q$rank < length(idx)) idx <- idx[q$pivot[seq_len(q$rank)]]
   }
   if (length(idx) == 0) return(rep(1, H))
-  S0 <- moments$S0[idx, idx, drop = FALSE]
+  S0i <- solve(moments$S0[idx, idx, drop = FALSE])
   vapply(moments$S, function(Sj) {
     if (is.null(Sj)) return(1)
-    1 + sum(diag(solve(S0, Sj[idx, idx, drop = FALSE])))
+    1 + sum(S0i * t(Sj[idx, idx, drop = FALSE]))
   }, numeric(1))
 }
 

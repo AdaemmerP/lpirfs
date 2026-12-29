@@ -58,6 +58,16 @@
       Dropped 2 regressors absorbed by the fixed effects: `trend_l1` and `trend`.
       i They do not vary within the fixed-effect groups.
 
+# a negative two-way clustered variance gives NA with a warning
+
+    Code
+      fit <- run(x, "twoway")
+    Condition
+      Warning:
+      The two-way clustered variance of 1 response (horizon 3) is negative.
+      x The standard error is `NA`.
+      i The estimator subtracts one variance from the sum of two others, which can turn negative with few units or periods. Cluster by unit with `vcov = "cluster"` instead.
+
 # print() describes the panel
 
     Code

@@ -1,6 +1,6 @@
 #' Estimate impulse responses with local projections
 #'
-#' `lp()` estimates impulse responses by local projections (Jorda 2005): for
+#' `lp()` estimates impulse responses by local projections (Jordà 2005): for
 #' each horizon \eqn{h = 0, \dots, H}{h = 0, ..., horizons}, one regression of the outcome in
 #' \eqn{t + h}{t + h} on the shock in \eqn{t}{t} and lags of the variables. Standard errors come
 #' from the influence functions of the responses. The article
@@ -12,7 +12,7 @@
 #' the shock (with [recursive()]: all variables of the ordering), `controls`,
 #' `contemporaneous` and the instruments of [iv()]. With the shock in `t`,
 #' this is the lag-augmented local projection of Montiel Olea and
-#' Plagborg-Moller (2021) if `lags` is at least the lag order of the system,
+#' Plagborg-Møller (2021) if `lags` is at least the lag order of the system,
 #' so choose it generously. The response of an outcome does not depend on
 #' the other outcomes; variables in `controls` enter every equation.
 #' [lag_lengths()] sets the number of lags per group, [select_lags()]
@@ -22,14 +22,14 @@
 #' * `identify = NULL`: an observed shock.
 #' * [recursive()]: the orthogonalized innovation of a variable in a
 #'   recursive ordering. The projection controls for the variables ordered
-#'   before it in `t` (Plagborg-Moller and Wolf 2021). With
+#'   before it in `t` (Plagborg-Møller and Wolf 2021). With
 #'   `method = "jorda"`, the responses are the coefficients on the first lags
-#'   times the Cholesky shock matrix of a VAR (Jorda 2005); the uncertainty
+#'   times the Cholesky shock matrix of a VAR (Jordà 2005); the uncertainty
 #'   of the shock matrix is not in the standard errors.
 #' * [iv()]: two-stage least squares with external instruments (Stock and
 #'   Watson 2018). [glance()][generics::glance] reports the first-stage F
 #'   statistic.
-#' * [diff_in_diff()]: a binary treatment in a panel (Dube, Girardi, Jorda
+#' * [diff_in_diff()]: a binary treatment in a panel (Dube, Girardi, Jordà
 #'   and Taylor 2025).
 #'
 #' @section States:
@@ -73,7 +73,7 @@
 #' baselines.
 #'
 #' @section Transformations:
-#' `"long_diff"` is the long-difference local projection of Jorda and Taylor
+#' `"long_diff"` is the long-difference local projection of Jordà and Taylor
 #' (2025): \eqn{y_{t+h} - y_{t-1}}{y[t + h] - y[t - 1]} on the shock and the
 #' lags of the first difference of the outcome; the shock and the controls
 #' enter as given. It is not available with [recursive()], and the outcome
@@ -83,7 +83,7 @@
 #'
 #' @section Standard errors:
 #' With `vcov = NULL`, time series use `"HC1"` where lag augmentation makes
-#' it valid (Montiel Olea and Plagborg-Moller 2021): an observed shock,
+#' it valid (Montiel Olea and Plagborg-Møller 2021): an observed shock,
 #' `recursive(method = "controls")` or [iv()], with at least one lag of the
 #' shock and without `state`; with [asymmetry()], the standard errors of
 #' the unconditional responses include the estimation of the mean effect
@@ -104,16 +104,16 @@
 #'   penalized B-splines, the penalty chosen by cross-validation (Barnichon
 #'   and Brownlees 2019); see [lp_options()]. It is a tool for point
 #'   estimates: bands around the smooth estimate have no guarantee of
-#'   coverage (Montiel Olea, Plagborg-Moller, Qian and Wolf 2026), so by
+#'   coverage (Montiel Olea, Plagborg-Møller, Qian and Wolf 2026), so by
 #'   default the bands are those of the ordinary local projection. Not for
 #'   panels or `recursive(method = "jorda")`.
 #' * `bands = "supt"` gives simultaneous bands that cover the whole response
-#'   with probability `level` (Montiel Olea and Plagborg-Moller 2019). They
+#'   with probability `level` (Montiel Olea and Plagborg-Møller 2019). They
 #'   use the correlation of the estimates across horizons, which `vcov()`
 #'   returns.
 #' * `inference = "bootstrap"`: for time series, percentile-t bands from a
 #'   bias-corrected recursive VAR bootstrap (Montiel Olea and
-#'   Plagborg-Moller 2021), for an observed shock or [recursive()] with the
+#'   Plagborg-Møller 2021), for an observed shock or [recursive()] with the
 #'   same number of lags for all variables. For panels, the wild cluster
 #'   bootstrap-t with the null imposed (Cameron, Gelbach and Miller 2008;
 #'   Roodman, Nielsen, MacKinnon and Webb 2019), which stays reliable with
@@ -122,10 +122,10 @@
 #'   reproducible bands. Estimates, standard errors and `vcov()` stay
 #'   analytic.
 #' * `tidy(fit, significance = TRUE)` adds significance bands around zero
-#'   (Inoue, Jorda and Kuersteiner 2026): if the response leaves its band at
+#'   (Inoue, Jordà and Kuersteiner 2026): if the response leaves its band at
 #'   any horizon, the hypothesis of no effect at all horizons is rejected.
 #'
-#' For time series, Montiel Olea, Plagborg-Moller, Qian and Wolf (2026,
+#' For time series, Montiel Olea, Plagborg-Møller, Qian and Wolf (2026,
 #' Section VII) recommend bias-corrected estimates with bootstrap bands.
 #' They are not the default because they cover fewer models and depend on
 #' random numbers. Combinations that are not available stop with a message.
@@ -207,25 +207,23 @@
 #'   other models.
 #'
 #' @references
-
-#'
 #' Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 #' Smooth Local Projections. *Review of Economics and Statistics* 101(3),
 #' 522-530. \doi{10.1162/rest_a_00778}
 #'
 #' Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2008). Bootstrap-Based
-#' Improvements for Inference with Clustered Errors. *Review of Economics
-#' and Statistics* 90(3), 414-427. \doi{10.1162/rest.90.3.414}
+#' Improvements for Inference with Clustered Errors. *Review of Economics and
+#' Statistics* 90(3), 414-427. \doi{10.1162/rest.90.3.414}
 #'
 #' Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2011). Robust Inference
 #' With Multiway Clustering. *Journal of Business & Economic Statistics*
-#' 29(2), 238-249.
+#' 29(2), 238-249. \doi{10.1198/jbes.2010.07136}
 #'
 #' Driscoll, J. C. and Kraay, A. C. (1998). Consistent Covariance Matrix
 #' Estimation With Spatially Dependent Panel Data. *Review of Economics and
-#' Statistics* 80(4), 549-560.
+#' Statistics* 80(4), 549-560. \doi{10.1162/003465398557825}
 #'
-#' Dube, A., Girardi, D., Jorda, O. and Taylor, A. M. (2025). A Local
+#' Dube, A., Girardi, D., Jordà, Ò. and Taylor, A. M. (2025). A Local
 #' Projections Approach to Difference-in-Differences. *Journal of Applied
 #' Econometrics* 40(7), 741-758. \doi{10.1002/jae.70000}
 #'
@@ -236,56 +234,57 @@
 #'
 #' Gonçalves, S., Herrera, A. M., Kilian, L. and Pesavento, E. (2024).
 #' State-Dependent Local Projections. *Journal of Econometrics* 244(2),
-#' 105702.
+#' 105702. \doi{10.1016/j.jeconom.2024.105702}
 #'
 #' Herbst, E. P. and Johannsen, B. K. (2024). Bias in Local Projections.
 #' *Journal of Econometrics* 240(1), 105655.
 #' \doi{10.1016/j.jeconom.2024.105655}
 #'
-#' Inoue, A., Jorda, O. and Kuersteiner, G. M. (2026). Inference for Local
+#' Inoue, A., Jordà, Ò. and Kuersteiner, G. M. (2026). Inference for Local
 #' Projections. *Econometrics Journal* 29(1), 2-26.
 #' \doi{10.1093/ectj/utaf004}
 #'
-#' Jorda, O. (2005). Estimation and Inference of Impulse Responses by Local
+#' Jordà, Ò. (2005). Estimation and Inference of Impulse Responses by Local
 #' Projections. *American Economic Review* 95(1), 161-182.
+#' \doi{10.1257/0002828053828518}
 #'
-#' Jorda, O. and Taylor, A. M. (2025). Local Projections. *Journal of
-#' Economic Literature* 63(1), 59-110.
+#' Jordà, Ò. and Taylor, A. M. (2025). Local Projections. *Journal of
+#' Economic Literature* 63(1), 59-110. \doi{10.1257/jel.20241521}
 #'
-#' Montiel Olea, J. L. and Plagborg-Moller, M. (2019). Simultaneous
+#' Montiel Olea, J. L. and Plagborg-Møller, M. (2019). Simultaneous
 #' Confidence Bands: Theory, Implementation, and an Application to SVARs.
 #' *Journal of Applied Econometrics* 34(1), 1-17. \doi{10.1002/jae.2656}
 #'
-#' Montiel Olea, J. L. and Plagborg-Moller, M. (2021). Local Projection
+#' Montiel Olea, J. L. and Plagborg-Møller, M. (2021). Local Projection
 #' Inference Is Simpler and More Robust Than You Think. *Econometrica* 89(4),
 #' 1789-1823. \doi{10.3982/ECTA18756}
 #'
-#' Montiel Olea, J. L., Plagborg-Moller, M., Qian, E. and Wolf, C. K. (2026).
-#' Local Projections or Vector Autoregressions? A Primer for
-#' Macroeconomists. *NBER Macroeconomics Annual* 40, 111-152.
-#' \doi{10.1086/738945}
+#' Montiel Olea, J. L., Plagborg-Møller, M., Qian, E. and Wolf, C. K. (2026).
+#' Local Projections or Vector Autoregressions? A Primer for Macroeconomists.
+#' *NBER Macroeconomics Annual* 40, 111-152. \doi{10.1086/738945}
 #'
 #' Nickell, S. (1981). Biases in Dynamic Models with Fixed Effects.
-#' *Econometrica* 49(6), 1417-1426.
+#' *Econometrica* 49(6), 1417-1426. \doi{10.2307/1911408}
 #'
-#' Plagborg-Moller, M. and Wolf, C. K. (2021). Local Projections and VARs
+#' Plagborg-Møller, M. and Wolf, C. K. (2021). Local Projections and VARs
 #' Estimate the Same Impulse Responses. *Econometrica* 89(2), 955-980.
+#' \doi{10.3982/ECTA17813}
 #'
 #' Ramey, V. A. and Zubairy, S. (2018). Government Spending Multipliers in
-#' Good Times and in Bad. *Journal of Political Economy* 126(2), 850-901.
+#' Good Times and in Bad: Evidence from US Historical Data. *Journal of
+#' Political Economy* 126(2), 850-901. \doi{10.1086/696277}
 #'
-#' Roodman, D., Nielsen, M. O., MacKinnon, J. G. and Webb, M. D. (2019).
-#' Fast and Wild: Bootstrap Inference in Stata Using boottest. *Stata
-#' Journal* 19(1), 4-60. \doi{10.1177/1536867X19830877}
+#' Roodman, D., Nielsen, M. Ø., MacKinnon, J. G. and Webb, M. D. (2019). Fast
+#' and Wild: Bootstrap Inference in Stata Using boottest. *Stata Journal*
+#' 19(1), 4-60. \doi{10.1177/1536867X19830877}
 #'
 #' Stock, J. H. and Watson, M. W. (2018). Identification and Estimation of
 #' Dynamic Causal Effects in Macroeconomics Using External Instruments.
-#' *Economic Journal* 128(610), 917-948.
+#' *Economic Journal* 128(610), 917-948. \doi{10.1111/ecoj.12593}
 #'
 #' Tenreyro, S. and Thwaites, G. (2016). Pushing on a String: US Monetary
 #' Policy Is Less Powerful in Recessions. *American Economic Journal:
 #' Macroeconomics* 8(4), 43-74. \doi{10.1257/mac.20150016}
-#'
 #' @export
 #' @examples
 #' # All shocks, identified recursively in the order of the outcomes
@@ -312,7 +311,7 @@
 #' )
 #' autoplot(fit, significance = TRUE)
 #'
-#' # The method of Jorda (2005) with the shock matrix of a VAR
+#' # The method of Jordà (2005) with the shock matrix of a VAR
 #' lp(
 #'   interest_rules_var_data,
 #'   outcome = c(GDP_gap, Infl, FF),
@@ -380,7 +379,7 @@
 #' head(glance(fit)[c("outcome", "h", "ols.estimate")])
 #'
 #' # Bootstrap bands for the bias-corrected responses, as recommended by
-#' # Montiel Olea, Plagborg-Moller, Qian and Wolf (2026); 200 samples to
+#' # Montiel Olea, Plagborg-Møller, Qian and Wolf (2026); 200 samples to
 #' # keep the example short
 #' set.seed(1)
 #' fit <- lp(
@@ -565,6 +564,7 @@ estimate_lp <- function(spec, call, error_call = rlang::caller_env()) {
   if (stored_bytes > influence_max_bytes) influence <- drop_influence(influence)
 
   irf <- bind_columns(irf, frame = FALSE)
+  warn_negative_variance(irf$estimate, irf$std.error, vcov, irf$h)
   # The bandwidth of the significance bands is the largest horizon, as in the
   # replication code of Inoue, Jorda and Kuersteiner (2026), whatever `vcov`.
   sig <- null_se(null_pieces, spec@horizons)

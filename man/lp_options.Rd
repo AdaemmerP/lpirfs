@@ -128,17 +128,17 @@ lp(
 }
 \references{
 Almon, S. (1965). The Distributed Lag Between Capital Appropriations and
-Expenditures. \emph{Econometrica} 33(1), 178-196.
+Expenditures. \emph{Econometrica} 33(1), 178-196. \doi{10.2307/1911894}
 
 Barnichon, R. and Brownlees, C. (2019). Impulse Response Estimation by
 Smooth Local Projections. \emph{Review of Economics and Statistics} 101(3),
 522-530. \doi{10.1162/rest_a_00778}
 
-MacKinnon, J. G., Nielsen, M. O. and Webb, M. D. (2023). Cluster-Robust
+MacKinnon, J. G., Nielsen, M. Ø. and Webb, M. D. (2023). Cluster-Robust
 Inference: A Guide to Empirical Practice. \emph{Journal of Econometrics}
 232(2), 272-299. \doi{10.1016/j.jeconom.2022.04.001}
 
-Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for
-Clustered Errors. \emph{Canadian Journal of Economics} 56(3), 839-858.
+Webb, M. D. (2023). Reworking Wild Bootstrap-Based Inference for Clustered
+Errors. \emph{Canadian Journal of Economics} 56(3), 839-858.
 \doi{10.1111/caje.12661}
 }

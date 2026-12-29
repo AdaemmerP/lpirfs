@@ -269,6 +269,9 @@ test_that("glance() and print() show clusters and the bootstrap", {
                     names(g)))
   expect_equal(unique(g$clusters), 8L)
   expect_equal(unique(g$clusters.treated), 5L)
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_match(autoplot(fit)$labels$caption, "^Wild cluster bootstrap bands")
+  }
   expect_snapshot(print(fit))
   set.seed(6)
   panel_fit <- wild_case_fit("panel_time", 99, weights = "webb", H = 1)

@@ -302,6 +302,15 @@ test_that("the time variable is mapped to a regular calendar", {
                1:3)
   expect_equal(idx(as.Date("2001-01-01") + 7 * c(0, 1, 3)), c(1L, 2L, 4L))
   expect_equal(idx(c(2001, 2001.25, 2001.75)), c(1L, 2L, 4L))
+  # Date-times at midnight count as dates, others in their own steps
+  for (tz in c("UTC", "Europe/Berlin")) {
+    expect_equal(idx(as.POSIXct(c("1999-01-01", "2000-01-01", "2002-01-01"),
+                                tz = tz)), c(1L, 2L, 4L))
+    expect_equal(idx(as.POSIXct(c("2001-01-31", "2001-02-28", "2001-04-30"),
+                                tz = tz)), c(1L, 2L, 4L))
+  }
+  expect_equal(idx(as.POSIXct("2001-01-01 06:00", tz = "UTC") +
+                     3600 * c(0, 1, 3)), c(1L, 2L, 4L))
 })
 
 test_that("lp() explains problems with panel data", {
@@ -345,6 +354,34 @@ test_that("regressors absorbed by the fixed effects are dropped", {
               horizons = 0, panel = panel(id, year, fe = "twoways"))
   })
   expect_false(anyNA(tidy(fit)$estimate))
+})
+
+test_that("a negative two-way clustered variance gives NA with a warning", {
+  set.seed(4)
+  small <- expand.grid(time = 1:12, id = 1:6)
+  for (i in 1:15) small[[paste0("x", i)]] <- rnorm(72)
+  small$y <- rnorm(72)
+  run <- function(x, vcov) {
+    lp(
+      small,
+      outcome = y,
+      shock = dplyr::all_of(x),
+      lags = 0,
+      horizons = 3,
+      panel = panel(id, time, fe = "none"),
+      vcov = vcov
+    )
+  }
+  found <- vapply(paste0("x", 1:15), function(x) {
+    anyNA(tidy(suppressWarnings(run(x, "twoway")))$std.error)
+  }, logical(1))
+  expect_true(any(found))
+  x <- names(found)[found][1]
+  expect_snapshot(fit <- run(x, "twoway"))
+  na <- is.na(tidy(fit)$std.error)
+  expect_false(anyNA(tidy(fit)$estimate))
+  expect_equal(is.na(tidy(fit)$conf.low), na)
+  expect_silent(run(x, "cluster"))
 })
 
 test_that("print() describes the panel", {
