@@ -147,12 +147,12 @@ meat_cluster <- function(P, cluster) {
 
 # Two-way clustering by unit and time (Cameron, Gelbach and Miller 2011):
 # V_unit + V_time - V_unit x time, each with the factor G / (G - 1) of the
-# smaller dimension, as in fixest.
+# smaller dimension, as in fixest. A unit has one row per period, so the
+# groups of the last term are single rows.
 meat_twoway <- function(P, unit, time) {
   g_min <- min(length(unique(unit)), length(unique(time)))
-  cell  <- interaction(unit, time, drop = TRUE)
   S <- crossprod(aggregate_influence(P, unit)) +
     crossprod(aggregate_influence(P, time)) -
-    crossprod(aggregate_influence(P, cell))
+    crossprod(P)
   S * g_min / (g_min - 1)
 }

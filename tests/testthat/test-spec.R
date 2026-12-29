@@ -284,6 +284,25 @@ test_that("resolve_spec() checks the panel structure", {
   })
 })
 
+test_that("a state given as a column or an expression gives the same weights", {
+  p <- panel_data()
+  weights <- function(x, lag = 1) {
+    make_spec(p, y, s, panel = panel(id, time),
+              state = state({{ x }}, lag = lag))@state_weight
+  }
+  p$m <- cbind(p$f, p$s)
+  sorted <- p[base::order(p$id, p$time), ]
+  first <- sorted$time == min(sorted$time)
+  ref <- ifelse(first, NA, c(NA, sorted$f[-nrow(sorted)]))
+  expect_equal(weights(f), ref)
+  expect_equal(weights(f + 0), ref)
+  expect_equal(weights(.data[["f"]]), ref)
+  expect_equal(weights(m[, 1]), ref)
+  # Expressions are evaluated within units
+  expect_equal(weights(f / max(f), lag = 0),
+               sorted$f / ave(sorted$f, sorted$id, FUN = max))
+})
+
 test_that("resolve_spec() checks the state variable", {
   expect_snapshot(error = TRUE, {
     make_spec(d, y1, s, state = state(z))

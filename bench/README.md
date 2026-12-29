@@ -68,17 +68,17 @@ to OLS in the same run:
 | Jordà (2005), all three shocks, H = 12, `recursive()` | 16.4 ms | 18.1 ms |
 | Time series T = 1000, K = 8, p = 12, H = 24, all shocks | 447 ms | 604 ms |
 
-The bootstrap (`inference = "bootstrap"`, B = 1000), measured on 11 December
+The bootstrap (`inference = "bootstrap"`, B = 1000), measured on 29 December
 2026 on the same machine with the installed package, Jordà (2005), all three
 shocks, H = 12:
 
 | Case | Target | Result |
 |---|---|---|
-| `recursive()`, 1 thread | | 0.97 s |
-| `recursive()`, 2 threads | < 2 s | 0.52 s |
-| `recursive(method = "jorda")`, 2 threads | < 2 s | 0.39 s |
-| `recursive()`, `estimator = "bias_corrected"`, 2 threads | | 0.84 s |
-| `recursive()`, `bands = "supt"`, 2 threads | | 0.51 s |
+| `recursive()`, 1 thread | | 0.33 s |
+| `recursive()`, 2 threads | < 2 s | 0.18 s |
+| `recursive(method = "jorda")`, 2 threads | < 2 s | 0.15 s |
+| `recursive()`, `estimator = "bias_corrected"`, 2 threads | | 0.28 s |
+| `recursive()`, `bands = "supt"`, 2 threads | | 0.18 s |
 
 The replications do their linear algebra without BLAS, so the run time does
 not depend on the number of BLAS threads.

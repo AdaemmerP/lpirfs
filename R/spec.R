@@ -621,8 +621,14 @@ check_panel_rows <- function(unit, time_index, time, call) {
   if (anyNA(unit)) {
     cli_abort("The unit variable has missing values.", call = call)
   }
-  dup <- duplicated(data.frame(unit, time_index))
-  if (any(dup)) {
+  # One sort by unit and period shows repeated periods as steps of zero and
+  # gaps as steps above one.
+  code <- match(unit, unique(unit))
+  o <- base::order(code, time_index)
+  within <- diff(code[o]) == 0
+  step <- diff(time_index[o])
+  if (any(within & step == 0)) {
+    dup <- duplicated(data.frame(unit, time_index))
     cli_abort(c(
       "Each unit must appear at most once per period.",
       "x" = "Unit {.val {unit[which(dup)[1]]}} has more than one row in a
@@ -646,8 +652,8 @@ check_panel_rows <- function(unit, time_index, time, call) {
              the periods in a column of whole numbers."
     ), call = call)
   }
-  gaps <- tapply(time_index, unit, function(t) any(diff(sort(t)) != 1))
-  if (any(gaps)) {
+  if (any(within & step != 1)) {
+    gaps <- tapply(time_index, unit, function(t) any(diff(sort(t)) != 1))
     bad <- names(gaps)[gaps]
     shown <- cli::cli_vec(bad, list("vec-trunc" = 5))
     cli_abort(c(
@@ -672,15 +678,21 @@ is_aggregate <- function(x, time_index) {
 
 # F_t from state(): evaluate x in the data (per unit in a panel), apply the
 # transition and lag it within each unit. `sorted` maps the rows of `data`
-# to the rows the user passed, in which an external vector is given.
+# to the rows the user passed, in which an external vector is given. A
+# column of the data has the same values per unit as over all rows, so only
+# expressions need the loop over the units.
 state_weights <- function(state, data, unit, sorted, call) {
-  groups <- if (is.null(unit)) list(seq_len(nrow(data))) else
-    split(seq_len(nrow(data)), factor(unit, levels = unique(unit)))
+  code <- if (!is.null(unit)) match(unit, unique(unit))
+  expr <- rlang::quo_get_expr(state@x)
+  column <- is.symbol(expr) && as.character(expr) %in% names(data)
+  groups <- if (is.null(unit) || column) list(seq_len(nrow(data))) else
+    split(seq_len(nrow(data)), code)
 
   x <- numeric(nrow(data))
   for (rows in groups) {
     value <- rlang::try_fetch(
-      rlang::eval_tidy(state@x, data[rows, , drop = FALSE]),
+      rlang::eval_tidy(state@x, if (length(groups) == 1) data else
+        lapply(data, take_rows, rows)),
       error = function(cnd) {
         cli_abort("Can't evaluate {.arg x} of {.fn state} in the data.",
                   parent = cnd, call = call)
@@ -720,12 +732,13 @@ state_weights <- function(state, data, unit, sorted, call) {
     w <- 1 / (1 + exp(-state@gamma * x))
   }
 
-  if (state@lag > 0) {
-    for (rows in groups) {
-      w[rows] <- shift(w[rows], state@lag)
-    }
-  }
+  if (state@lag > 0) w <- shift(w, state@lag, code)
   w
+}
+
+# Rows of a column, which can be a matrix.
+take_rows <- function(x, rows) {
+  if (is.null(dim(x))) x[rows] else x[rows, , drop = FALSE]
 }
 
 

@@ -16,9 +16,23 @@ test_that("nw_meat() matches the Bartlett sum in R", {
     expect_equal(nw_meat(Psi, L), nw_meat_r(Psi, L), tolerance = 1e-12)
   }
   # Bandwidths beyond the sample use all available autocovariances.
-  expect_equal(nw_meat(Psi[1:5, ], 10), nw_meat_r(Psi[1:5, ], 10),
-               tolerance = 1e-12)
+  for (L in c(4, 5, 6, 10, 1e4)) {
+    expect_equal(nw_meat(Psi[1:5, ], L), nw_meat_r(Psi[1:5, ], L),
+                 tolerance = 1e-12)
+  }
+  expect_no_error(nw_meat(Psi, .Machine$integer.max))
   expect_equal(nw_meat(Psi, 0), crossprod(Psi))
+})
+
+test_that("nw_meat() is accurate next to a large outlier", {
+  set.seed(4)
+  Psi <- matrix(rnorm(100 * 2), 100, 2)
+  Psi[20, 1] <- 1e6
+  S <- nw_meat(Psi, 4)
+  ref <- nw_meat_r(Psi, 4)
+  expect_equal(S / sqrt(outer(diag(ref), diag(ref))),
+               stats::cov2cor(ref), tolerance = 1e-12)
+  expect_equal(as.vector(nw_diag(Psi, 4)), diag(ref), tolerance = 1e-12)
 })
 
 test_that("nw_meat() on OLS influence functions equals sandwich::NeweyWest()", {
@@ -44,7 +58,7 @@ test_that("nw_meat() rejects negative bandwidths", {
 test_that("nw_diag() is the diagonal of nw_meat()", {
   set.seed(3)
   P <- matrix(rnorm(40 * 5), 40, 5)
-  for (L in c(0, 1, 7, 39, 60)) {
+  for (L in c(0, 1, 7, 39, 40, 41, 60)) {
     expect_equal(as.vector(nw_diag(P, L)), diag(nw_meat(P, L)),
                  tolerance = 1e-12)
   }
